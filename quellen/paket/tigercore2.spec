@@ -9,7 +9,7 @@ Provides: system-logos = 100.99, redhat-logos = 100.99, rocky-logos = 100.99
 Obsoletes: rocky-logos < 100.99
 Provides: sddm-greeter-displayserver
 Provides: system-backgrounds-kde = 45.0.0, system-backgrounds-compat = 45.0.0, desktop-backgrounds-kde = 45.0.0, desktop-backgrounds-compat = 45.0.0
-Requires: python3, kbd, papirus-icon-theme, python3-gobject, wlroots, gtk3, vte291
+Requires: tigercore-daten, python3, kbd, papirus-icon-theme, python3-gobject, wlroots, gtk3, vte291
 AutoReqProv: no
 %global __brp_mangle_shebangs %{nil}
 %global __os_install_post %{nil}
