@@ -427,7 +427,6 @@ Tempo der Animationen|Animation speed
 Zeitlupe|Slow motion
 Knöpfe am Fenster|Window buttons
 Schließen, Groß, Klein|Close, large, small
-Links wie beim Mac|Left like on a Mac
 Wärmere Farben, angenehmer für die Augen am Abend.|Warmer colours, easier on the eyes in the evening.
 Stärke|Strength
 Ganz links ist aus|Far left is off
@@ -536,3 +535,11 @@ Updates aus dem Internet|Updates from the internet
 Neue Versionen kommen jetzt auf jedem PC von allein, auch ohne VM.|New versions now arrive by themselves on every PC, not only in the VM.
 Tiger-Krallen-Animationen|Tiger claw animations
 Drei Krallen zerkratzen das Fenster, die Scheiben wirbeln ins Dock. Gibt es nur hier.|Three claws slash the window, the slices whirl into the dock. Only here.
+Neueste Version wird gesucht …|Looking for the newest version …
+Neueste Version wird geladen …|Downloading the newest version …
+Neueste Version {} ist drin …|Newest version {} is in …
+Immer das Neueste|Always the newest
+Der Installer holt sich beim Installieren von allein die neueste Version.|The installer fetches the newest version by itself.
+Willst du es noch einmal versuchen? Gib dann das richtige Passwort ein.|Do you want to try again? Then enter the right password.
+Fragt noch einmal nach|Asks again
+Wenn etwas nicht erlaubt wurde, kannst du es sofort noch einmal versuchen.|If something was refused, you can try again right away.

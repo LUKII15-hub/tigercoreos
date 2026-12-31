@@ -16,6 +16,14 @@ def bg(work, done):
         except Exception as e: r = e
         GLib.idle_add(lambda: done(r) and False)
     threading.Thread(target=t, daemon=True).start()
+def allowed(parent, args, inp, done):
+    """run something that needs permission; refused or closed by accident -> ask again as often as wanted. done(result)"""
+    def end(r):
+        t = ((getattr(r, "stdout", "") or "") + (getattr(r, "stderr", "") or "")).lower(); c = getattr(r, "returncode", 1)
+        no = args[0] == "pkexec" and c in (126, 127) or c and any(x in t for x in ("not authorized", "failed to obtain auth", "authentication", "not authorised"))
+        if no and ask(parent, "Das wurde nicht erlaubt.", "Willst du es noch einmal versuchen? Gib dann das richtige Passwort ein.", ok="NOCH EINMAL"): allowed(parent, args, inp, done); return
+        done(r)
+    bg(lambda: subprocess.run(args, input=inp, capture_output=True, text=True), end)
 # ------------------------------------------------------------------ files
 ARC = (".tar.gz", ".tar.xz", ".tar.bz2", ".tar.zst", ".tgz", ".zip", ".tar")
 class Files:
@@ -520,7 +528,7 @@ class Settings:
     def bar(s, v):
         s.head(v, "Leiste und Uhr"); s.sw(v, "Datum in der Leiste", "neben der Uhrzeit", "bardate"); s.sw(v, "Sekunden anzeigen", "in der Leiste oben", "sec", "0"); s.sw(v, "12-Stunden-Uhr", "3:30 PM statt 15:30", "h12", "0"); s.sub(v, "Uhr auf dem Desktop"); s.sw(v, "Uhr anzeigen", "Das Glas-Fenster auf dem Desktop", "widget"); s.ch(v, "Platz", "Wo die Uhr steht", "widgetpos", [("rechts", "Rechts"), ("mitte", "Mitte"), ("links", "Links")], "rechts"); s.sw(v, "Prozessor, RAM und Speicher", "die drei Kreise unter der Uhr", "widgetvals")
     def windows(s, v):
-        s.head(v, "Fenster"); s.sw(v, "Animationen", "Fenster gleiten beim Öffnen und Schließen", "anim"); s.ch(v, "Tempo der Animationen", "", "slow", [("45", "Turbo"), ("70", "Schnell"), ("100", "Normal"), ("170", "Langsam"), ("400", "Zeitlupe")], "100"); s.ch(v, "Knöpfe am Fenster", "Schließen, Groß, Klein", "side", [("0", "Rechts"), ("1", "Links wie beim Mac")], "0")
+        s.head(v, "Fenster"); s.sw(v, "Animationen", "Fenster gleiten beim Öffnen und Schließen", "anim"); s.ch(v, "Tempo der Animationen", "", "slow", [("45", "Turbo"), ("70", "Schnell"), ("100", "Normal"), ("170", "Langsam"), ("400", "Zeitlupe")], "100"); s.ch(v, "Knöpfe am Fenster", "Schließen, Groß, Klein", "side", [("0", "Rechts"), ("1", "Links")], "0")
     def night(s, v):
         s.head(v, "Nachtlicht", "Wärmere Farben, angenehmer für die Augen am Abend."); s.sl(v, "Stärke", "Ganz links ist aus", "night", 0, 100, 0, 5)
     def notes(s, v):
@@ -600,11 +608,10 @@ class Settings:
         c = Gtk.ComboBoxText(); [c.append(k, tr(n)) for k, n in opts]; c.set_active_id(cur) or c.set_active(0); c.connect("changed", lambda w: f(w.get_active_id())); s.line(v, t, d, c)
     def tell(s, *l): w = WM(); [w.send(x) for x in l]
     def root(s, d, then=None):
-        def w(): r = subprocess.run(["pkexec", "/usr/libexec/tigercore-user"], input=json.dumps(d), capture_output=True, text=True); return r.returncode, r.stdout.strip()
         def done(r):
             if isinstance(r, Exception): say("Das hat nicht geklappt", str(r)); return
-            say(r[1] or "Das wurde nicht erlaubt."); r[0] == 0 and then and then()
-        bg(w, done)
+            say(r.stdout.strip() or "Das wurde nicht erlaubt."); r.returncode == 0 and then and then()
+        allowed(s.w, ["pkexec", "/usr/libexec/tigercore-user"], json.dumps(d), done)
     def users(s, v):
         import pwd, grp; s.head(v, "Benutzer", "Jeder Nutzer hat ein eigenes Passwort und eigene Dateien."); me = GLib.get_user_name(); ad = grp.getgrnam("wheel").gr_mem
         for p in sorted((p for p in pwd.getpwall() if 1000 <= p.pw_uid < 60000), key=lambda p: p.pw_uid):
@@ -912,7 +919,7 @@ class Schutz:
         def done(r):
             s.busy = False; s.bar.hide(); s.go.set_sensitive(True); s.state()
             if getattr(r, "returncode", 1): s.h.set_text("Das hat nicht geklappt"); s.t.set_text((getattr(r, "stdout", "") or tr("Das wurde nicht erlaubt.")).strip().split("\n")[-1])
-        bg(lambda: subprocess.run(["pkexec", "/usr/libexec/tigercore-schutz"], capture_output=True, text=True), done)
+        allowed(s.w, ["pkexec", "/usr/libexec/tigercore-schutz"], None, done)
     def start(s, paths):
         if s.busy: return
         if not s.ready(): s.setup(); return
@@ -947,7 +954,7 @@ class Install:
         if ok: v.pack_start(label("Achtung: Fremde Programme können Viren enthalten. Mach nur weiter, wenn die Datei von der offiziellen Seite ist.", "orange", x=.5, wrap=True), False, False, 0)
         r = box(False, 10); r.set_halign(3); v.pack_end(r, False, False, 0); s.b = ok and button(*ok); ok and r.pack_start(s.b, False, False, 0); r.pack_start(button("Schließen", s.w.destroy, "gray"), False, False, 0); s.w.show_all()
     def rpm(s):
-        s.b.set_sensitive(False); s.h.set_text("Wird installiert …"); bg(lambda: subprocess.run(["pkcon", "-y", "-p", "--allow-untrusted", "install-local", s.f], capture_output=True, text=True), lambda r: s.h.set_text("Fertig! Du findest es im Startmenü." if getattr(r, "returncode", 1) == 0 else "Hat nicht geklappt: " + ((r.stderr or r.stdout).strip().split("\n")[-1] if hasattr(r, "stdout") else str(r))))
+        s.b.set_sensitive(False); s.h.set_text("Wird installiert …"); allowed(s.w, ["pkcon", "-y", "-p", "--allow-untrusted", "install-local", s.f], None, lambda r: s.h.set_text("Fertig! Du findest es im Startmenü." if getattr(r, "returncode", 1) == 0 else "Hat nicht geklappt: " + ((r.stderr or r.stdout).strip().split("\n")[-1] if hasattr(r, "stdout") else str(r))))
     def ref(s):
         s.b.set_sensitive(False); s.h.set_text("Wird installiert …"); bg(lambda: subprocess.run(["flatpak", "--user", "install", "-y", "--from", s.f], capture_output=True, text=True), lambda r: s.h.set_text("Fertig! Du findest es im Startmenü." if getattr(r, "returncode", 1) == 0 else tr("Hat nicht geklappt: ") + ((r.stderr or r.stdout).strip().split("\n")[-1] if hasattr(r, "stdout") else str(r))))
     def appimage(s):

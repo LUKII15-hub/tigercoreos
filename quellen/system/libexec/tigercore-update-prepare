@@ -19,6 +19,7 @@ if [ $rc -eq 5 ]; then rm -f $d/update-available $d/update-list; st nichts; exit
 if [ $rc -eq 0 ]; then LC_ALL=C pkcon offline-trigger >> $d/.log 2>&1; rc=$?; fi
 if [ $rc -ne 0 ] && grep -qiE 'resolve|connect|timeout|timed out|mirror|Cannot download' $d/.log; then st "fehler Keine Verbindung zum Update-Server. Prüfe das Internet."; exit 1; fi
 if [ $rc -ne 0 ]; then st "fehler $(grep -vE '^(Percentage|Status|$)' $d/.log | tail -n 1 | cut -c1-160)"; exit 1; fi
+grep -q "^prepared_ids=." /var/lib/PackageKit/prepared-update 2>/dev/null || { rm -f $d/update-available $d/update-list; st nichts; exit 0; } # nothing lies ready: do not ask for a restart
 st bereit
 # at 23:00 with nobody logged in: restart right away
 if [ "$1" = --auto ] && [ -z "$(loginctl list-sessions --no-legend | awk '$2>=1000')" ]; then systemctl reboot; fi

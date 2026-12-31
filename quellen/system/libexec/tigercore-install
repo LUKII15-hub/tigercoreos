@@ -58,6 +58,24 @@ def others():
         if any(f.startswith("/EFI/ubuntu/shim") for _, _, f in hit): hit = [h for h in hit if h[2] != "/EFI/ubuntu/grubx64.efi"]
         r += [("Linux Mint" if mint and "/ubuntu/" in f else n, c, u, f) for n, c, f in hit]
     return r
+def newest():
+    """bring the copied system to the newest TigerCoreOS version from the internet; without internet the version of the ISO stays"""
+    say(84, "Neueste Version wird gesucht"); v = lambda: root("rpm", "-q", "--qf", "%{VERSION}", "tigercore-branding", ok=True).strip(); old = v(); u = os.environ.get("TIGER_UPD_URL")
+    r = T + "/etc/resolv.conf"; keep = None
+    try:
+        if os.path.islink(r) or os.path.exists(r): keep = r + ".iso"; os.rename(r, keep)
+        shutil.copyfile("/etc/resolv.conf", r)
+        cmd = ["timeout", "600", "chroot", T, "dnf", "-y", "--disablerepo=*", "--enablerepo=tigercore-online", "--setopt=timeout=12", "--setopt=retries=2", "--setopt=tigercore-online.skip_if_unavailable=False", *([f"--setopt=tigercore-online.baseurl={u}"] if u else [])]
+        c = subprocess.run([*cmd, "check-update", "tigercore-branding"], stdout=LOG, stderr=LOG).returncode; LOG.flush()
+        if c == 100:
+            say(85, "Neueste Version wird geladen"); x = subprocess.run([*cmd, "upgrade", "tigercore-branding", "tigercore-daten"], stdout=LOG, stderr=LOG).returncode; LOG.write(f"newest: {old} -> {v()} ({x})\n")
+            if x or subprocess.run(["chroot", T, "rpm", "-q", "tigercore-branding", "tigercore-daten"], stdout=LOG).returncode: raise Stop("Das Laden der neuesten Version ging schief. Versuch es noch einmal oder zieh das Internet ab, dann wird die Version der ISO installiert.")
+            say(88, f"Neueste Version {v()} ist drin")
+    except OSError as e: LOG.write(f"newest: {e}\n")
+    finally:
+        if keep and os.path.lexists(keep): os.path.lexists(r) and os.remove(r); os.rename(keep, r)
+        elif os.path.exists(r): os.remove(r)
+        shutil.rmtree(T + "/var/cache/dnf", ignore_errors=True); LOG.flush()
 def main():
     j = json.load(sys.stdin); disk = os.path.realpath(j["disk"]); user = j["user"]; keep = j.get("mode") == "neben"
     if "rd.live.image" not in open("/proc/cmdline").read() or not os.path.isdir(SRC + "/usr"): raise Stop("Installieren geht nur, wenn TigerCoreOS von der ISO gestartet ist.")
@@ -104,6 +122,7 @@ def main():
     for f in glob.glob(T + "/boot/loader/entries/*"): os.remove(f)
     write(f"/boot/loader/entries/{mid}-{kv}.conf", f"title TigerCoreOS 27\nversion {kv}\nlinux /boot/vmlinuz-{kv}\ninitrd /boot/initramfs-{kv}.img\noptions {args}\ngrub_users $grub_users\ngrub_arg --unrestricted\ngrub_class tigercore\n")
     for m in ("dev", "proc", "sys", "run"): run("mount", "--rbind", "/" + m, f"{T}/{m}"); run("mount", "--make-rslave", f"{T}/{m}")
+    newest()
     root("grub2-mkconfig", "-o", "/boot/grub2/grub.cfg", why="Das Start-Programm ließ sich nicht einrichten"); E = T + "/boot/efi/EFI"
     w = others()
     if w: # a menu at the start: TigerCoreOS or the other systems

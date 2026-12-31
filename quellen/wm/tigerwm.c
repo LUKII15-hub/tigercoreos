@@ -326,7 +326,7 @@ static void stop(cairo_pattern_t *p, double o, double r, double g, double b, dou
 static void fill(cairo_t *c, cairo_pattern_t *p, bool line) { cairo_set_source(c, p); if (line) cairo_stroke(c); else cairo_fill(c); cairo_pattern_destroy(p); }
 static void backdrop(cairo_t *c, cairo_surface_t *src, double k, double ox, double oy, double cx, double cy, double zoom, double a) { // the blurred desktop, bent around the centre of the plate
 	cairo_save(c); cairo_translate(c, cx, cy); cairo_scale(c, zoom, zoom); cairo_translate(c, -cx, -cy); cairo_translate(c, ox, oy); cairo_scale(c, k, k); cairo_set_source_surface(c, src, 0, 0); cairo_pattern_set_extend(cairo_get_source(c), CAIRO_EXTEND_PAD); cairo_paint_with_alpha(c, a); cairo_restore(c); }
-static void glass(struct view *v) { // liquid glass: clear plate, light bends at the rim, soft glow from two corners
+static void glass(struct view *v) { // tiger glass: clear plate, light bends at the rim, soft glow from two corners
 	if (!v->shell || v->shell == SH_FULL || v->shell == SH_DESK || !v->mapped || v->w <= 0 || wl_list_empty(&S.outputs)) return; struct output *o = wl_container_of(S.outputs.prev, o, link); if (!o->blur) return;
 	int key[5] = {v->w, v->h, v->rx, v->ry, S.wall_gen * 2 + m_neon}; if (v->glass && !memcmp(key, v->gk, sizeof key)) return; memcpy(v->gk, key, sizeof key);
 	bool bar = v->shell == SH_BAR, dock = v->shell == SH_DOCK; int P = 52, w = v->w, h = dock ? DOCK_G : v->h, dy = dock ? v->h - DOCK_G - DOCK_M : 0; double r = bar ? 0 : dock ? h / 2.0 - 3 : 30;
