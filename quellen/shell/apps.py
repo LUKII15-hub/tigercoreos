@@ -412,14 +412,15 @@ class Setup:
         try: gap = json.loads(run("pkexec", "/usr/libexec/tigercore-install", "--frei") or "{}")
         except ValueError: gap = {}
         lead = Gtk.RadioButton(); first = lead; s.keep = lead # hidden first button: nothing is chosen before the user chooses
-        for d in json.loads(run("lsblk", "-J", "-b", "-o", "PATH,TYPE,SIZE,RO,MODEL,TRAN,MOUNTPOINTS,FSTYPE,LABEL") or '{"blockdevices":[]}')["blockdevices"]:
-            c = d.get("children", []); mp = [m for x in [d] + c for m in x.get("mountpoints") or [] if m]
+        for d in json.loads(run("lsblk", "-J", "-b", "-o", "NAME,PATH,TYPE,SIZE,RO,MODEL,TRAN,MOUNTPOINTS,FSTYPE,LABEL") or '{"blockdevices":[]}')["blockdevices"]:
+            # NAME above is needed: without it lsblk does not put the partitions under their disk and a full disk looks empty
+            c = d.get("children", []); full = bool(c or d.get("fstype")) or any(re.fullmatch(re.escape(os.path.basename(d["path"])) + r"p?\d+", x) for x in os.listdir("/sys/class/block")); mp = [m for x in [d] + c for m in x.get("mountpoints") or [] if m]
             if d["type"] != "disk" or d["ro"] or d["path"].startswith(("/dev/zram", "/dev/loop", "/dev/fd")) or any(m.startswith("/run/initramfs") for m in mp) or d["size"] < 2**30: continue
             fs = {x.get("fstype") for x in c}; lock = "BitLocker" in fs; fr = gap.get(d["path"], 0)
             if c and fr >= 20 * 2**30 or c and lock:
                 r = Gtk.RadioButton.new_from_widget(first); first = first or r; r.set_valign(3); r.path, r.neben, r.data = d["path"], True, False; r.txt = tr("Neben Windows" if not fs & {"ext4", "btrfs", "xfs", "crypto_LUKS", "LVM2_member"} else "Neben Windows und Linux") + f"  ({human(fr)})" if "ntfs" in fs else tr("In den freien Platz") + f"  ({human(fr)})"; r.set_sensitive(not lock); r.win = False; r.connect("toggled", lambda r: s.pick(r)); b = cls(Gtk.EventBox(), "card"); h = box(False, 14, r, icon("drive-multidisk", 40), box(True, 2, label(("Neben Windows und Linux" if fs & {"ext4", "btrfs", "xfs", "crypto_LUKS", "LVM2_member"} else "Neben Windows") if "ntfs" in fs or lock else "In den freien Platz", "h2"), label("Geht noch nicht: Windows ist mit BitLocker verschlüsselt." if lock else f"Alles andere bleibt. Nimmt nur den freien Platz: {human(fr)}", "orange" if lock else "dim", wrap=True, chars=60))); h.set_border_width(14); b.add(h); b.connect("button-press-event", lambda *_, r=r: r.get_sensitive() and r.set_active(True)); s.dl.pack_start(b, False, False, 0)
-            hint = "Achtung: Hier ist Windows drauf!" if fs & {"ntfs", "BitLocker"} else "Hier sind schon Daten drauf." if c or d.get("fstype") else "Leer"; small = d["size"] < 10 * 2**30
-            r = Gtk.RadioButton.new_from_widget(first); first = first or r; r.set_valign(3); r.path, r.txt = d["path"], f"{(d.get('model') or 'Festplatte').strip()}, {human(d['size'])}"; r.set_sensitive(not small); r.data = c or d.get("fstype"); r.win = bool(c or d.get("fstype")); r.connect("toggled", lambda r: s.pick(r)); b = cls(Gtk.EventBox(), "card"); h = box(False, 14, r, icon("drive-harddisk", 40), box(True, 2, label((d.get("model") or "Festplatte").strip(), "h2"), label(f"{human(d['size'])}  ·  {'zu klein, es braucht 10 GB' if small else hint}", "orange" if hint.startswith("A") else "dim"))); h.set_border_width(14); b.add(h); b.connect("button-press-event", lambda *_, r=r: r.get_sensitive() and r.set_active(True)); s.dl.pack_start(b, False, False, 0)
+            hint = "Achtung: Hier ist Windows drauf!" if fs & {"ntfs", "BitLocker"} else "Hier sind schon Daten drauf." if full else "Leer"; small = d["size"] < 10 * 2**30
+            r = Gtk.RadioButton.new_from_widget(first); first = first or r; r.set_valign(3); r.path, r.txt = d["path"], f"{(d.get('model') or 'Festplatte').strip()}, {human(d['size'])}"; r.set_sensitive(not small); r.data = full; r.win = full; r.connect("toggled", lambda r: s.pick(r)); b = cls(Gtk.EventBox(), "card"); h = box(False, 14, r, icon("drive-harddisk", 40), box(True, 2, label((d.get("model") or "Festplatte").strip(), "h2"), label(f"{human(d['size'])}  ·  {'zu klein, es braucht 10 GB' if small else hint}", "orange" if hint.startswith("A") else "dim"))); h.set_border_width(14); b.add(h); b.connect("button-press-event", lambda *_, r=r: r.get_sensitive() and r.set_active(True)); s.dl.pack_start(b, False, False, 0)
         if not s.dl.get_children(): s.dl.pack_start(label("Keine Festplatte gefunden.", "dim"), False, False, 0)
         s.dl.show_all()
     def pick(s, r):
@@ -445,7 +446,7 @@ class Setup:
         if s.n < 2: s.show(s.n + 1); return
         if s.n == 3: down(); return
         if s.win and not getattr(s.disk, "neben", False) and not ask(s.w, "Wirklich ALLES löschen?", "Auf dieser Festplatte ist schon etwas drauf. Alle Systeme und ALLE Dateien darauf (auch Windows oder Linux Mint) sind danach für immer weg.", ok="Alles löschen", red=True): return
-        s.busy = True; s.show(3); j = json.dumps(dict(disk=s.disk.path, mode="neben" if getattr(s.disk, "neben", False) else "ganz", name=s.form.get("name"), user=s.form.get("user"), password=s.form.get("a"), host="tigercore", lang=conf("lang"))); s.err = "Der Installer hat plötzlich aufgehört."; s.fin = False
+        s.busy = True; s.show(3); j = json.dumps(dict(disk=s.disk.path, mode="neben" if getattr(s.disk, "neben", False) else "ganz", voll=s.win, name=s.form.get("name"), user=s.form.get("user"), password=s.form.get("a"), host="tigercore", lang=conf("lang"))); s.err = "Der Installer hat plötzlich aufgehört."; s.fin = False
         def w():
             p = subprocess.Popen(["pkexec", "/usr/libexec/tigercore-install"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True); p.stdin.write(j); p.stdin.close()
             for l in p.stdout: GLib.idle_add(lambda l=l.strip(): s.line(l) and False)
@@ -849,7 +850,9 @@ class LangList(Gtk.Box):
     def find(s): s.t = s.q.get_text().strip().lower(); s.l.invalidate_filter(); s.sc.get_vadjustment().set_value(0)
     def first(s):
         h = [r for r in s.l.get_children() if any(s.t in k for k in r.keys)]; h.sort(key=lambda r: (s.t not in r.keys, not any(k.startswith(s.t) for k in r.keys)))
+        m = s.l.get_selected_row()
         if s.t and h: s.done(h[0].code)
+        elif m: s.done(m.code) # Enter takes the highlighted language
 def set_lang(c):
     conf_set("lang", c); w = WM(); w.send("say reload")
 class Hallo:
@@ -872,7 +875,10 @@ class Hallo:
     def pick(s):
         if not s.on: return True
         s.on = False; s.w.disconnect(s.hk); v = box(True, 14); v.set_halign(3); v.set_valign(3); v.set_size_request(560, 600); v.pack_start(icon(SHARE + "/mark.png", 76), False, False, 0); h = Gtk.Label(label="Sprache  ·  Language  ·  Langue"); cls(h, "h1"); v.pack_start(h, False, False, 0); l = LangList(s.done, conf("lang") or "de"); v.pack_start(l, True, True, 0); s.st.add_named(v, "sprache"); v.show_all(); s.st.set_visible_child_name("sprache"); l.q.grab_focus(); return True
-    def done(s, c): set_lang(c); GLib.timeout_add(200, lambda: s.w.destroy() and False)
+    def done(s, c):
+        live = "rd.live.image" in open("/proc/cmdline").read(); live and conf_set("willkommen", "1"); set_lang(c) # on the stick the window with "install now" follows, whatever language was picked
+        if live: GLib.timeout_add(900, lambda: go("tiger-welcome") or False)
+        GLib.timeout_add(1100, lambda: s.w.destroy() and False)
 # ------------------------------------------------------------------ TigerSchutz
 QUA = os.path.expanduser("~/.local/share/tigercore/quarantaene")
 def scan(paths, tick=None, stop=None):

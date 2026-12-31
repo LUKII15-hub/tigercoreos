@@ -36,6 +36,8 @@ Alle Versionen und Updates stehen unter [Releases](https://github.com/LUKII15-hu
 4. Vom Stick starten und TigerCoreOS erst einmal ausprobieren: Gehen Bild, Ton, Maus und Internet?
 5. **Jetzt installieren** und dann **„Neben Windows“** oder **„Neben Windows und Linux“** wählen. **Nicht** die ganze Festplatte!
 
+**Wichtig:** Nimm die ISO ab Version **27.1.8**. Ältere zeigen eine Festplatte mit Windows fälschlich als „Leer“ an.
+
 Beim Einschalten kannst du danach zwischen den Systemen wählen.
 
 > Diese Version ist noch jung. „Neben Windows und Linux Mint“ wurde bisher in einer virtuellen Maschine mit nachgebauten Systemen geprüft, noch nicht auf vielen echten PCs.
@@ -63,6 +65,6 @@ My own operating system with its own desktop, made by **LUKII**.
 
 **Virtual machine (easiest):** new VM with UEFI, 4 GB RAM and a 20 GB disk or more, insert the ISO and start.
 
-**Real PC, beside Windows or Linux Mint:** back up your files first (kids: only together with your parents), shrink Windows to get at least 40 GB of free space, save your recovery key and turn BitLocker off, write the ISO to a USB stick with Rufus in **DD mode**, try it from the stick, then choose **“Beside Windows”** in the installer, **not** the whole disk.
+**Real PC, beside Windows or Linux Mint:** back up your files first (kids: only together with your parents), shrink Windows to get at least 40 GB of free space, save your recovery key and turn BitLocker off, write the ISO to a USB stick with Rufus in **DD mode**, try it from the stick, then choose **“Beside Windows”** in the installer, **not** the whole disk. Use the ISO from version **27.1.8** on: older ones wrongly show a disk with Windows as empty.
 
 > This version is still young. Installing beside Windows and Linux Mint has been checked in a virtual machine with stand-in systems, not yet on many real PCs.

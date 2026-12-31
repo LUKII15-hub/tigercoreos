@@ -543,3 +543,9 @@ Der Installer holt sich beim Installieren von allein die neueste Version.|The in
 Willst du es noch einmal versuchen? Gib dann das richtige Passwort ein.|Do you want to try again? Then enter the right password.
 Fragt noch einmal nach|Asks again
 Wenn etwas nicht erlaubt wurde, kannst du es sofort noch einmal versuchen.|If something was refused, you can try again right away.
+WLAN- und Grafik-Treiber|Wi-Fi and graphics drivers
+Dateien für fast alle WLAN- und Grafikkarten sind jetzt dabei.|Files for almost all Wi-Fi and graphics cards are included now.
+Installieren auf dem Desktop|Install icon on the desktop
+Auf der ISO liegt das Symbol zum Installieren jetzt direkt auf dem Desktop.|On the ISO the install icon is now right on the desktop.
+Installer zeigt Platten richtig|Installer shows disks correctly
+Windows und Linux auf der Festplatte werden jetzt sicher erkannt.|Windows and Linux on the disk are now detected safely.

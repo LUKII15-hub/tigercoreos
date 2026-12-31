@@ -80,9 +80,10 @@ def main():
     j = json.load(sys.stdin); disk = os.path.realpath(j["disk"]); user = j["user"]; keep = j.get("mode") == "neben"
     if "rd.live.image" not in open("/proc/cmdline").read() or not os.path.isdir(SRC + "/usr"): raise Stop("Installieren geht nur, wenn TigerCoreOS von der ISO gestartet ist.")
     if not re.fullmatch(r"[a-z][a-z0-9_-]{0,30}", user) or len(j["password"]) < 4 or "\n" in j["password"] or ":" in j["name"] or "\n" in j["name"]: raise Stop("Der Nutzer-Name oder das Passwort geht so nicht.")
-    d = json.loads(run("lsblk", "-J", "-b", "-o", "PATH,TYPE,SIZE,RO,MOUNTPOINTS", disk))["blockdevices"][0]
+    d = json.loads(run("lsblk", "-J", "-b", "-o", "NAME,PATH,TYPE,SIZE,RO,MOUNTPOINTS", disk))["blockdevices"][0]
     parts = d.get("children", [])
     if d["type"] != "disk" or d["ro"] or d["size"] < 10 * 2**30: raise Stop("Diese Festplatte ist zu klein oder schreibgeschützt.")
+    if parts and not keep and not j.get("voll"): raise Stop("Auf dieser Festplatte ist schon etwas drauf. Es wurde nichts gelöscht. Starte den Installer noch einmal.") # the window has to know that it is not empty
     if any(m and m.startswith("/run/initramfs") for x in [d] + parts for m in x.get("mountpoints", [])): raise Stop("Von diesem Laufwerk läuft TigerCoreOS gerade.")
     say(2, "Festplatte wird vorbereitet"); global SE; SE = run("getenforce", ok=True).strip() == "Enforcing"
     if SE: run("setenforce", "0", ok=True)

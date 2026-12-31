@@ -140,7 +140,7 @@ class Desk:
         except OSError: pass
         if SECRET and conf("deskinit2") != "1": [s.add(get_app(i)) for i in SAPPS]; conf_set("deskinit2", "1")
         if not SECRET and conf("deskinit") != "1":
-            for i in ["tiger-files.desktop", "firefox.desktop", "tiger-store.desktop", "tiger-settings.desktop"]: s.add(get_app(i))
+            for i in [*(["tiger-setup.desktop"] if LIVE else []), "tiger-files.desktop", "firefox.desktop", "tiger-store.desktop", "tiger-settings.desktop"]: s.add(get_app(i))
             conf_set("deskinit", "1")
         s.sizes(); s.w = shell_window("tiger:desk"); s.w.set_resizable(True); s.w.set_default_size(1280, 770); s.a = Gtk.DrawingArea(); s.a.set_can_focus(True); s.w.add(s.a); M = Gdk.EventMask; s.a.add_events(M.BUTTON_PRESS_MASK | M.BUTTON_RELEASE_MASK | M.POINTER_MOTION_MASK | M.LEAVE_NOTIFY_MASK)
         s.a.connect("draw", s.draw); s.a.connect("button-press-event", s.press); s.a.connect("button-release-event", s.release); s.a.connect("motion-notify-event", s.motion); s.a.connect("leave-notify-event", lambda *_: s.over(None)); s.w.connect("key-press-event", s.key); s.a.connect("size-allocate", lambda *_: s.place()); s.a.drag_dest_set(Gtk.DestDefaults.ALL, [], Gdk.DragAction.COPY | Gdk.DragAction.MOVE); s.a.drag_dest_add_uri_targets(); s.a.connect("drag-data-received", s.drop)
