@@ -3,7 +3,11 @@
 import glob, json, os, re, shutil, subprocess, sys, time
 T = "/mnt/tigercore"; SRC = "/run/rootfsbase"; LOG = open("/var/log/tigercore-install.log", "a")
 class Stop(Exception): pass
-def say(p, t): print("P", p, t, flush=True); LOG.write(f"== {p} {t}\n"); LOG.flush()
+def out(*a):
+    """the window may be gone (desktop restarted): the installation still goes on to the end"""
+    try: print(*a, flush=True)
+    except OSError: sys.stdout = open(os.devnull, "w")
+def say(p, t): out("P", p, t); LOG.write(f"== {p} {t}\n"); LOG.flush()
 def run(*c, inp=None, why=None, ok=False):
     r = subprocess.run(c, input=inp, capture_output=True, text=True); LOG.write(f"$ {' '.join(c)}\n{r.stdout}{r.stderr}"); LOG.flush() # never logs stdin: the password goes that way
     if r.returncode and not ok: raise Stop((why or "Ein Schritt ging schief") + f" ({c[0]}: {(r.stderr or r.stdout).strip().splitlines()[-1][:140] if (r.stderr or r.stdout).strip() else r.returncode})")
@@ -183,6 +187,6 @@ def clean(last=True):
 if __name__ == "__main__":
     if sys.argv[1:] == ["--frei"]: # empty space per disk for the window of the installer
         print(json.dumps({d: (free(d) or (0, 0))[1] * 512 for d in subprocess.run(["lsblk", "-dnpo", "PATH"], capture_output=True, text=True).stdout.split()} if os.path.isdir("/sys/firmware/efi") else {})); sys.exit(0)
-    try: main(); clean(); say(100, "Fertig"); print("FERTIG", flush=True)
-    except Stop as e: clean(); print("FEHLER", e, flush=True); sys.exit(1)
-    except Exception as e: LOG.write(repr(e) + "\n"); LOG.flush(); clean(); print("FEHLER", f"{type(e).__name__}: {e}"[:200], flush=True); sys.exit(1)
+    try: main(); clean(); say(100, "Fertig"); out("FERTIG")
+    except Stop as e: clean(); out("FEHLER", e); sys.exit(1)
+    except Exception as e: LOG.write(repr(e) + "\n"); LOG.flush(); clean(); out("FEHLER", f"{type(e).__name__}: {e}"[:200]); sys.exit(1)

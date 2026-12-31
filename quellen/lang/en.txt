@@ -549,3 +549,7 @@ Installieren auf dem Desktop|Install icon on the desktop
 Auf der ISO liegt das Symbol zum Installieren jetzt direkt auf dem Desktop.|On the ISO the install icon is now right on the desktop.
 Installer zeigt Platten richtig|Installer shows disks correctly
 Windows und Linux auf der Festplatte werden jetzt sicher erkannt.|Windows and Linux on the disk are now detected safely.
+Neben Windows und Linux: geht noch nicht|Beside Windows and Linux: not possible yet
+Auf dieser Festplatte ist kein freier Platz. Mach zuerst in Windows mindestens 40 GB frei (Datenträgerverwaltung, Volume verkleinern).|There is no free space on this disk. First free at least 40 GB in Windows (Disk Management, Shrink Volume).
+Desktop stürzt nicht mehr ab|Desktop no longer crashes
+Auf echten PCs mit NVIDIA-Karte konnte der Desktop neu starten. Er zeichnet jetzt sicher.|On real PCs with an NVIDIA card the desktop could restart. It now draws safely.

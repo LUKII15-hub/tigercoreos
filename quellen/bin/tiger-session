@@ -10,7 +10,9 @@ xdg-user-dirs-update 2>/dev/null; mkdir -p ~/.cache
 [ -n "$DBUS_SESSION_BUS_ADDRESS" ] || exec dbus-run-session -- "$0"
 # without a usable 3D driver draw in software
 # virtual machines: their 3D drivers break window buffers (dmabuf) and lose the pointer - draw everything ourselves
-if systemd-detect-virt -q; then export WLR_NO_HARDWARE_CURSORS=1 WLR_RENDERER=pixman LIBGL_ALWAYS_SOFTWARE=1 GSK_RENDERER=cairo; fi
+# draw everything ourselves on every PC, as the login screen does: the open 3D drivers can crash (GTX 10xx) and take the whole desktop with them.
+# who wants 3D anyway: touch ~/.config/tigercore-3d
+if systemd-detect-virt -q || [ ! -e ~/.config/tigercore-3d ]; then export WLR_NO_HARDWARE_CURSORS=1 WLR_RENDERER=pixman LIBGL_ALWAYS_SOFTWARE=1 GSK_RENDERER=cairo; fi
 n=0; if [ -z "$WLR_RENDERER" ] && grep -q nomodeset /proc/cmdline; then export WLR_RENDERER=pixman; fi
 while :; do
   s=$(date +%s); tigerwm /usr/libexec/tigercore-shell-run 2>~/.cache/tigerwm.log; rc=$?
