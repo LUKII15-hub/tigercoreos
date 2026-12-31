@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Zeichen-Regen
+Comment=Bildschirmschoner
+Exec=tiger-regen
+Icon=tiger-regen
+NoDisplay=true
+StartupWMClass=tiger-regen

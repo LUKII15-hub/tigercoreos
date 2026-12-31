@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=TigerCenter
+Comment=Speicher, Updates und Gaming-Modus
+Exec=tiger-center %f
+Icon=tiger-center
+Categories=System;
+StartupWMClass=tiger-center
+Keywords=taskmanager;gaming;

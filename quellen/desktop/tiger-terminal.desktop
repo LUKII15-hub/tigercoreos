@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Terminal
+Comment=Befehle eingeben
+Exec=tiger-terminal %f
+Icon=tiger-terminal
+Categories=System;TerminalEmulator;
+StartupWMClass=tiger-terminal
+Keywords=konsole;cmd;

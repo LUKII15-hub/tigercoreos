@@ -1,2 +1,68 @@
-# tigercoreos
-TigerCoreOS 27 – mein eigenes Betriebssystem mit Glas-Dock, App-Store, Virenschutz und eigener Oberfläche. Hier gibt es alle Updates. | My own operating system with a glass dock, app store, antivirus and its own desktop. Get all updates here. Made by LUKII.
+# 🐯 TigerCoreOS 27
+
+**Deutsch** · [English](#english)
+
+Ein eigenes Betriebssystem mit eigener Oberfläche, gemacht von **LUKII**.
+
+![Desktop](bilder/desktop.jpg)
+
+## ⬇️ Herunterladen
+
+**[TigerCoreOS-27.iso herunterladen](https://github.com/LUKII15-hub/tigercoreos/releases/latest/download/TigerCoreOS-27.iso)** (etwa 1 GB)
+
+Alle Versionen und Updates stehen unter [Releases](https://github.com/LUKII15-hub/tigercoreos/releases).
+
+## ✨ Was kann es?
+
+- Glas-Dock, Glas-Leiste und eigene Tiger-Krallen-Animationen
+- App-Store mit vielen Linux-Apps und Firefox
+- TigerSchutz: Antivirus, das neue Downloads prüft
+- Über 170 Sprachen zur Auswahl (die wichtigsten Texte in 11 Sprachen, sonst Englisch)
+- Mehrere Bildschirme, Nachtlicht, sehr viele Einstellungen
+- Updates kommen von allein: Symbol oben anklicken, einmal neu starten, fertig
+- … und ein Geheimnis im Taschenrechner 🤫
+
+![Krallen](bilder/krallen.jpg)
+
+## 💿 Installieren
+
+**In einer virtuellen Maschine (am einfachsten):** neue VM mit UEFI, 4 GB RAM und 20 GB Platte oder mehr, die ISO einlegen und starten.
+
+**Auf einem echten PC, neben Windows oder Linux Mint:**
+
+1. ⚠️ **Zuerst alle wichtigen Dateien sichern.** Kinder: bitte nur zusammen mit den Eltern.
+2. In Windows mit der Datenträgerverwaltung mindestens 40 GB freien Platz machen („Volume verkleinern“). Ist BitLocker an, vorher den Wiederherstellungsschlüssel sichern und BitLocker ausschalten.
+3. Die ISO mit [Rufus](https://rufus.ie) im **DD-Modus** auf einen USB-Stick schreiben. Der Stick wird dabei gelöscht.
+4. Vom Stick starten und TigerCoreOS erst einmal ausprobieren: Gehen Bild, Ton, Maus und Internet?
+5. **Jetzt installieren** und dann **„Neben Windows“** oder **„Neben Windows und Linux“** wählen. **Nicht** die ganze Festplatte!
+
+Beim Einschalten kannst du danach zwischen den Systemen wählen.
+
+> Diese Version ist noch jung. „Neben Windows und Linux Mint“ wurde bisher in einer virtuellen Maschine mit nachgebauten Systemen geprüft, noch nicht auf vielen echten PCs.
+
+## 📜 Lizenz
+
+Die eigenen Programme von TigerCoreOS (Ordner `quellen`) stehen unter der GPL, Version 2 oder neuer. Mehr dazu in [LIZENZEN.md](LIZENZEN.md).
+
+---
+
+<a name="english"></a>
+# 🐯 TigerCoreOS 27 (English)
+
+My own operating system with its own desktop, made by **LUKII**.
+
+**[Download TigerCoreOS-27.iso](https://github.com/LUKII15-hub/tigercoreos/releases/latest/download/TigerCoreOS-27.iso)** (about 1 GB) · [All releases](https://github.com/LUKII15-hub/tigercoreos/releases)
+
+- Glass dock, glass bar and unique tiger claw animations
+- App store with many Linux apps, and Firefox
+- TigerShield: antivirus that checks new downloads
+- More than 170 languages to choose from (main texts in 11 languages, otherwise English)
+- Several displays, night light, lots of settings
+- Updates arrive by themselves: click the icon, restart once, done
+- … and a secret in the calculator 🤫
+
+**Virtual machine (easiest):** new VM with UEFI, 4 GB RAM and a 20 GB disk or more, insert the ISO and start.
+
+**Real PC, beside Windows or Linux Mint:** back up your files first (kids: only together with your parents), shrink Windows to get at least 40 GB of free space, save your recovery key and turn BitLocker off, write the ISO to a USB stick with Rufus in **DD mode**, try it from the stick, then choose **“Beside Windows”** in the installer, **not** the whole disk.
+
+> This version is still young. Installing beside Windows and Linux Mint has been checked in a virtual machine with stand-in systems, not yet on many real PCs.

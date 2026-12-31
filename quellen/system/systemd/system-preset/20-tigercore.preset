@@ -1,0 +1,6 @@
+enable tigercore-panic-check.service
+enable tigercore-flathub.service
+enable sddm.service
+enable tigercore-update-check.timer
+enable tigercore-desktop-watch.service
+enable tigercore-live.service

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Meteor-Jagd
+Comment=Tiger gegen Meteore
+Exec=tiger-meteor
+Icon=tiger-meteor
+NoDisplay=true
+StartupWMClass=tiger-meteor

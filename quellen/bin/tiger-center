@@ -1,0 +1,66 @@
+#!/usr/bin/python3
+"""TigerCenter: the important things in one place."""
+import gi, os, shutil, subprocess, threading
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk, Gdk, GLib
+import sys; sys.path.insert(0, "/usr/share/tigercore/shell")
+from ui import CSS as BASE
+CSS = BASE.encode() + b"""
+.h { font-size:26px; font-weight:800; } .s { color:#c4b0a2; font-size:13px; } .t { font-size:16px; font-weight:700; }
+.tile { background-color: rgba(255,195,145,.06); background-image: linear-gradient(to bottom,rgba(255,215,180,.10),rgba(255,190,140,.02)); border-radius:22px; padding:15px 17px; border:1px solid rgba(255,205,165,.16); box-shadow: inset 0 1px 0 rgba(255,235,215,.10); }
+levelbar block.filled { background-image: linear-gradient(to right,#ff5a0a,#ffc060); border:none; border-radius:5px; min-height:9px; } levelbar trough { background-color: rgba(0,0,0,.42); background-image:none; border:none; border-radius:5px; padding:0; }
+"""
+def lab(t, c, **k):
+    l = Gtk.Label(label=t, xalign=0, **k); l.get_style_context().add_class(c); l.set_line_wrap(True); l.set_max_width_chars(30); return l
+def out(*c):
+    try: return subprocess.run(c, capture_output=True, text=True, timeout=20).stdout.strip()
+    except Exception: return ""
+PP = ("busctl", "--system", "--json=short")
+PN = ("org.freedesktop.UPower.PowerProfiles", "/org/freedesktop/UPower/PowerProfiles", "org.freedesktop.UPower.PowerProfiles")
+def profile(): return (out(*PP, "get-property", *PN, "ActiveProfile").split('"data":"') + ["", ""])[1].rstrip('"}')
+def profiles(): return out(*PP, "get-property", *PN, "Profiles")
+class App(Gtk.Window):
+    def __init__(s):
+        super().__init__(title="TigerCenter"); s.set_default_size(860, 100); s.set_icon_name("tiger-center"); s.connect("destroy", Gtk.main_quit)
+        root = Gtk.Box(orientation=1, spacing=14, margin=22); s.add(root)
+        top = Gtk.Box(spacing=16); top.add(Gtk.Image.new_from_icon_name("tiger-center", 6)); top.get_children()[0].set_pixel_size(64)
+        v = Gtk.Box(orientation=1, valign=3); v.add(lab("TigerCoreOS 27", "h")); v.add(lab(f"{out('uname','-m')} · Kernel {os.uname().release.split('-')[0]}", "s")); top.add(v); root.add(top)
+        g = Gtk.Grid(column_spacing=14, row_spacing=14, column_homogeneous=True, row_homogeneous=True); root.pack_start(g, True, True, 0)
+        m = dict(l.split(":")[0:2] for l in open("/proc/meminfo")); tot, av = (int(m[x].split()[0]) / 2**20 for x in ("MemTotal", "MemAvailable"))
+        d = shutil.disk_usage(os.path.expanduser("~"))
+        s.tile(g, 0, 0, "Arbeitsspeicher", f"{tot-av:.1f} von {tot:.1f} GB benutzt".replace(".", ","), bar=(tot - av) / tot)
+        s.tile(g, 1, 0, "Speicherplatz", f"{d.free/2**30:.0f} GB frei von {d.total/2**30:.0f} GB", bar=d.used / d.total, act=("Aufräumen", s.clean))
+        s.tile(g, 2, 0, "Updates", "Neue Updates sind da." if os.path.exists("/var/lib/tigercore/update-available") else "Zurzeit ist nichts gemeldet.", act=("Öffnen", lambda b: s.run("tiger-update")))
+        s.game = profile() == "performance"
+        has = '"performance"' in profiles()
+        s.tile(g, 0, 1, "Gaming-Modus", "Volle Leistung für Spiele." if has else "Dieser PC bietet keinen Leistungsmodus an.", act=(("Ausschalten" if s.game else "Einschalten"), s.gaming), on=bool(has))
+        s.tile(g, 1, 1, "Steam und mehr Apps", "Spiele und Programme aus dem App-Store holen.", act=("App-Store", lambda b: s.run("tiger-store")))
+        s.tile(g, 2, 1, "Internet", "WLAN suchen und verbinden.", act=("Öffnen", lambda b: s.run("tiger-settings", "internet")))
+        s.tile(g, 0, 2, "Aussehen", "Hintergrund, Farben und Mauszeiger ändern.", act=("Ändern", lambda b: s.run("tiger-settings", "look")))
+        s.tile(g, 1, 2, "Benutzer", "Nutzer anlegen und Passwort ändern.", act=("Öffnen", lambda b: s.run("tiger-settings", "users")))
+        s.tile(g, 2, 2, "Über das System", "Prozessor, Grafik und Version.", act=("Anzeigen", lambda b: s.run("tiger-settings", "about")))
+    def run(s, *c):
+        try: subprocess.Popen(c, start_new_session=True)
+        except OSError as e: s.msg("Das ließ sich nicht öffnen.", str(e))
+    def msg(s, a, b=""):
+        d = Gtk.MessageDialog(transient_for=s, modal=True, message_type=0, buttons=1, text=a); d.format_secondary_text(b); d.run(); d.destroy()
+    def tile(s, g, x, y, t, sub, bar=None, act=None, on=True):
+        b = Gtk.Box(orientation=1, spacing=8); b.get_style_context().add_class("tile"); b.add(lab(t, "t")); l = lab(sub, "s"); b.add(l)
+        if bar is not None: w = Gtk.LevelBar(value=min(1, bar)); [w.remove_offset_value(o) for o in ("low", "high", "full")]; b.add(w)
+        if act:
+            k = Gtk.Button(label=act[0], halign=1); k.get_style_context().add_class("act"); k.set_sensitive(on); k.sub = l; k.connect("clicked", act[1]); b.pack_end(k, False, False, 0)
+        g.attach(b, x, y, 1, 1)
+    def gaming(s, b):
+        want = "balanced" if s.game else "performance"
+        if subprocess.run(["busctl", "--system", "set-property", *PN, "ActiveProfile", "s", want]).returncode: return s.msg("Das hat nicht geklappt.")
+        s.game = not s.game; b.set_label("Ausschalten" if s.game else "Einschalten")
+    def clean(s, b):
+        dirs = [os.path.expanduser(p) for p in ("~/.cache/thumbnails", "~/.local/share/Trash/files", "~/.local/share/Trash/info")]
+        size = sum(os.lstat(os.path.join(r, f)).st_size for d in dirs for r, _, fs in os.walk(d) for f in fs)
+        d = Gtk.MessageDialog(transient_for=s, modal=True, message_type=2, buttons=5, text="Papierkorb leeren und Vorschaubilder löschen?"); d.format_secondary_text(f"Das macht {size/2**20:.0f} MB frei. Dateien im Papierkorb sind danach endgültig weg.")
+        ok = d.run() == Gtk.ResponseType.OK; d.destroy()
+        if not ok: return
+        for p in dirs: shutil.rmtree(p, ignore_errors=True)
+        b.sub.set_text(f"{size/2**20:.0f} MB freigemacht.")
+p = Gtk.CssProvider(); p.load_from_data(CSS); Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), p, 900)
+App().show_all(); Gtk.main()

@@ -1,0 +1,12 @@
+[Unit]
+Description=TigerCoreOS zum Ausprobieren vorbereiten
+ConditionKernelCommandLine=rd.live.image
+After=livesys.service livesys-late.service
+Before=display-manager.service sddm.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/tigercore-live
+
+[Install]
+WantedBy=graphical.target

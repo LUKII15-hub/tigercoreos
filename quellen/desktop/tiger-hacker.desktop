@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Hacker-Show
+Comment=Wie im Film, alles nur Show
+Exec=tiger-hacker
+Icon=tiger-hacker
+NoDisplay=true
+StartupWMClass=tiger-hacker

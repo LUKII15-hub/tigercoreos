@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=App-Store
+Comment=Programme und Spiele holen
+Exec=tiger-store %f
+Icon=tiger-store
+Categories=System;PackageManager;
+StartupWMClass=tiger-store
+Keywords=apps;installieren;steam;

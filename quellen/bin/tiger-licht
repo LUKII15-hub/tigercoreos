@@ -1,0 +1,10 @@
+#!/usr/bin/python3
+# screen brightness through logind: tiger-licht            -> percent
+#                                   tiger-licht 60 | +8 | -8
+import glob, subprocess, sys
+d = sorted(glob.glob("/sys/class/backlight/*"))
+if not d: sys.exit(1)
+r = lambda n: int(open(f"{d[0]}/{n}").read()); mx, now = r("max_brightness"), r("brightness") ; p = round(now * 100 / mx)
+if len(sys.argv) < 2: print(p); sys.exit()
+a = sys.argv[1]; p = max(5, min(100, p + int(a) if a[0] in "+-" else int(a)))
+subprocess.run(["busctl", "call", "org.freedesktop.login1", "/org/freedesktop/login1/session/auto", "org.freedesktop.login1.Session", "SetBrightness", "ssu", "backlight", d[0].split("/")[-1], str(mx * p // 100)])

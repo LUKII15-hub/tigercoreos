@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Update
+Comment=TigerCoreOS auf den neuesten Stand bringen
+Exec=tiger-update
+Icon=tiger-update
+Categories=System;
+StartupWMClass=tiger-update
+Keywords=update;aktualisieren;version;neu;

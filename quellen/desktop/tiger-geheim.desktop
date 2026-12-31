@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Geheim-Modus
+Exec=tiger-geheim
+Icon=tiger-geheim
+NoDisplay=true
+StartupWMClass=tiger-geheim

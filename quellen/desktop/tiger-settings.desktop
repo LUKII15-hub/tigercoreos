@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Einstellungen
+Comment=Aussehen, Internet, Ton und mehr
+Exec=tiger-settings %f
+Icon=tiger-settings
+Categories=Settings;
+StartupWMClass=tiger-settings
+Keywords=wlan;ton;hintergrund;optionen;

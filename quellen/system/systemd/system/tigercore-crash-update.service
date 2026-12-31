@@ -1,0 +1,16 @@
+[Unit]
+Description=TigerCoreOS Crash-Bildschirm (Update)
+DefaultDependencies=no
+After=systemd-journald.service
+
+[Service]
+Type=simple
+ExecStartPre=-/usr/bin/plymouth quit
+ExecStartPre=-/usr/bin/chvt 9
+ExecStart=/usr/libexec/tigercore-crash --update
+Environment=TERM=linux PYTHONIOENCODING=utf-8 LANG=C.UTF-8
+StandardInput=tty-force
+StandardOutput=tty
+StandardError=journal
+TTYPath=/dev/tty9
+TTYReset=yes

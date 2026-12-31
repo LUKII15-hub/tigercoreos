@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Notizblock
+Comment=Texte schreiben
+Exec=tiger-editor %f
+Icon=tiger-editor
+Categories=Utility;TextEditor;
+StartupWMClass=tiger-editor
+Keywords=text;editor;notiz;
+MimeType=text/plain;application/json;application/x-shellscript;

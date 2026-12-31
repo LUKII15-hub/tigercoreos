@@ -1,0 +1,89 @@
+#!/usr/bin/python3
+"""Full-screen notice: UPDATE BENÖTIGT. --demo shows it without doing anything."""
+import gi, os, subprocess, sys, time
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk, Gdk, GLib
+D = "/var/lib/tigercore/"; LIVE = "rd.live.image" in open("/proc/cmdline").read(); DEMO = "--demo" in sys.argv or LIVE
+LATER = os.path.expanduser("~/.cache/tigercore-update-later")
+CSS = b"""
+* { font-family:"Noto Sans"; }
+window { background-color:#0d0b0a; background-image:url('/usr/share/tigercore/crash-bg.png'); background-size:cover; background-position:center; }
+#shade { background-color:rgba(24,18,15,.78); border:1px solid rgba(255,255,255,.22); border-radius:44px; padding:56px 72px; }
+label { color:#f6ece4; } #big { font-size:76px; font-weight:800; color:#ff7a18; } #sub { font-size:22px; } button.x {} #small { font-size:16px; color:#c9b8aa; }
+button { background-image:linear-gradient(to bottom,#ffb14e,#ff7d1a 48%,#f2590a); color:#120a05; border:3px solid #000; border-radius:999px; box-shadow:none; text-shadow:none; padding:14px 30px; }
+button label { color:#120a05; font-size:20px; font-weight:700; } button:hover { background-image:linear-gradient(to bottom,#ffcb82,#ff9a3c 48%,#ff7417); } button:focus { box-shadow:0 0 0 3px rgba(255,190,120,.6); outline:none; }
+#go { padding:22px 80px; } #go label { font-size:38px; font-weight:800; }
+"""
+def read(n):
+    try: return open(D + n).read().strip()
+    except OSError: return ""
+def start(unit): 
+    return subprocess.run(["systemctl", "start", "--no-block", unit], capture_output=True).returncode == 0
+class Win(Gtk.Window):
+    def __init__(s):
+        super().__init__(title="Update benötigt"); s.set_decorated(False); s.fullscreen(); s.set_keep_above(True)
+        s.connect("delete-event", lambda *a: s.later() or True); s.left = 0; s.timer = 0
+        out = Gtk.Box(orientation=1, valign=3, halign=3); s.add(out)
+        b = Gtk.Box(orientation=1, spacing=22, name="shade"); out.add(b)
+        img = Gtk.Image.new_from_pixbuf(__import__("gi.repository.GdkPixbuf", fromlist=["x"]).Pixbuf.new_from_file_at_size("/usr/share/tigercore/mark.svg", 130, 130)); b.add(img)
+        s.big = Gtk.Label(label="UPDATE BENÖTIGT", name="big"); s.sub = Gtk.Label(name="sub", justify=2); s.sub.set_line_wrap(True); s.sub.set_max_width_chars(60)
+        s.go = Gtk.Button(label="INSTALLIEREN", name="go", halign=3); s.go.connect("clicked", s.install)
+        r = Gtk.Box(spacing=16, halign=3); s.auto = Gtk.Button(label="Automatisch um 23 Uhr"); s.auto.connect("clicked", s.at23); s.no = Gtk.Button(label="Später"); s.no.connect("clicked", lambda *_: s.later())
+        r.add(s.auto); r.add(s.no); s.small = Gtk.Label(name="small", label="Zum Installieren startet der PC neu. Speichere vorher deine Sachen.")
+        for w in (s.big, s.sub, s.go, r, s.small): b.add(w)
+        n = read("update-available"); s.sub.set_text(("1 neues Update wartet auf dich." if n == "1" else f"{n} neue Updates warten auf dich." if n.isdigit() and int(n) else "Neue Updates warten auf dich."))
+    def later(s):
+        os.makedirs(os.path.dirname(LATER), exist_ok=True); open(LATER, "w").write(str(time.time())); s.quit()
+    def quit(s):
+        if s.timer: GLib.source_remove(s.timer); s.timer = 0
+        s.destroy(); s.gone = True
+        if DEMO or "--now" in sys.argv: Gtk.main_quit()
+    gone = False
+    def at23(s, *_):
+        ok = DEMO or start("tigercore-update-23.timer")
+        if not ok: s.sub.set_text("Das hat nicht geklappt. Versuche es mit INSTALLIEREN."); return
+        s.sub.set_text("Alles klar! Das Update kommt um 23 Uhr.\nLass den PC dafür an."); s.go.hide(); s.auto.hide(); s.no.set_label("Schließen")
+    def install(s, *_):
+        s.go.set_sensitive(False); s.auto.hide(); s.no.hide(); s.big.set_text("UPDATE LÄDT"); s.sub.set_text("Bitte lass den PC an und mit dem Internet verbunden.")
+        if DEMO: return
+        if not start("tigercore-update.service"): s.fail("Der Start des Updates wurde nicht erlaubt."); return
+        s.t0 = time.time(); s.timer = GLib.timeout_add_seconds(2, s.poll)
+    def fail(s, why):
+        s.big.set_text("UPDATE FEHLGESCHLAGEN"); s.sub.set_text("Grund: " + why); s.go.set_label("NOCH EINMAL"); s.go.set_sensitive(True); s.no.show()
+    def poll(s):
+        st = read("update-state")
+        try: fresh = os.path.getmtime(D + "update-state") >= s.t0 - 2
+        except OSError: fresh = False
+        if fresh and st in ("bereit", "fertig"): s.timer = 0; s.ready(60); return False
+        if fresh and st == "nichts": s.timer = 0; s.big.set_text("ALLES AKTUELL"); s.sub.set_text("Es gibt gerade keine Updates."); s.go.hide(); s.no.set_label("Schließen"); s.no.show(); return False
+        if fresh and st.startswith("fehler"): s.timer = 0; s.fail(st[7:] or "Unbekannter Fehler."); return False
+        return True
+    def ready(s, sec):
+        s.left = sec; s.go.hide(); s.auto.hide(); s.go.set_sensitive(True)
+        s.big.set_text("NEUSTART"); s.small.set_text("Speichere jetzt deine Sachen!"); s.no.set_label("Jetzt nicht neu starten"); s.no.show()
+        s.now = s.go; s.go.disconnect_by_func(s.install); s.go.connect("clicked", lambda *_: subprocess.run(["systemctl", "reboot"])); s.go.set_label("JETZT NEU STARTEN"); s.go.show()
+        s.timer = GLib.timeout_add_seconds(1, s.tick); s.tick()
+    def tick(s):
+        s.sub.set_text(f"Der PC startet in {s.left} Sekunden neu und installiert das Update."); s.left -= 1
+        if s.left < 0: s.timer = 0; subprocess.run(["systemctl", "reboot"]); return False
+        return True
+p = Gtk.CssProvider(); p.load_from_data(CSS); Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), p, 900)
+win = None
+def show(): 
+    global win; win = Win(); win.show_all(); win.present(); return win
+def watch():
+    global win
+    if win and not win.gone: return True
+    # the 23:00 run finished downloading while the user is here: count down 5 minutes
+    if read("update-state") == "bereit" and os.path.exists(D + "auto-run") and os.path.getmtime(D + "auto-run") > time.time() - 600 and (not os.path.exists(LATER) or os.path.getmtime(LATER) < os.path.getmtime(D + "auto-run")):
+        show().ready(300); return True
+    if LIVE or subprocess.run(["pgrep", "-f", "apps.py tiger-update"], capture_output=True).returncode == 0: return True # trying out from the ISO, or the update window is open anyway
+    if not os.path.exists(D + "update-available") or read("update-state") == "bereit": return True
+    if subprocess.run(["systemctl", "is-active", "-q", "tigercore-update-23.timer"]).returncode == 0: return True
+    try: last = os.path.getmtime(LATER)
+    except OSError: last = 0
+    if time.time() - last > 86400: show()
+    return True
+if "--demo" in sys.argv or "--now" in sys.argv: show()
+else: GLib.timeout_add_seconds(30, watch)
+Gtk.main()

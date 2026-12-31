@@ -1,0 +1,7 @@
+#!/bin/bash
+# lets the desktop crash on purpose and shows the TigerCoreOS crash screen
+o=$'\e[1;38;2;255;122;24m'; z=$'\e[0m'
+if pgrep -f /usr/libexec/tigercore-install >/dev/null; then echo; echo "  Gerade wird TigerCoreOS installiert. Warte bitte, bis das fertig ist."; exit 1; fi
+echo; echo "  ${o}CRASHTEST${z}  Alles, was nicht gespeichert ist, geht verloren. (Strg + C bricht ab)"; echo
+for i in 5 4 3 2 1; do printf '\r  %s%s%s ' "$o" "$i" "$z"; sleep 1; done; echo
+systemctl start --no-block tigercore-crashtest.service || echo "  Das wurde nicht erlaubt."

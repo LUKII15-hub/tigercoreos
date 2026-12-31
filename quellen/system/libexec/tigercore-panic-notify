@@ -1,0 +1,5 @@
+#!/bin/bash
+f=/var/lib/tigercore/last-panic; [ -s "$f" ] || exit 0
+m=${XDG_RUNTIME_DIR:-/tmp}/tigercore-panic-shown; [ -e "$m" ] && exit 0; touch "$m"; sleep 4
+exec notify-send -t 30000 -a TigerCoreOS "Beim letzten Mal ist das System abgestürzt" "Grund: $(head -1 "$f")
+$(tail -n +2 "$f")"

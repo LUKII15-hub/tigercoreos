@@ -1,0 +1,168 @@
+#!/usr/bin/python3
+"""Installer of TigerCoreOS (root). stdin: {disk,name,user,password,host}. stdout: "P <percent> <text>", "FEHLER <reason>", "FERTIG" """
+import glob, json, os, re, shutil, subprocess, sys, time
+T = "/mnt/tigercore"; SRC = "/run/rootfsbase"; LOG = open("/var/log/tigercore-install.log", "a")
+class Stop(Exception): pass
+def say(p, t): print("P", p, t, flush=True); LOG.write(f"== {p} {t}\n"); LOG.flush()
+def run(*c, inp=None, why=None, ok=False):
+    r = subprocess.run(c, input=inp, capture_output=True, text=True); LOG.write(f"$ {' '.join(c)}\n{r.stdout}{r.stderr}"); LOG.flush() # never logs stdin: the password goes that way
+    if r.returncode and not ok: raise Stop((why or "Ein Schritt ging schief") + f" ({c[0]}: {(r.stderr or r.stdout).strip().splitlines()[-1][:140] if (r.stderr or r.stdout).strip() else r.returncode})")
+    return r.stdout
+def root(*c, **k): return run("chroot", T, *c, **k)
+def write(p, t, mode=0o644):
+    os.makedirs(os.path.dirname(T + p), exist_ok=True); open(T + p, "w").write(t); os.chmod(T + p, mode)
+def free(disk):
+    """largest empty area of a GPT disk as (start, sectors) in units of 512 bytes, or None"""
+    r = subprocess.run(["sfdisk", "-F", "--bytes", "--output", "Start,End,Sectors,Size", disk], capture_output=True, text=True, env={**os.environ, "LC_ALL": "C"}).stdout
+    if '"label":"gpt"' not in re.sub(r"\s", "", subprocess.run(["sfdisk", "-J", disk], capture_output=True, text=True).stdout) or "512 bytes" not in r: return None
+    a = [(int(m[1]), int(m[2])) for m in re.finditer(r"^\s*(\d+)\s+\d+\s+(\d+)\s+\d+\s*$", r, re.M)]; return max(a, key=lambda x: x[1], default=None)
+def table(disk): return json.loads(run("sfdisk", "-J", disk, why="Die Einteilung der Festplatte ist nicht lesbar"))["partitiontable"]
+def beside(disk):
+    """two new partitions in the empty area; everything that exists stays exactly as it is"""
+    if not os.path.isdir("/sys/firmware/efi"): raise Stop("Neben Windows geht nur, wenn der PC im UEFI-Modus startet.")
+    f = free(disk)
+    if not f or f[1] * 512 < 20 * 2**30: raise Stop("Es sind keine 20 GB freier Platz auf der Festplatte.")
+    old = table(disk)["partitions"]; LOG.write(run("sfdisk", "-d", disk)); a = (f[0] + 2047) // 2048 * 2048; e = 600 * 2048; n = (f[1] - (a - f[0]) - e) // 2048 * 2048 - 2048
+    run("sfdisk", "--append", "--no-reread", "--wipe", "never", "--wipe-partitions", "never", disk, inp=f"start={a}, size={e}, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, name=TIGER-EFI\nstart={a + e}, size={n}, type=4F68BCE3-E8CD-4DB1-96E7-FBCAF984B709, name=TigerCoreOS\n", why="Die Festplatte lässt sich nicht einteilen")
+    new = table(disk)["partitions"]; k = lambda p: (p["node"], p["start"], p["size"], p["type"], p.get("uuid"))
+    if not {k(p) for p in old} <= {k(p) for p in new} or len(new) != len(old) + 2: raise Stop("Die Einteilung ist nicht so, wie sie sein soll. Es wurde nichts kopiert.")
+    run("partprobe", disk, ok=True); run("partx", "-u", disk, ok=True); run("udevadm", "settle", ok=True); time.sleep(1); r = [next(p["node"] for p in new if p["start"] == s) for s in (a, a + e)]
+    for x in r:
+        if x in {p["node"] for p in old} or not os.path.exists(x): raise Stop("Der neue Bereich ist nicht da. Starte neu und versuch es noch einmal.")
+    return r
+def erase(disk, parts):
+    """the whole disk for TigerCoreOS"""
+    run("udevadm", "settle", ok=True)
+    for x in parts: run("wipefs", "-a", x["path"], ok=True)
+    for i in range(8):
+        if subprocess.run(["wipefs", "-a", disk], stdout=LOG, stderr=LOG).returncode == 0: break
+        time.sleep(1.5)
+    else: run("wipefs", "-af", disk, why="Die Festplatte lässt sich nicht löschen")
+    run("sfdisk", disk, inp="label: gpt\nsize=2M, type=21686148-6449-6E6F-744E-656564454649\nsize=600M, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, name=TIGER-EFI\ntype=4F68BCE3-E8CD-4DB1-96E7-FBCAF984B709, name=TigerCoreOS\n", why="Die Festplatte lässt sich nicht einteilen"); run("udevadm", "settle", ok=True); time.sleep(1)
+    sep = "p" if disk[-1].isdigit() else ""; return f"{disk}{sep}2", f"{disk}{sep}3"
+KNOWN = (("Windows", "windows", "/EFI/Microsoft/Boot/bootmgfw.efi"), ("Linux Mint", "linux", "/EFI/linuxmint/shimx64.efi"), ("Linux Mint oder Ubuntu", "linux", "/EFI/ubuntu/shimx64.efi"), ("Debian", "linux", "/EFI/debian/shimx64.efi"), ("Fedora", "linux", "/EFI/fedora/shimx64.efi"), ("openSUSE", "linux", "/EFI/opensuse/shim.efi"), ("Linux", "linux", "/EFI/ubuntu/grubx64.efi"))
+def others():
+    """other systems on this PC: (name, class, UUID of their start partition, boot program); only looks, never writes"""
+    r = []; t = "/run/tigercore-esp"; os.makedirs(t, exist_ok=True); mint = False
+    for l in run("lsblk", "-rnpo", "PATH,FSTYPE,MOUNTPOINT").splitlines(): # is the Linux really Mint? then the menu says so
+        d, fs, *m = (l.split(" ") + [""])[:3]
+        if fs in ("ext4", "btrfs", "xfs") and not any(m) and subprocess.run(["mount", "-o", "ro,noload" if fs == "ext4" else "ro,norecovery" if fs == "xfs" else "ro", d, t], capture_output=True).returncode == 0:
+            for f in ("/etc/os-release", "/@/etc/os-release"):
+                try: mint |= "linuxmint" in open(t + f).read().lower().replace(" ", "")
+                except OSError: pass
+            run("umount", t, ok=True)
+    for l in run("lsblk", "-rnpo", "PATH,FSTYPE,MOUNTPOINT").splitlines():
+        d, fs, *m = (l.split(" ") + [""])[:3]
+        if fs != "vfat" or any(m) or subprocess.run(["mount", "-o", "ro", d, t], capture_output=True).returncode: continue
+        hit = [(n, c, f) for n, c, f in KNOWN if os.path.exists(t + f)]; run("umount", t, ok=True); u = run("blkid", "-s", "UUID", "-o", "value", d).strip()
+        if any(f.startswith("/EFI/ubuntu/shim") for _, _, f in hit): hit = [h for h in hit if h[2] != "/EFI/ubuntu/grubx64.efi"]
+        r += [("Linux Mint" if mint and "/ubuntu/" in f else n, c, u, f) for n, c, f in hit]
+    return r
+def main():
+    j = json.load(sys.stdin); disk = os.path.realpath(j["disk"]); user = j["user"]; keep = j.get("mode") == "neben"
+    if "rd.live.image" not in open("/proc/cmdline").read() or not os.path.isdir(SRC + "/usr"): raise Stop("Installieren geht nur, wenn TigerCoreOS von der ISO gestartet ist.")
+    if not re.fullmatch(r"[a-z][a-z0-9_-]{0,30}", user) or len(j["password"]) < 4 or "\n" in j["password"] or ":" in j["name"] or "\n" in j["name"]: raise Stop("Der Nutzer-Name oder das Passwort geht so nicht.")
+    d = json.loads(run("lsblk", "-J", "-b", "-o", "PATH,TYPE,SIZE,RO,MOUNTPOINTS", disk))["blockdevices"][0]
+    parts = d.get("children", [])
+    if d["type"] != "disk" or d["ro"] or d["size"] < 10 * 2**30: raise Stop("Diese Festplatte ist zu klein oder schreibgeschützt.")
+    if any(m and m.startswith("/run/initramfs") for x in [d] + parts for m in x.get("mountpoints", [])): raise Stop("Von diesem Laufwerk läuft TigerCoreOS gerade.")
+    say(2, "Festplatte wird vorbereitet"); global SE; SE = run("getenforce", ok=True).strip() == "Enforcing"
+    if SE: run("setenforce", "0", ok=True)
+    clean(False) # leftovers of an earlier try
+    for x in parts:
+        for m in x.get("mountpoints", []):
+            if m == "[SWAP]": run("swapoff", x["path"], ok=True)
+            elif m and os.path.ismount(m): subprocess.run(["umount", "-R", m], capture_output=True).returncode and run("umount", "-Rl", m, ok=True)
+    if keep:
+        if any(m for x in parts for m in x.get("mountpoints", []) if m and m != "[SWAP]" and os.path.ismount(m)): raise Stop("Die Festplatte ist noch in Benutzung. Starte neu und versuch es noch einmal.")
+        esp, sysp = beside(disk)
+    else: esp, sysp = erase(disk, parts)
+    num = re.search(r"(\d+)$", esp)[1]
+    run("mkfs.vfat", "-F", "32", "-n", "TIGEREFI", esp); run("mkfs.xfs", "-f", "-L", "TigerCoreOS", sysp); run("udevadm", "settle", ok=True)
+    os.makedirs(T, exist_ok=True); run("mount", sysp, T); os.makedirs(T + "/boot/efi"); run("mount", "-o", "umask=0077", esp, T + "/boot/efi")
+    say(6, "TigerCoreOS wird kopiert")
+    try: total = int(open("/run/initramfs/live/LiveOS/groesse.txt").read())
+    except (OSError, ValueError): total = 2700 * 2**20
+    top = [x for x in sorted(os.listdir(SRC)) if x != "boot"]; bt = [x for x in os.listdir(SRC + "/boot") if x != "efi"]; used = lambda: (lambda v: (v.f_blocks - v.f_bfree) * v.f_frsize)(os.statvfs(T)); base = used(); last = 6
+    for p in [subprocess.Popen(["cp", "-a", "--reflink=never", "-t", d, *f], stdout=LOG, stderr=LOG) for f, d in (([f"{SRC}/{x}" for x in top], T), ([f"{SRC}/boot/{x}" for x in bt], T + "/boot"))]:
+        while p.poll() is None:
+            time.sleep(.4); n = 6 + int(min(.99, (used() - base) / total) * 77)
+            if n > last: last = n; say(n, "TigerCoreOS wird kopiert")
+        if p.returncode: raise Stop("Beim Kopieren ging etwas schief. Ist die Festplatte in Ordnung?")
+    os.chmod(T, 0o755); shutil.copystat(SRC + "/boot", T + "/boot")
+    run("cp", "-r", SRC + "/boot/efi/EFI", T + "/boot/efi/")
+    say(84, "Start wird eingerichtet"); kv = sorted(os.listdir(T + "/usr/lib/modules"))[-1]
+    initrd = next((x for x in ("/run/initramfs/live/images/pxeboot/initrd.img",) if os.path.exists(x)), None)
+    if not initrd: raise Stop("Auf der ISO fehlt eine Datei (initrd.img).")
+    shutil.copy(initrd, f"{T}/boot/initramfs-{kv}.img"); os.chmod(f"{T}/boot/initramfs-{kv}.img", 0o600)
+    uuid, euuid = (run("blkid", "-s", "UUID", "-o", "value", x).strip() for x in (sysp, esp))
+    write("/etc/fstab", f"UUID={uuid} / xfs defaults 0 0\nUUID={euuid} /boot/efi vfat umask=0077,shortname=winnt 0 2\n")
+    if os.path.lexists(T + "/etc/machine-id"): os.remove(T + "/etc/machine-id")
+    run("systemd-machine-id-setup", "--root", T); mid = open(T + "/etc/machine-id").read().strip()
+    args = f"root=UUID={uuid} ro quiet rhgb splash loglevel=3 rd.systemd.show_status=false systemd.show_status=false rd.udev.log_level=3 udev.log_level=3 vt.global_cursor_default=0 vt.default_red=13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13 vt.default_grn=11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11 vt.default_blu=10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10 plymouth.use-simpledrm"
+    write("/etc/kernel/cmdline", args + "\n"); write("/etc/default/grub", f'GRUB_TIMEOUT=2\nGRUB_TIMEOUT_STYLE=hidden\nGRUB_DISTRIBUTOR="TigerCoreOS"\nGRUB_DEFAULT=saved\nGRUB_DISABLE_SUBMENU=true\nGRUB_TERMINAL_OUTPUT="console"\nGRUB_CMDLINE_LINUX="{args.split(" ro ", 1)[1]}"\nGRUB_DISABLE_RECOVERY="true"\nGRUB_ENABLE_BLSCFG=true\n')
+    for f in glob.glob(T + "/boot/loader/entries/*"): os.remove(f)
+    write(f"/boot/loader/entries/{mid}-{kv}.conf", f"title TigerCoreOS 27\nversion {kv}\nlinux /boot/vmlinuz-{kv}\ninitrd /boot/initramfs-{kv}.img\noptions {args}\ngrub_users $grub_users\ngrub_arg --unrestricted\ngrub_class tigercore\n")
+    for m in ("dev", "proc", "sys", "run"): run("mount", "--rbind", "/" + m, f"{T}/{m}"); run("mount", "--make-rslave", f"{T}/{m}")
+    root("grub2-mkconfig", "-o", "/boot/grub2/grub.cfg", why="Das Start-Programm ließ sich nicht einrichten"); E = T + "/boot/efi/EFI"
+    w = others()
+    if w: # a menu at the start: TigerCoreOS or the other systems
+        shutil.copy(T + "/usr/share/grub/unicode.pf2", T + "/boot/grub2/fonts/"); shutil.copy("/run/initramfs/live/boot/grub2/bg.jpg", T + "/boot/grub2/bg.jpg")
+        g = "/run/initramfs/live/EFI/BOOT/x86_64-efi"; os.path.isdir(g) and shutil.copytree(g, T + "/boot/grub2/x86_64-efi", dirs_exist_ok=True) # parts for the menu with a picture; without them it stays a plain list
+        write("/boot/grub2/custom.cfg", "".join(f"""menuentry '{n}' --class {c} {{
+  insmod part_gpt
+  insmod fat
+  insmod chain
+  search --no-floppy --fs-uuid --set=root {u}
+  chainloader {f}
+}}
+""" for n, c, u, f in w) + f"""menuentry 'Ausschalten' {{ halt }}
+set timeout_style=menu
+set timeout=8
+if loadfont $prefix/fonts/unicode.pf2; then
+  set gfxmode=auto
+  set gfxpayload=keep
+  insmod all_video
+  insmod gfxterm
+  insmod jpeg
+  terminal_output gfxterm
+  background_image -m stretch $prefix/bg.jpg
+fi
+set color_normal=light-gray/black
+set menu_color_normal=light-gray/black
+set menu_color_highlight=black/brown
+""")
+    write("/boot/efi/EFI/rocky/grub.cfg", f"search --no-floppy --fs-uuid --set=dev {uuid}\nset prefix=($dev)/boot/grub2\nexport $prefix\nconfigfile $prefix/grub.cfg\n")
+    open(E + "/rocky/BOOTX64.CSV", "w", encoding="utf-16").write("shimx64.efi,TigerCoreOS,,TigerCoreOS\n"); os.path.exists(E + "/BOOT/fbx64.efi") and os.remove(E + "/BOOT/fbx64.efi")
+    for a, z in (("shimx64.efi", "BOOTX64.EFI"), ("grubx64.efi", "grubx64.efi"), ("mmx64.efi", "mmx64.efi")): shutil.copy(f"{E}/rocky/{a}", f"{E}/BOOT/{z}")
+    say(92, "Dein Nutzer wird angelegt"); write("/etc/hostname", (re.sub(r"[^a-z0-9-]", "", j.get("host", "").lower()).strip("-") or "tigercore") + "\n")
+    root("useradd", "-m", "-G", "wheel", "-c", j["name"] or user, "-s", "/bin/bash", user, why="Der Nutzer ließ sich nicht anlegen"); root("chpasswd", inp=f"{user}:{j['password']}\n", why="Das Passwort wurde nicht angenommen")
+    if re.fullmatch(r"[A-Za-z_]{2,12}", j.get("lang") or ""): # keep the language chosen on the ISO
+        write(f"/home/{user}/.config/tigercore.ini", f"[Tiger]\nlang={j['lang']}\n"); root("chown", "-R", f"{user}:{user}", f"/home/{user}/.config", ok=True)
+    write("/var/lib/sddm/state.conf", f"[Last]\nUser={user}\nSession=/usr/share/wayland-sessions/tigercore.desktop\n"); root("chown", "-R", "sddm:sddm", "/var/lib/sddm", ok=True); root("systemctl", "disable", "livesys", "livesys-late", "tigercore-live", ok=True); root("systemctl", "enable", "tigercore-update-check.timer", ok=True)
+    f = "/usr/share/applications/liveinst.desktop"; os.path.exists(T + f) and os.remove(T + f)
+    if not os.path.isdir("/sys/firmware/efi"): root("grub2-install", "--target=i386-pc", disk, why="Das Start-Programm ließ sich nicht einrichten")
+    say(96, "Letzte Handgriffe"); os.makedirs(T + "/var/log/journal", exist_ok=True)
+    # every file, the top folder "/" included, gets its security label: without the one on "/" login and log service may not start
+    for m in ("run", "sys", "proc", "dev"): run("umount", "-R", f"{T}/{m}", ok=True)
+    fc = T + "/etc/selinux/targeted/contexts/files/file_contexts"; run("setfiles", "-F", "-r", T, "-e", T + "/boot/efi", fc, T, ok=True); say(98, "Alles wird geprüft")
+    if ":root_t:" not in os.getxattr(T, "security.selinux").decode(): raise Stop("Die Sicherheits-Etiketten fehlen auf der Festplatte.")
+    for f in ("/usr/bin/tigerwm", "/usr/bin/sddm", "/etc/shadow", "/etc/fstab", "/boot/grub2/grub.cfg", "/boot/efi/EFI/rocky/grub.cfg", "/home/" + user):
+        if not os.path.exists(T + f): raise Stop(f"Nach dem Kopieren fehlt {f}.")
+    if not any(l.startswith(user + ":$") for l in open(T + "/etc/shadow")): raise Stop("Das Passwort wurde nicht gespeichert.")
+    os.sync()
+    if os.path.isdir("/sys/firmware/efi"):
+        for l in run("efibootmgr", ok=True).splitlines():
+            m = re.match(r"Boot([0-9A-F]{4})\*? TigerCoreOS\b", l); m and run("efibootmgr", "-b", m[1], "-B", ok=True)
+        run("efibootmgr", "-c", "-d", disk, "-p", num, "-L", "TigerCoreOS", "-l", r"\EFI\rocky\shimx64.efi", ok=True) # without it the fallback EFI/BOOT starts
+    os.sync()
+SE = False
+def clean(last=True):
+    if SE and last: run("setenforce", "1", ok=True)
+    for m in ("run", "sys", "proc", "dev", "boot/efi", ""): p = os.path.join(T, m).rstrip("/"); os.path.ismount(p) and run("umount", "-R", p, ok=True) if m else os.path.ismount(p) and subprocess.run(["umount", "-R", p]).returncode and subprocess.run(["umount", "-Rl", p])
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--frei"]: # empty space per disk for the window of the installer
+        print(json.dumps({d: (free(d) or (0, 0))[1] * 512 for d in subprocess.run(["lsblk", "-dnpo", "PATH"], capture_output=True, text=True).stdout.split()} if os.path.isdir("/sys/firmware/efi") else {})); sys.exit(0)
+    try: main(); clean(); say(100, "Fertig"); print("FERTIG", flush=True)
+    except Stop as e: clean(); print("FEHLER", e, flush=True); sys.exit(1)
+    except Exception as e: LOG.write(repr(e) + "\n"); LOG.flush(); clean(); print("FEHLER", f"{type(e).__name__}: {e}"[:200], flush=True); sys.exit(1)

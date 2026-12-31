@@ -1,0 +1,22 @@
+#!/usr/bin/python3
+"""If the graphical login is meant to run but no display server stays alive, show the crash screen."""
+import os, subprocess, time
+NAMES = {"tigerwm", "Xorg", "X", "weston"}
+def alive():
+    """pids of display servers that have been running for at least 20 seconds"""
+    up = float(open("/proc/uptime").read().split()[0]); hz = os.sysconf("SC_CLK_TCK")
+    for p in os.listdir("/proc"):
+        if not p.isdigit(): continue
+        try:
+            s = open(f"/proc/{p}/stat").read(); name = s[s.index("(") + 1:s.rindex(")")]
+            if name in NAMES and up - int(s[s.rindex(")") + 2:].split()[19]) / hz >= 20: return True
+        except (OSError, ValueError, IndexError): pass
+    return False
+bad = 0
+while True:
+    time.sleep(5)
+    on = subprocess.run(["systemctl", "is-active", "-q", "sddm.service"]).returncode == 0
+    stopping = subprocess.run(["systemctl", "is-system-running"], capture_output=True, text=True).stdout.strip() == "stopping"
+    bad = bad + 1 if on and not stopping and not alive() else 0
+    if bad >= 18:                       # 90 seconds without a working picture
+        subprocess.run(["systemctl", "stop", "sddm.service"]); subprocess.run(["systemctl", "start", "--no-block", "tigercore-crash.service"]); break

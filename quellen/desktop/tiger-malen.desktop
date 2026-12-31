@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Neon-Malen
+Comment=Leuchtende Bilder mit Spiegeln
+Exec=tiger-malen
+Icon=tiger-malen
+NoDisplay=true
+StartupWMClass=tiger-malen

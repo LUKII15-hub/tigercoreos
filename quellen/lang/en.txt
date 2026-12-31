@@ -1,0 +1,538 @@
+Akku {} %|Battery {} %
+Gast|Guest
+Schließen: |Close: 
+Kreativ|Creative
+Schule|School
+Reden|Chat
+Musik und Video|Music and video
+Programmieren|Programming
+Werkzeuge|Tools
+Linux-Kern|Linux kernel
+Grundbausteine|Core parts
+Startsystem|Boot system
+App-Technik|App technology
+Oberfläche|Interface
+Grafik|Graphics
+Treiber|Drivers
+Sicherheit|Security
+Gib einen Namen ein.|Enter a name.
+Der Anmelde-Name darf nur kleine Buchstaben und Zahlen haben.|The login name may only contain small letters and numbers.
+Dieser Anmelde-Name ist schon vergeben.|This login name is already taken.
+Das Passwort braucht mindestens 4 Zeichen.|The password needs at least 4 characters.
+Die beiden Passwörter sind nicht gleich.|The two passwords are not the same.
+Der Installer hat plötzlich aufgehört.|The installer stopped suddenly.
+Spiele kaufen und spielen|Buy and play games
+Der Launcher für die Java Edition|The launcher for the Java Edition
+Reden mit Freunden|Talk with friends
+Musik hören|Listen to music
+Spielt fast jedes Video ab|Plays almost any video
+Bildschirm aufnehmen und streamen|Record and stream your screen
+Texte, Tabellen, Präsentationen|Documents, sheets, slides
+Bilder bearbeiten|Edit pictures
+Browser von Google|Browser by Google
+Minecraft mit Mods|Minecraft with mods
+Epic Games und GOG|Epic Games and GOG
+Spiele aus vielen Quellen|Games from many sources
+Lustiges Kart-Rennen|Fun kart racing
+Freie Klötzchenwelt|Free block world
+Strategie in der Antike|Ancient strategy
+Hüpfspiel mit Pinguin|Jump and run with a penguin
+Schach|Chess
+Gegen den PC spielen|Play against the PC
+Kartenspiele|Card games
+Minen|Mines
+Minenfeld aufdecken|Clear the minefield
+Malen und Zeichnen|Painting and drawing
+3D-Filme und Modelle|3D movies and models
+Logos und Grafiken|Logos and graphics
+Videos schneiden|Edit videos
+Ton aufnehmen und schneiden|Record and edit sound
+Eigene Musik bauen|Make your own music
+Eigene Spiele machen|Make your own games
+Mathe und Geometrie|Maths and geometry
+Lernspiele für Kinder|Learning games for kids
+Programmieren mit Blöcken|Programming with blocks
+Globus und Karten|Globe and maps
+Sterne anschauen|Watch the stars
+Handschrift und PDF|Handwriting and PDF
+Vokabeln lernen|Learn vocabulary
+Malen für Kinder|Painting for kids
+E-Mail|Email
+Nachrichten|Messages
+Sichere Nachrichten|Secure messages
+Videoanrufe|Video calls
+Musik abspielen|Play music
+Musiksammlung|Music collection
+Filme und Serien|Movies and series
+Videos umwandeln|Convert videos
+Python programmieren|Program in Python
+Java programmieren|Program in Java
+Spiele mit Unity|Games with Unity
+Code hochladen|Upload code
+Dateien auf Server laden|Upload files to servers
+Text und Code|Text and code
+Windows-Programme starten|Run Windows programs
+Passwörter sicher merken|Keep passwords safe
+Rechte von Apps ändern|Change app permissions
+Virtuelle Maschinen|Virtual machines
+Torrents laden|Download torrents
+Dateien ans Handy schicken|Send files to your phone
+ZIP-Dateien öffnen|Open ZIP files
+Freier Browser|Free browser
+Wird kopiert …|Copying …
+Punkte: {}     Rekord: {}|Points: {}     Best: {}
+Jeder Nutzer hat ein eigenes Passwort und eigene Dateien.|Every user has their own password and files.
+Größe der Dock-Symbole|Dock icon size
+Die Symbole unten in der Leiste|The icons in the bottom bar
+Symbole wachsen|Icons grow
+wenn die Maus im Dock drüber geht|when the mouse moves over the dock
+Uhr auf dem Schreibtisch|Clock on the desktop
+Uhr, Prozessor, RAM und Speicher|Clock, processor, RAM and storage
+Animationen|Animations
+Fenster gleiten beim Öffnen und Schließen|Windows glide when opening and closing
+Schriftgröße|Text size
+gilt für Programme, die du neu öffnest|for programs you open from now on
+Geschwindigkeit|Speed
+Wie schnell sich der Zeiger bewegt|How fast the pointer moves
+Für Linkshänder|Left-handed
+Linke und rechte Taste tauschen|Swap left and right button
+Scrollen umdrehen|Reverse scrolling
+So wie am Handy|Like on a phone
+Sprache der Tastatur|Keyboard language
+Aufräumen|Clean up
+Löscht alte Reste, die kein Programm mehr braucht. Deine Dateien bleiben.|Deletes leftovers no program needs. Your files stay.
+Name von diesem PC|Name of this PC
+So heißt er im Netzwerk|Its name in the network
+Wird geholt …|Getting …
+{} ist fertig! Du findest es im Startmenü.|{} is ready! You find it in the start menu.
+Die App wird gelöscht.|The app will be deleted.
+Apps werden aktualisiert …|Updating apps …
+Programm installieren|Install a program
+Wird installiert …|Installing …
+Willkommen|Welcome
+{} Objekte|{} items
+Erstellen|Create
+Endgültig löschen?|Delete forever?
+Das kann man nicht rückgängig machen.|This cannot be undone.
+Neu|New
+Ohne Speichern schließen?|Close without saving?
+Deine Änderungen gehen dann verloren.|Your changes will be lost.
+Geht nicht|Not possible
+Neues Spiel|New game
+Achtung: Hier ist Windows drauf!|Careful: Windows is on here!
+Darf Programme installieren und alles ändern|May install programs and change everything
+Neues Passwort|New password
+Neues Passwort für {}|New password for {}
+Ändern|Change
+Passwort nicht geändert|Password not changed
+Beide müssen gleich sein und mindestens 4 Zeichen haben.|Both must match and have at least 4 characters.
+Tastenkürzel|Shortcuts
+Sparen|Save power
+Leise und wenig Strom|Quiet and low power
+Ausgewogen|Balanced
+Für jeden Tag|For every day
+Volle Leistung|Full power
+Am besten für Spiele|Best for games
+Nehmen|Use
+Nicht verbunden|Not connected
+WLANs werden gesucht …|Searching for Wi-Fi …
+Mikrofon|Microphone
+Uhr automatisch stellen|Set the clock automatically
+Arbeitsspeicher|Memory
+Kern|Kernel
+Alle aktualisieren|Update all
+Alle Apps durchsuchen …|Search all apps …
+Noch nicht installiert: Kleine Apps gehen, sind nach dem Neustart aber wieder weg.|Not installed yet: small apps work but are gone after a restart.
+Keine Verbindung zum Store. Prüfe das Internet und öffne den App-Store neu.|No connection to the store. Check the internet and open the App Store again.
+Hier ist noch nichts. Hol dir etwas aus dem Store!|Nothing here yet. Get something from the store!
+Entfernen|Remove
+Wird entfernt …|Removing …
+{} wurde entfernt.|{} was removed.
+{} Treffer für „{}“|{} results for “{}”
+Nichts gefunden.|Nothing found.
+Die Datei gibt es nicht.|This file does not exist.
+Tiger-Taste (Windows-Taste)|Tiger key (Windows key)
+öffnet das Startmenü|opens the start menu
+Fenster an den Rand ziehen|Drag a window to the edge
+teilt den Bildschirm|splits the screen
+wechselt das Fenster|switches windows
+Die Suche wurde nicht erlaubt.|The search was not allowed.
+Alles klar! Das Update kommt heute um 23 Uhr. Lass den PC dafür an.|All right! The update comes at 11 pm. Leave the PC on.
+Das wurde nicht erlaubt.|That was not allowed.
+Nach oben|Up
+Ordner ließ sich nicht öffnen|Could not open the folder
+Diesen Namen gibt es schon|This name already exists
+Ausschneiden|Cut
+In den Papierkorb|Move to trash
+Terminal hier öffnen|Open terminal here
+Versteckte Dateien|Hidden files
+Nicht speichern|Don't save
+Diese Datei ist kein Text oder nicht lesbar|This file is not text or cannot be read
+Gespeichert: |Saved: 
+Speichern hat nicht geklappt|Saving didn't work
+Hier sind schon Daten drauf.|There is already data on it.
+Leer|Empty
+Keine Festplatte gefunden.|No disk found.
+Neuen Nutzer anlegen|Create a new user
+Nutzer anlegen|Create user
+Klein|Small
+Groß|Large
+Sehr groß|Very large
+Tiger-Taste|Tiger key
+Schreibtisch zeigen|Show desktop
+Tiger + Pfeile|Tiger + arrows
+Fenster groß, klein, links, rechts|Window big, small, left, right
+Fenster wechseln|Switch windows
+Fenster schließen|Close window
+Vollbild an und aus|Full screen on and off
+Druck|Print
+Bildschirmfoto|Screenshot
+Aktiv|Active
+Gibt es auf diesem PC nicht|Not available on this PC
+Bild wählen|Choose a picture
+Eigenes Bild …|Own picture …
+WLAN-Passwort|Wi-Fi password
+Verbinden|Connect
+Mehr Ton-Einstellungen|More sound settings
+Zeitzone: |Time zone: 
+{} Updates sind bereit.|{} updates are ready.
+TigerCoreOS sucht von allein nach Updates.|TigerCoreOS looks for updates by itself.
+Update-Fenster öffnen|Open update window
+Lizenzen|Licenses
+{}: Das hat nicht geklappt|{}: That didn't work
+Wenig Platz|Low space
+Diese Datei ist für andere Systeme (.deb). Suche das Programm im App-Store oder als .rpm oder .AppImage.|This file is for other systems (.deb). Look for the program in the App Store or as .rpm or .AppImage.
+Achtung: Fremde Programme können Viren enthalten. Mach nur weiter, wenn die Datei von der offiziellen Seite ist.|Careful: unknown programs can contain viruses. Only continue if the file is from the official site.
+TigerCoreOS schaut nach neuen Updates.|TigerCoreOS is looking for new updates.
+Du hast die neueste Version ({}).|You have the newest version ({}).
+{} Updates gefunden|{} updates found
+TigerCoreOS läuft gerade noch von der ISO. Installiere es zuerst, dann kannst du updaten.|TigerCoreOS is still running from the ISO. Install it first, then you can update.
+Du kannst weiter machen. Lass den PC an und mit dem Internet verbunden.|You can keep working. Leave the PC on and online.
+Update ist bereit!|Update is ready!
+Speichere deine Sachen. Beim Neustart wird es eingebaut.|Save your work. It is installed during the restart.
+Heute um 23 Uhr|Today at 11 pm
+Kleine Verbesserungen und behobene Fehler|Small improvements and fixed bugs
+Das Update wurde nicht erlaubt. Melde dich mit dem Haupt-Benutzer an.|The update was not allowed. Log in with the main user.
+Laufwerk ließ sich nicht öffnen|Could not open the drive
+Ein Ordner passt nicht in sich selbst.|A folder does not fit into itself.
+Leertaste: noch einmal|Space: once more
+Pfeiltaste zum Starten|Arrow key to start
+Aufgeräumt|Cleaned up
+Alte Reste sind weg.|Old leftovers are gone.
+Kein WLAN gefunden. Mit Kabel geht es von allein.|No Wi-Fi found. A cable works by itself.
+Kein Gerät gefunden|No device found
+Es sind nur noch {} frei. Große Apps wie Steam passen dann nicht.|Only {} left. Big apps like Steam won't fit.
+Trotzdem holen|Get anyway
+Alle Apps sind aktuell.|All apps are up to date.
+Aktualisieren hat nicht geklappt.|Updating didn't work.
+Dieses Programm läuft ohne Installation.|This program runs without installation.
+Fertig! Du findest es im Startmenü.|Done! You find it in the start menu.
+Zum Fertigmachen startet der PC neu. Vorher fragen wir dich.|To finish, the PC restarts. We ask you first.
+{} weitere Systemteile|{} more system parts
+Kopieren hat nicht geklappt|Copying didn't work
+{} frei von {}|{} free of {}
+Das Bild geht nicht|This picture doesn't work
+Verbinden hat nicht geklappt|Connecting didn't work
+Stimmt das Passwort?|Is the password right?
+{} wichtige Sicherheits-Updates|{} important security updates
+Ein wichtiges Sicherheits-Update|One important security update
+neue Version {}|new version {}
+{} Systemteile|{} system parts
+1 Systemteil|1 system part
+Neu in Version {}|New in version {}
+Verbunden mit {}|Connected to {}
+Bildschirm {}|Display {}
+zu klein, es braucht 10 GB|too small, 10 GB needed
+{} löschen?|Delete {}?
+{} entfernen?|Remove {}?
+Alle Dateien von diesem Nutzer werden auch gelöscht.|All files of this user will be deleted too.
+Die Suche dauert zu lange. Prüfe das Internet.|The search takes too long. Check the internet.
+Erlaubnis nötig|Permission needed
+Erlauben|Allow
+Passwort von {}|Password of {}
+Darf TigerCoreOS das machen?|May TigerCoreOS do this?
+Das Passwort stimmt nicht.|The password is wrong.
+Speicherplatz|Storage space
+Gaming-Modus|Gaming mode
+Steam und mehr Apps|Steam and more apps
+Spiele und Programme aus dem App-Store holen.|Get games and programs from the App Store.
+WLAN suchen und verbinden.|Find and join Wi-Fi.
+Hintergrund, Farben und Mauszeiger ändern.|Change wallpaper, colours and pointer.
+Nutzer anlegen und Passwort ändern.|Create users and change passwords.
+Über das System|About the system
+Prozessor, Grafik und Version.|Processor, graphics and version.
+Neue Updates sind da.|New updates are here.
+Zurzeit ist nichts gemeldet.|Nothing right now.
+Volle Leistung für Spiele.|Full power for games.
+Dieser PC bietet keinen Leistungsmodus an.|This PC has no performance mode.
+Einschalten|Turn on
+Anzeigen|Show
+Keine Verbindung zum Update-Server. Prüfe das Internet.|No connection to the update server. Check the internet.
+Festplatte wird vorbereitet …|Preparing the disk …
+Start wird eingerichtet …|Setting up the start …
+Dein Nutzer wird angelegt …|Creating your user …
+Letzte Handgriffe …|Final touches …
+Alles wird geprüft …|Checking everything …
+Fertig …|Done …
+BIS {}|UNTIL {}
+FROHES NEUES JAHR|HAPPY NEW YEAR
+Prüft deine Dateien auf Viren.|Checks your files for viruses.
+Kein Virus gefunden|No virus found
+{} Dateien geprüft.|{} files checked.
+Achtung: {} gefunden!|Careful: {} found!
+Wird geprüft …|Checking …
+Virenliste wird geladen …|Loading the virus list …
+Aktiv. Fremde kommen von außen nicht rein.|Active. Strangers can't get in from outside.
+Ausgeschaltet|Turned off
+Dein System ist aktuell.|Your system is up to date.
+Zugriffsschutz|Access control
+Programme dürfen nur, was sie sollen.|Programs may only do what they should.
+In Quarantäne verschieben|Move to quarantine
+Was soll geprüft werden?|What should be checked?
+Meine Dateien|My files
+Nur Downloads|Downloads only
+Zuletzt geprüft: {}|Last check: {}
+Noch nie geprüft|Never checked
+Das Antivirus wird erst eingerichtet. Dafür brauchst du Internet.|The antivirus is being set up first. You need internet for that.
+Auf den Desktop|Add to desktop
+Vom Desktop entfernen|Remove from desktop
+Im Dock behalten|Keep in dock
+Aus dem Dock nehmen|Remove from dock
+Apps hinzufügen …|Add apps …
+Symbole ordnen|Tidy up icons
+Hintergrund ändern|Change wallpaper
+Terminal öffnen|Open terminal
+Apps auf dem Desktop|Apps on the desktop
+Rechtsklick auf eine App: Auf den Desktop|Right-click an app: Add to desktop
+Farbe beim Markieren|Selection colour
+Eigene Farbe|Own colour
+Downloads prüfen|Check downloads
+Jede neue Datei wird von allein geprüft|Every new file is checked automatically
+TigerSchutz|TigerShield
+TigerSchutz öffnen|Open TigerShield
+TigerSchutz prüft deine Dateien auf Viren.|TigerShield checks your files for viruses.
+Antivirus und Sicherheit|Antivirus and security
+ANTIVIRUS EINRICHTEN|SET UP ANTIVIRUS
+Fast fertig|Almost done
+Noch nicht eingerichtet|Not set up yet
+Neue Downloads werden von allein geprüft.|New downloads are checked automatically.
+Das dauert beim ersten Mal ein paar Minuten.|The first time takes a few minutes.
+Kein Antivirus findet alles. Lade Programme nur aus dem App-Store oder von der offiziellen Seite.|No antivirus finds everything. Only get programs from the App Store or the official site.
+Die Datei wurde gesperrt.|The file was locked away.
+Sperren|Lock away
+Laden hat nicht geklappt. Prüfe das Internet.|Loading didn't work. Check the internet.
+Die Virenliste ließ sich nicht laden. Prüfe das Internet.|The virus list could not be loaded. Check the internet.
+Wartet …|Waiting …
+Neuer Versuch …|Trying again …
+Der Speicher ist voll. Lösche etwas und versuch es noch einmal.|Storage is full. Delete something and try again.
+Diese App gibt es im Store gerade nicht.|This app is not in the store right now.
+Keine Verbindung zum Store. Prüfe das Internet.|No connection to the store. Check the internet.
+Das ist ein Windows-Programm. Hol dir Bottles aus dem App-Store, damit laufen viele davon.|This is a Windows program. Get Bottles from the App Store, it runs many of them.
+APP-STORE ÖFFNEN|OPEN APP STORE
+Eine App aus dem Internet-Store.|An app from the online store.
+STARTEN|START
+Hat nicht geklappt: |Didn't work: 
+Wird entpackt …|Unpacking …
+Entpacken hat nicht geklappt|Unpacking didn't work
+Die wichtigsten Texte gibt es in 11 Sprachen. Bei allen anderen Sprachen sind Datum und Wochentage übersetzt und der Rest ist Englisch.|The main texts exist in 11 languages. For all other languages the date and weekdays are translated and the rest is English.
+Das ließ sich nicht starten|This could not be started
+Rot|Red
+Lila|Purple
+Blau|Blue
+Türkis|Turquoise
+Grün|Green
+Weiß|White
+Eigenes Bild|Own picture
+Texte schreiben|Write texts
+Rechnen|Calculate
+Ordner und Dateien öffnen|Open folders and files
+Hallo in vielen Sprachen|Hello in many languages
+Über 170 Sprachen mit Suche. Die wichtigsten Texte gibt es in 11 Sprachen.|Over 170 languages with search. The main texts exist in 11 languages.
+Rechtsklick auf eine App und dann: Auf den Desktop. Symbole kannst du verschieben.|Right-click an app, then: Add to desktop. You can move the icons.
+Markieren in deiner Farbe|Select in your colour
+Zieh einen Rahmen mit der Maus. Die Farbe änderst du unter Aussehen.|Drag a frame with the mouse. Change the colour under Appearance.
+Antivirus für deine Dateien. Neue Downloads werden von allein geprüft.|Antivirus for your files. New downloads are checked automatically.
+Neue Fenster-Animationen|New window animations
+Fenster fliegen aus dem Dock und werden beim Minimieren eingesaugt.|Windows fly out of the dock and are sucked in when minimised.
+Downloads laufen sicherer|More reliable downloads
+Der App-Store versucht es von allein noch einmal. ZIP-Dateien öffnen geht jetzt auch.|The App Store tries again by itself. You can open ZIP files too.
+{} bereit|{} ready
+Neue Updates kommen von allein|New updates arrive by themselves
+Du siehst sie oben am Update-Symbol. Ein Klick, einmal neu starten, fertig.|You see them at the update icon at the top. One click, one restart, done.
+{} frei|{} free
+Schnecke|Snail
+Langsam|Slow
+Schnell|Fast
+Von Schnecke bis Ultra-Turbo|From snail to ultra turbo
+Sperrbildschirm|Lock screen
+Wie am Anfang|Default
+Sperrbildschirm geändert|Lock screen changed
+Du siehst ihn beim nächsten Anmelden.|You see it at the next login.
+Neben Windows|Beside Windows
+In den freien Platz|Into the free space
+Geht noch nicht: Windows ist mit BitLocker verschlüsselt.|Not possible yet: Windows is encrypted with BitLocker.
+Windows und deine Dateien bleiben. Nimmt nur den freien Platz: {}|Windows and your files stay. Uses only the free space: {}
+Ja, in den freien Platz installieren|Yes, install into the free space
+Es wird nichts gelöscht. Beim Start kannst du zwischen TigerCoreOS und Windows wählen. Mach vorher trotzdem eine Sicherung.|Nothing is erased. At the start you can choose between TigerCoreOS and Windows. Make a backup first anyway.
+Windows wirklich löschen?|Really erase Windows?
+Auf dieser Festplatte ist Windows. Windows und ALLE Dateien darauf sind danach für immer weg.|Windows is on this disk. Windows and ALL files on it will be gone forever.
+Alles löschen|Erase everything
+Eigener Sperrbildschirm|Your own lock screen
+Such dir unter Aussehen ein Bild aus, auch ein eigenes.|Pick a picture under Appearance, even your own.
+Maus mit Ultra-Turbo|Mouse with ultra turbo
+Von Schnecke bis ULTRA-TURBO, unter Einstellungen und Maus.|From snail to ULTRA TURBO, under Settings and Mouse.
+TigerCoreOS von Anfang bis Ende|TigerCoreOS from start to finish
+Das Logo bleibt beim Hochfahren und Herunterfahren stehen.|The logo stays while starting and shutting down.
+Neben Windows installieren|Install beside Windows
+Beim Start wählst du zwischen TigerCoreOS und Windows.|At the start you choose between TigerCoreOS and Windows.
+Desktop|Desktop
+Leiste und Uhr|Bar and clock
+Fenster|Windows
+Schrift|Text
+Nachtlicht|Night light
+Bildschirme|Displays
+Autostart|Autostart
+Standard-Apps|Default apps
+Geheim-Modus|Secret mode
+Einstellung suchen …|Search settings …
+Dock immer anzeigen|Always show the dock
+Aus: es versteckt sich, wenn ein Fenster darüber ist|Off: it hides when a window covers it
+Symbole hüpfen|Icons bounce
+wenn eine App startet|when an app starts
+Namen anzeigen|Show names
+über dem Symbol unter der Maus|above the icon under the mouse
+Dock zurücksetzen|Reset the dock
+Alle Symbole wie am Anfang|All icons as in the beginning
+Zurücksetzen|Reset
+Datum in der Leiste|Date in the bar
+neben der Uhrzeit|next to the time
+Sekunden anzeigen|Show seconds
+in der Leiste oben|in the bar at the top
+12-Stunden-Uhr|12-hour clock
+3:30 PM statt 15:30|3:30 PM instead of 15:30
+Uhr auf dem Desktop|Clock on the desktop
+Uhr anzeigen|Show clock
+Das Glas-Fenster auf dem Desktop|The glass panel on the desktop
+Platz|Place
+Wo die Uhr steht|Where the clock is
+Rechts|Right
+Mitte|Middle
+Links|Left
+Oben|Above
+Unten|Below
+Gleiches Bild|Same picture
+Prozessor, RAM und Speicher|Processor, RAM and storage
+die drei Kreise unter der Uhr|the three circles under the clock
+Tempo der Animationen|Animation speed
+Zeitlupe|Slow motion
+Knöpfe am Fenster|Window buttons
+Schließen, Groß, Klein|Close, large, small
+Links wie beim Mac|Left like on a Mac
+Wärmere Farben, angenehmer für die Augen am Abend.|Warmer colours, easier on the eyes in the evening.
+Stärke|Strength
+Ganz links ist aus|Far left is off
+Nicht stören|Do not disturb
+Apps zeigen keine Nachrichten, TigerCoreOS schon|Apps show no messages, TigerCoreOS still does
+Wie lange sie bleiben|How long they stay
+{} Sekunden|{} seconds
+Ausprobieren|Try it
+Test-Nachricht|Test message
+So sehen Nachrichten aus.|This is what messages look like.
+Gilt für Programme, die du neu öffnest.|For programs you open from now on.
+Schriftart|Font
+Riesig|Huge
+Fette Schrift|Bold text
+Alles ist besser lesbar|Everything is easier to read
+Breite Scroll-Leisten|Wide scroll bars
+leichter zu treffen|easier to hit
+Blinkender Strich|Blinking cursor
+beim Schreiben|while typing
+Diese Apps starten nach dem Anmelden von allein.|These apps start by themselves after login.
+Womit Dateien und Links geöffnet werden.|What files and links open with.
+Texte|Texts
+Denk dir eine geheime PIN aus. Tippst du sie in den Rechner und drückst =, öffnet sich etwas Geheimes.|Think of a secret PIN. Type it into the calculator, press = and something secret opens.
+Geheime PIN|Secret PIN
+PIN ändern|Change PIN
+PIN erstellen|Create PIN
+4 bis 10 Zahlen. Nimm nicht deine Anmelde-PIN.|4 to 10 digits. Don't use your login PIN.
+Die PIN muss 4 bis 10 Zahlen haben.|The PIN needs 4 to 10 digits.
+Die beiden PINs sind nicht gleich.|The two PINs are not the same.
+Geheime PIN gespeichert|Secret PIN saved
+Tippe sie in den Rechner und drücke =.|Type it into the calculator and press =.
+Auflösung|Resolution
+Haupt-Bildschirm|Main display
+Hier sind Leiste und Dock|The bar and dock are here
+Leiste und Dock hierher holen|Bring the bar and dock here
+Wo steht er?|Where is it?
+vom Haupt-Bildschirm aus gesehen|seen from the main display
+Steck einen zweiten Bildschirm an, dann kannst du ihn hier einstellen.|Plug in a second display to set it up here.
+Größe der Symbole|Icon size
+auf dem Desktop|on the desktop
+Ein Klick öffnet|One click opens
+statt Doppelklick|instead of a double click
+Mehr dazu unter Leiste und Uhr|More under Bar and clock
+Hintergrund wechselt|Wallpaper changes
+von allein|by itself
+Nie|Never
+Jede Minute|Every minute
+Alle 10 Minuten|Every 10 minutes
+Jede Stunde|Every hour
+Doppelklick|Double click
+Wie viel Zeit du dafür hast|How much time you have for it
+Kurz|Short
+Lang|Long
+Sehr lang|Very long
+Tempo beim Gedrückthalten|Repeat speed
+Wie schnell sich Buchstaben wiederholen|How fast letters repeat
+Wartezeit davor|Delay before that
+bis die Wiederholung anfängt|until repeating starts
+Zeitzone|Time zone
+Uhr entfernen|Remove clock
+Nach links|To the left
+In die Mitte|To the middle
+Nach rechts|To the right
+Pssst! Nur wer die PIN kennt, kommt hier rein.|Pssst! Only those who know the PIN get in here.
+NEON-DESIGN EINSCHALTEN|TURN ON NEON LOOK
+NEON-DESIGN AUSSCHALTEN|TURN OFF NEON LOOK
+GEHEIMSPIEL STARTEN|START THE SECRET GAME
+VERLASSEN|LEAVE
+Klick oder Leertaste: noch einmal  ·  Esc: zurück|Click or space: once more  ·  Esc: back
+Viel mehr Einstellungen|Many more settings
+Mit Suche: Dock, Uhr, Fenster, Schrift, Nachtlicht, Autostart und mehr.|With search: dock, clock, windows, text, night light, autostart and more.
+Mehrere Bildschirme|Several displays
+Anordnen, Haupt-Bildschirm wählen, gleiches Bild.|Arrange them, choose the main one, mirror.
+Denk dir unter Einstellungen eine PIN aus und tippe sie in den Rechner …|Choose a PIN in the settings and type it into the calculator …
+Neben Windows und Linux|Beside Windows and Linux
+Alles andere bleibt. Nimmt nur den freien Platz: {}|Everything else stays. Uses only the free space: {}
+Es wird nichts gelöscht. Beim Start kannst du dein System auswählen. Mach vorher trotzdem eine Sicherung.|Nothing is erased. At the start you can choose your system. Make a backup first anyway.
+Wirklich ALLES löschen?|Really erase EVERYTHING?
+Auf dieser Festplatte ist schon etwas drauf. Alle Systeme und ALLE Dateien darauf (auch Windows oder Linux Mint) sind danach für immer weg.|There is already something on this disk. All systems and ALL files on it (Windows or Linux Mint too) will be gone forever.
+GEHEIMEN DESKTOP ÖFFNEN|OPEN THE SECRET DESKTOP
+NORMALER DESKTOP|NORMAL DESKTOP
+Meteor-Jagd|Meteor hunt
+Geheimschrift|Secret writing
+Neon-Malen|Neon painting
+Hacker-Show|Hacker show
+Zeichen-Regen|Code rain
+Tiger-Code (mit Schlüssel)|Tiger code (with key)
+Tier-Schrift|Animal writing
+Rückwärts|Backwards
+Computer-Zahlen|Computer numbers
+Schlüssel-Wort|Key word
+Dein Text|Your text
+Geheimer Text|Secret text
+↓  GEHEIM MACHEN|↓  MAKE SECRET
+↑  LESBAR MACHEN|↑  MAKE READABLE
+Das lässt sich nicht lesen.|This cannot be read.
+REGENBOGEN|RAINBOW
+Kein Spiegel|No mirror
+Drück wild auf die Tasten! (Alles nur Show, es passiert nichts.)|Mash the keys! (Just for show, nothing happens.)
+Geheimer Desktop|Secret desktop
+Eigenes Neon-Design, eigenes Dock und fünf geheime Apps. Nach dem Neustart ist er wieder versteckt.|Its own neon look, its own dock and five secret apps. Hidden again after a restart.
+Mit Suche: Dock, Uhr, Fenster, Schrift, Nachtlicht und mehr.|With search: dock, clock, windows, text, night light and more.
+Dein TigerCoreOS findet auch Linux Mint. Beim Start wählst du aus.|TigerCoreOS also finds Linux Mint. You choose at the start.
+Neben Windows und Linux Mint|Beside Windows and Linux Mint
+Updates aus dem Internet|Updates from the internet
+Neue Versionen kommen jetzt auf jedem PC von allein, auch ohne VM.|New versions now arrive by themselves on every PC, not only in the VM.
+Tiger-Krallen-Animationen|Tiger claw animations
+Drei Krallen zerkratzen das Fenster, die Scheiben wirbeln ins Dock. Gibt es nur hier.|Three claws slash the window, the slices whirl into the dock. Only here.

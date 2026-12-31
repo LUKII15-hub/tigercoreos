@@ -1,0 +1,7 @@
+#!/bin/bash
+# live system only: guest account on the login screen, no password needed
+id liveuser >/dev/null 2>&1 || exit 0
+usermod -c "Gast" liveuser; passwd -d liveuser >/dev/null
+rm -f /etc/sddm.conf.d/20-live.conf; sed -i '/^\[Autologin\]/,/^\[/{/^User=/d;/^Session=/d}' /etc/sddm.conf 2>/dev/null
+grep -q 'rd.live.image.*tiger.autologin' /proc/cmdline && printf '[Autologin]\nUser=liveuser\nSession=tigercore\n' > /etc/sddm.conf.d/20-live.conf
+mkdir -p /run/tigercore; touch /run/tigercore/live; exit 0

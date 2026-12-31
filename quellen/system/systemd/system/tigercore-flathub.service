@@ -1,0 +1,14 @@
+[Unit]
+Description=Flathub als App-Quelle einrichten
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=!/var/lib/tigercore/flathub-done
+ConditionKernelCommandLine=!rd.live.image
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+ExecStartPost=/usr/bin/touch /var/lib/tigercore/flathub-done
+
+[Install]
+WantedBy=multi-user.target

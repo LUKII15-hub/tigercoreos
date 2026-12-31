@@ -1,0 +1,288 @@
+#!/usr/bin/python3
+"""TigerCoreOS crash screen. Shown only when the system cannot continue."""
+import subprocess, sys, os, re, shutil, time
+mode = sys.argv[1] if len(sys.argv) > 1 else "--test"   # --test: preview only
+def run(*c):
+    try: return subprocess.run(c, capture_output=True, text=True, timeout=15, errors="replace").stdout
+    except Exception: return ""
+def version():
+    d = {}
+    try:
+        for l in open("/etc/os-release"):
+            if "=" in l: k, v = l.rstrip().split("=", 1); d[k] = v.strip('"')
+    except OSError: pass
+    return d.get("PRETTY_NAME", "TigerCoreOS"), d.get("BUILD_ID", "")
+OSNAME, BUILD = version()
+EX = []
+PATS = [
+    (r".*(?:CPU\d*: .*temperature above threshold|critical temperature reached).*", "PC ZU HEISS", "Der Prozessor ist zu heiß geworden.", "Schalte den PC aus, lass ihn abkühlen und prüfe die Lüfter."),
+    (r".*(?:Machine check events logged|\[Hardware Error\]).*", "HARDWARE-FEHLER", "Der PC meldet einen Fehler an der Hardware.", "Schalte den PC aus und wieder ein. Kommt es wieder, lass die Hardware prüfen."),
+    (r".*(?:EDAC .*UE |Uncorrected (?:memory )?error|Memory failure:).*", "ARBEITSSPEICHER DEFEKT", "Der Arbeitsspeicher hat einen Fehler gemeldet.", "Lass den Arbeitsspeicher prüfen."),
+    (r".*(?:nvme .*(?:controller is down|I/O .*timeout|Device not ready)).*", "SSD ANTWORTET NICHT", "Die SSD reagiert nicht mehr.", "Schalte den PC ganz aus, warte kurz und starte ihn wieder."),
+    (r".*(?:SQUASHFS error|squashfs.*(?:unable to read|decompression failed)|erofs.*corrupt).*", "USB-STICK KAPUTT", "Die Daten auf dem Startstick sind beschädigt.", "Schreibe die ISO noch einmal auf den Stick oder nimm einen anderen."),
+    (r".*(?:I/O error, dev|critical medium error|Medium Error).*", "LAUFWERK-FEHLER", "Ein Laufwerk kann nicht richtig gelesen oder beschrieben werden.", "Sichere wichtige Dateien und prüfe Laufwerk, Kabel oder USB-Stick."),
+    (r".*(?:ata\d+.*(?:failed command|link is slow to respond|COMRESET failed)).*", "KABEL ODER FESTPLATTE", "Die Verbindung zur Festplatte ist gestört.", "Schalte den PC aus und prüfe das Festplattenkabel."),
+    (r".*(?:EXT4-fs error|XFS .*(?:Corruption|corrupt|shut ?down)|BTRFS (?:critical|error)|FAT-fs .*error).*", "DATEISYSTEM-FEHLER", "Das Dateisystem ist beschädigt.", "Sichere wichtige Dateien und lass das Dateisystem prüfen."),
+    (r".*(?:Remounting filesystem read-only|forced readonly).*", "NUR NOCH LESEN", "Das Laufwerk wurde zum Schutz auf „nur lesen“ gestellt.", "Starte neu und sichere wichtige Dateien."),
+    (r".*(?:Out of memory: Killed process).*", "ARBEITSSPEICHER VOLL", "Der Arbeitsspeicher war voll und ein Programm wurde beendet.", "Starte neu und öffne weniger Programme gleichzeitig."),
+    (r".*(?:NVRM|nvidia).*(?:Xid|failed|error).*", "NVIDIA-FEHLER", "Der NVIDIA-Treiber ist abgestürzt.", "Starte neu. Kommt der Fehler wieder, starte vom TigerCoreOS-Stick mit „Einfache Grafik“."),
+    (r".*(?:amdgpu|radeon).*(?:ring .* timeout|GPU reset.*failed|probe .*failed|fatal error).*", "AMD-GRAFIK-FEHLER", "Die AMD-Grafik reagiert nicht mehr.", "Starte neu. Kommt der Fehler wieder, starte vom TigerCoreOS-Stick mit „Einfache Grafik“."),
+    (r".*(?:i915|xe) .*(?:GPU HANG|failed|wedged).*", "INTEL-GRAFIK-FEHLER", "Die Intel-Grafik reagiert nicht mehr.", "Starte neu. Kommt der Fehler wieder, starte vom TigerCoreOS-Stick mit „Einfache Grafik“."),
+    (r".*(?:nouveau).*(?:fault|timeout|failed).*", "GRAFIK-FEHLER", "Die Grafikkarte oder ihr Treiber reagiert nicht richtig.", "Starte neu. Kommt der Fehler wieder, starte vom TigerCoreOS-Stick mit „Einfache Grafik“."),
+    (r".*(?:Direct firmware load for .* failed).*", "TREIBER-DATEI FEHLT", "Für ein Gerät fehlt eine Treiber-Datei.", "Installiere alle Updates und starte neu."),
+    (r".*(?:watchdog: BUG: soft lockup|hard LOCKUP|blocked for more than \d+ seconds).*", "SYSTEM HÄNGT", "Ein Teil des Systems hat nicht mehr reagiert.", "Starte neu. Kommt es öfter vor, sieh dir den Bericht an."),
+    (r".*(?:BUG: unable to handle|Oops: |general protection fault).*", "TREIBER ABGESTÜRZT", "Ein Treiber hat einen schweren Fehler gemacht.", "Starte neu und installiere danach alle Updates."),
+    (r".*(?:Loading of (?:unsigned )?module .* rejected|module verification failed|Key was rejected by service).*", "TREIBER NICHT ERLAUBT", "Ein Treiber ohne gültige Unterschrift wurde blockiert.", "Entferne den Treiber oder nimm eine passende Version."),
+]
+def reason():
+    if mode == "--test":
+        EX[:] = [("NUR EIN TEST", "Dein System ist in Ordnung. So sieht der Bildschirm bei einem echten Absturz aus.", "Drücke B für das nächste Beispiel.", "tigercore-crash --test")]
+        EX.append(("UPDATE FEHLGESCHLAGEN", "Auf der Festplatte ist nicht genug Platz für das Update.", "Lösche große Dateien, starte neu und versuche es noch einmal.", "Beispiel"))
+        EX.extend((t, w, h, "Beispiel") for _, t, w, h in PATS); return EX[0]
+    if mode == "--crashtest": return ("CRASHTEST", "Du hast im Terminal crashtest eingegeben. Mit deinem PC ist alles in Ordnung.", "Drücke N, dann startet TigerCoreOS neu.", "crashtest")
+    if mode == "--update":
+        det = ""
+        try:
+            for l in open("/var/lib/PackageKit/offline-update-completed", errors="replace"):
+                if l.startswith("ErrorDetails="): det = l.split("=", 1)[1].strip().replace("\\n", " ")
+        except OSError: pass
+        if not det:
+            logs = [l for l in run("journalctl", "-b", "-u", "packagekit-offline-update", "-u", "packagekit", "-o", "cat", "--no-pager", "-n", "20").splitlines() if l.strip()]
+            det = logs[-1] if logs else "keine Fehlermeldung vorhanden"
+        low = det.lower()
+        why = next((w for k, w in (("space", "Auf der Festplatte ist nicht genug Platz für das Update."), ("conflict", "Zwei Programme passen nicht zusammen."), ("depend", "Zwei Programme passen nicht zusammen."), ("nothing provides", "Dem Update fehlt ein Paket."), ("gpg", "Die Unterschrift eines Pakets ist ungültig."), ("signature", "Die Unterschrift eines Pakets ist ungültig."), ("download", "Eine Update-Datei fehlt oder ist kaputt."), ("checksum", "Eine Update-Datei fehlt oder ist kaputt.")) if k in low), "Das Update konnte nicht fertig installiert werden.")
+        return ("UPDATE FEHLGESCHLAGEN", why, ("Lösche große Dateien, starte neu und versuche es noch einmal." if "Platz" in why else "Starte neu und versuche das Update noch einmal."), det)
+    kern = run("journalctl", "-k", "-b", "-o", "cat", "--no-pager", "-n", "4000", "--since", "-5min")
+    try:
+        d = shutil.disk_usage("/")
+        if d.free < 60 * 2**20:
+            return ("SPEICHER VOLL", "Die Festplatte ist voll.", "Starte ein Terminal und lösche große Dateien, die du nicht brauchst.", f"Nur noch {d.free // 2**20} MB frei auf /")
+    except OSError: pass
+    if mode == "--emergency":
+        for unit in run("systemctl", "list-units", "--failed", "--plain", "--no-legend").splitlines():
+            u = unit.split()[0] if unit.split() else ""
+            if u.endswith(".mount") or u.startswith("systemd-fsck"):
+                det = [l for l in run("journalctl", "-b", "-u", u, "-o", "cat", "--no-pager", "-n", "8").splitlines() if l.strip()]
+                return ("START ABGEBROCHEN", f"Ein Laufwerk konnte nicht eingebunden werden ({u}).", "Prüfe, ob alle Laufwerke angeschlossen sind.", det[-1] if det else u)
+    for p, t, w, h in PATS:
+        m = re.findall(p, kern)
+        if m: return (t, w, h, m[-1])
+    if mode == "--login":
+        dead = re.findall(r"^(?:traps: )?(\S+?)\[\d+\]:? (?:segfault|general protection|trap ).*", kern, re.M)
+        gw = [l for l in run("journalctl", "-b", "-o", "cat", "--no-pager", "-n", "400", "--since", "-5min", "_COMM=tigerwm", "+", "_COMM=sddm-helper-sta").splitlines() if l.strip()]
+        nogpu = [l for l in gw if re.search(r"No suitable DRM devices|Failed to create gbm device|Failed to open drm", l)]
+        if any(d.startswith(("llvmpipe", "tigerwm", "QSGRender")) for d in dead):
+            line = [l for l in kern.splitlines() if re.search(r"(llvmpipe|tigerwm|QSGRender).*(segfault|trap|protection)", l)][-1]
+            return ("GRAFIK ABGESTÜRZT", "Der Grafikteil des Systems ist immer wieder abgestürzt.", "Starte neu. In einer VM: Schalte 3D-Beschleunigung ein oder aus.", line)
+        proto = [l for l in run("journalctl", "-b", "-o", "cat", "--no-pager", "-n", "600", "--since", "-5min").splitlines() if re.search(r"supplied dmabufs failed|Protokollfehler|Protocol error", l)]
+        if proto and not any(d.startswith("tigerwm") for d in dead): return ("GRAFIK PASST NICHT", "Die 3D-Grafik verträgt sich nicht mit der Oberfläche.", "Starte neu und wähle „Einfache Grafik“. In einer VM: Schalte die 3D-Beschleunigung aus.", proto[0].strip(' "\\n'))
+        if nogpu: return ("KEINE GRAFIK GEFUNDEN", "Es wurde keine passende Grafikkarte gefunden.", "Starte neu. In einer VM: Schalte 3D-Beschleunigung ein oder aus.", nogpu[-1])
+    unit = "sddm.service" if mode == "--login" else None
+    if unit:
+        res = dict(l.split("=", 1) for l in run("systemctl", "show", unit, "-p", "Result", "-p", "ExecMainStatus", "-p", "ExecMainCode").splitlines() if "=" in l)
+        logs = [l for l in run("journalctl", "-b", "-u", unit, "-o", "cat", "--no-pager", "-n", "60").splitlines() if l.strip()]
+        bad = [l for l in logs if re.search(r"error|fail|cannot|could not|unable|not found|core-dump|signal", l, re.I) and not re.search(r"Failed with result|Failed to start|Start request repeated", l)]
+        for pat, t, w, h in ((r"permission denied|selinux|avc:", "ZUGRIFF VERWEIGERT", "Die Anmeldung darf eine wichtige Datei nicht öffnen.", "Starte neu. Kommt der Fehler wieder, sieh dir den Bericht an."),
+                             (r"error while loading shared libraries|cannot open shared object", "SYSTEMDATEI FEHLT", "Eine wichtige Systemdatei fehlt oder ist kaputt.", "Installiere alle Updates oder TigerCoreOS neu."),
+                             (r"No such file|not found", "DATEI NICHT GEFUNDEN", "Die Anmeldung findet eine wichtige Datei nicht.", "Installiere alle Updates oder TigerCoreOS neu."),
+                             (r"no (?:suitable )?(?:drm|gpu|screens)|failed to open drm", "KEINE GRAFIK GEFUNDEN", "Es wurde keine passende Grafikkarte gefunden.", "Prüfe Bildschirm und Grafikkarte.")):
+            m = [l for l in logs if re.search(pat, l, re.I)]
+            if m: return (t, w, h, m[-1])
+        return ("ANMELDUNG STARTET NICHT", "Die grafische Anmeldung ist mehrmals abgestürzt.", "Starte neu. Kommt der Fehler wieder, sieh dir den Bericht an.", (bad or logs or ["keine Meldung"])[-1] + f"  [{res.get('Result','?')}, Code {res.get('ExecMainStatus','?')}]")
+    fails = [l.split()[0] for l in run("systemctl", "list-units", "--failed", "--plain", "--no-legend").splitlines() if l.split()]
+    errs = [l for l in run("journalctl", "-b", "-p", "3", "-o", "cat", "--no-pager", "-n", "20").splitlines() if l.strip()]
+    if fails: return ("START ABGEBROCHEN", "Ein wichtiger Teil des Systems ist nicht gestartet: " + ", ".join(fails[:3]), "Starte neu. Kommt der Fehler wieder, sieh dir den Bericht an.", errs[-1] if errs else fails[0])
+    return ("SYSTEMFEHLER", "Die genaue Ursache konnte nicht erkannt werden.", "Unten steht die letzte Fehlermeldung des Systems.", errs[-1] if errs else "keine Fehlermeldung vorhanden")
+import textwrap
+def paint(cr, WW, HH, info):
+    """draws the crash screen with cairo"""
+    import cairo, math, gi
+    gi.require_version("Pango", "1.0"); gi.require_version("PangoCairo", "1.0")
+    from gi.repository import Pango, PangoCairo
+    t, what, help_, tech = info
+    k = min(WW / 1280, HH / 800); k = max(k, 0.6)
+    try:
+        bg = cairo.ImageSurface.create_from_png("/usr/share/tigercore/crash-bg.png"); f = max(WW / bg.get_width(), HH / bg.get_height())
+        cr.save(); cr.translate((WW - bg.get_width() * f) / 2, (HH - bg.get_height() * f) / 2); cr.scale(f, f); cr.set_source_surface(bg, 0, 0); cr.paint(); cr.restore()
+    except Exception: cr.set_source_rgb(.05, .043, .04); cr.paint()
+    def rr(x, y, w, h, r):
+        cr.new_sub_path(); cr.arc(x + w - r, y + r, r, -math.pi / 2, 0); cr.arc(x + w - r, y + h - r, r, 0, math.pi / 2); cr.arc(x + r, y + h - r, r, math.pi / 2, math.pi); cr.arc(x + r, y + r, r, math.pi, 1.5 * math.pi); cr.close_path()
+    def text(x, y, w, s, size, col, weight=400, mono=False, center=False, lines=0):
+        l = PangoCairo.create_layout(cr); d = Pango.FontDescription("Noto Sans Mono" if mono else "Noto Sans"); d.set_absolute_size(size * k * Pango.SCALE); d.set_weight(weight)
+        l.set_font_description(d); l.set_width(int(w * Pango.SCALE)); l.set_wrap(Pango.WrapMode.WORD_CHAR)
+        if lines: l.set_height(-lines); l.set_ellipsize(Pango.EllipsizeMode.END)
+        if center: l.set_alignment(Pango.Alignment.CENTER)
+        l.set_text(s, -1); cr.set_source_rgb(*col); cr.move_to(x, y); PangoCairo.show_layout(cr, l); return l.get_pixel_size()[1]
+    W, O, G = (.98, .95, .92), (1, .48, .09), (.74, .67, .62)
+    cw = 820 * k; ch = 590 * k; x = (WW - cw) / 2; y = (HH - ch) / 2
+    for i in range(14, 0, -1): rr(x - i * k, y - i * k + 8 * k, cw + 2 * i * k, ch + 2 * i * k, (40 + i) * k); cr.set_source_rgba(0, 0, 0, .03); cr.fill()
+    rr(x, y, cw, ch, 40 * k); cr.set_source_rgba(.09, .07, .06, .78); cr.fill_preserve()
+    g = cairo.LinearGradient(0, y, 0, y + ch); g.add_color_stop_rgba(0, 1, 1, 1, .34); g.add_color_stop_rgba(.4, 1, 1, 1, .07); g.add_color_stop_rgba(1, 1, 1, 1, .14); cr.set_source(g); cr.set_line_width(1.5 * k); cr.stroke()
+    ix = x + 56 * k; iw = cw - 112 * k; yy = y + 50 * k
+    cr.save(); cr.translate(ix - 18 * k, yy - 12 * k); cr.scale(.42 * k, .42 * k)          # claw mark
+    g = cairo.LinearGradient(0, 30, 0, 228); g.add_color_stop_rgb(0, 1, .7, .28); g.add_color_stop_rgb(.5, 1, .48, .09); g.add_color_stop_rgb(1, .91, .26, .05); cr.set_source(g)
+    def q(x0, y0, cx, cy, x1, y1): cr.curve_to(x0 + 2 / 3 * (cx - x0), y0 + 2 / 3 * (cy - y0), x1 + 2 / 3 * (cx - x1), y1 + 2 / 3 * (cy - y1), x1, y1)
+    for x0, y0, x1, y1, w, b in ((92, 52, 42, 196, 20, -12), (150, 30, 98, 228, 26, -14), (208, 52, 160, 204, 20, -12)):
+        L = math.hypot(x1 - x0, y1 - y0); nx, ny = -(y1 - y0) / L, (x1 - x0) / L; mx, my = (x0 + x1) / 2 + nx * b, (y0 + y1) / 2 + ny * b
+        cr.move_to(x0, y0); q(x0, y0, mx + nx * w, my + ny * w, x1, y1); q(x1, y1, mx - nx * w, my - ny * w, x0, y0); cr.close_path(); cr.fill()
+    cr.restore()
+    text(ix + 104 * k, yy + 6 * k, iw - 104 * k, f"{OSNAME} ist abgestürzt" if mode != "--update" else f"{OSNAME} · Update", 22, G, 500)
+    yy += 38 * k; yy += max(56 * k, text(ix + 104 * k, yy, iw - 104 * k, t, 40, O, 800)) + 34 * k
+    yy += text(ix, yy, iw, what, 25, W, 600) + 14 * k
+    yy += text(ix, yy, iw, help_, 20, G) + 28 * k
+    rr(ix, yy, iw, 92 * k, 20 * k); cr.set_source_rgba(0, 0, 0, .38); cr.fill()
+    text(ix + 22 * k, yy + 12 * k, iw - 44 * k, "Technische Meldung", 14, O, 600); text(ix + 22 * k, yy + 36 * k, iw - 44 * k, tech, 15, G, mono=True, lines=2)
+    text(x, y + ch - 32 * k, cw, OSNAME + (f"  ·  Version {BUILD}" if BUILD else "") + f"  ·  Kern {os.uname().release.split('-')[0]}", 13, G, center=True)
+    keys = [("N", "Neu starten"), ("A", "Ausschalten"), ("T", "Terminal"), ("B", "Bericht")]
+    if mode == "--test": keys[2:] = [("B", "Nächstes Beispiel"), ("Q", "Schließen")]
+    bw = (iw - 3 * 14 * k) / 4; by = y + ch - 108 * k
+    for i, (key, lab) in enumerate(keys):
+        bx = ix + i * (bw + 14 * k); rr(bx, by, bw, 56 * k, 28 * k); cr.set_source_rgb(*O) if i == 0 else cr.set_source_rgba(1, 1, 1, .11); cr.fill_preserve()
+        cr.set_source_rgba(0, 0, 0, .9 if i == 0 else .35); cr.set_line_width(2 * k); cr.stroke()
+        text(bx, by + 17 * k, bw, f"{key}  {lab}", 15 if len(lab) > 14 else 17, (.07, .04, .02) if i == 0 else W, 600, center=True)
+
+SCREENS = []
+def report_lines():
+    raw = "\n".join(run("journalctl", "-b", "-p", "4", "-o", "cat", "--no-pager", "-n", "80").splitlines()) or "Keine Meldungen."
+    raw = re.sub(r'"\n"', "\n", raw).replace("\\n", "\n").replace('"', "")
+    o = [l.strip() for l in raw.splitlines() if l.strip() and not re.search(r"daemon-reload|^\[INFO\]$|^\d\d:\d\d:\d\d\.\d+$|Found connector", l)]
+    return [l for i, l in enumerate(o) if i == 0 or l != o[i - 1]]
+def paint_report(cr, WW, HH, _):
+    import cairo, gi
+    gi.require_version("Pango", "1.0"); gi.require_version("PangoCairo", "1.0")
+    from gi.repository import Pango, PangoCairo
+    k = max(.7, min(WW / 1280, HH / 800)); cr.set_source_rgb(.07, .05, .04); cr.paint(); m = 44 * k
+    def t(x, y, s, size, col, mono=False, w=None, bold=False, h=None):
+        l = PangoCairo.create_layout(cr); d = Pango.FontDescription("Noto Sans Mono" if mono else "Noto Sans"); d.set_absolute_size(size * k * Pango.SCALE); d.set_weight(800 if bold else 400); l.set_font_description(d); l.set_width(int((w or WW - 2 * m) * Pango.SCALE)); l.set_wrap(Pango.WrapMode.WORD_CHAR); l.set_text(s, -1); cr.set_source_rgb(*col); cr.move_to(x, y)
+        if h is None: PangoCairo.show_layout(cr, l)
+        return l.get_pixel_size()[1]
+    t(m, 26 * k, "Fehlerbericht", 34, (1, .48, .09), bold=True); t(m, 74 * k, OSNAME + (f"  ·  Version {BUILD}" if BUILD else "") + time.strftime("  ·  %d.%m.%Y %H:%M"), 15, (.74, .67, .62))
+    top, bot = 112 * k, HH - 66 * k; cr.set_source_rgb(.03, .022, .018); cr.rectangle(m - 14 * k, top, WW - 2 * m + 28 * k, bot - top); cr.fill(); L = report_lines(); take = []; used = 0
+    for l in reversed(L):
+        hh = t(0, 0, l, 14, (0, 0, 0), True, h=True)
+        if used + hh > bot - top - 24 * k: break
+        used += hh; take.append((l, hh))
+    y = top + 12 * k
+    for l, hh in reversed(take): bad = re.search(r"error|fail|fatal|fehler|segfault", l, re.I); t(m, y, l, 14, (1, .62, .34) if bad else (.82, .76, .71), True); y += hh
+    t(m, HH - 46 * k, "Beliebige Taste: zurück          Tipp: Mach ein Foto davon.", 16, (1, .7, .4), bold=True)
+
+def draw_fb(info, fn=None):
+    """graphical version straight on the graphics card (DRM/KMS); False = use text instead"""
+    try:
+        import cairo, ctypes as C, fcntl, glob, mmap
+        u32, u16, P = C.c_uint32, C.c_uint16, C.POINTER
+        class Mode(C.Structure): _fields_ = [("clock", u32)] + [(n, u16) for n in "hd hss hse ht hsk vd vss vse vt vsc".split()] + [("vr", u32), ("fl", u32), ("ty", u32), ("name", C.c_char * 32)]
+        class Res(C.Structure): _fields_ = [("nfb", C.c_int), ("fbs", P(u32)), ("ncrtc", C.c_int), ("crtcs", P(u32)), ("nconn", C.c_int), ("conns", P(u32)), ("nenc", C.c_int), ("encs", P(u32)), ("a", u32 * 4)]
+        class Conn(C.Structure): _fields_ = [("id", u32), ("enc", u32), ("ty", u32), ("tyid", u32), ("state", C.c_int), ("mmw", u32), ("mmh", u32), ("sub", C.c_int), ("nmode", C.c_int), ("modes", P(Mode)), ("nprop", C.c_int), ("props", P(u32)), ("vals", P(C.c_uint64)), ("nenc", C.c_int), ("encs", P(u32))]
+        class Enc(C.Structure): _fields_ = [("id", u32), ("ty", u32), ("crtc", u32), ("possible", u32), ("clones", u32)]
+        class Dumb(C.Structure): _fields_ = [("h", u32), ("w", u32), ("bpp", u32), ("fl", u32), ("handle", u32), ("pitch", u32), ("size", C.c_uint64)]
+        class Map(C.Structure): _fields_ = [("handle", u32), ("pad", u32), ("off", C.c_uint64)]
+        L = C.CDLL("libdrm.so.2", use_errno=True)
+        L.drmModeGetResources.restype = P(Res); L.drmModeGetConnector.restype = P(Conn); L.drmModeGetEncoder.restype = P(Enc)
+        if not SCREENS:
+            for card in sorted(glob.glob("/dev/dri/card*")):
+                fd = os.open(card, os.O_RDWR | os.O_CLOEXEC)
+                for _ in range(20):                                                    # wait until the old screen lets go
+                    if L.drmSetMaster(fd) == 0: break
+                    time.sleep(.25)
+                res = L.drmModeGetResources(fd); used = set()
+                if not res: os.close(fd); continue
+                res = res.contents; ok = False
+                for i in range(res.nconn):
+                    c = L.drmModeGetConnector(fd, res.conns[i])
+                    if not c or c.contents.state != 1 or c.contents.nmode < 1: continue
+                    c = c.contents; m = next((c.modes[j] for j in range(c.nmode) if c.modes[j].ty & 8), c.modes[0]); crtc = 0
+                    for j in range(c.nenc):
+                        e = L.drmModeGetEncoder(fd, c.encs[j])
+                        if not e: continue
+                        crtc = next((res.crtcs[k] for k in range(res.ncrtc) if e.contents.possible >> k & 1 and res.crtcs[k] not in used), 0)
+                        if crtc: break
+                    if not crtc: continue
+                    d = Dumb(h=m.vd, w=m.hd, bpp=32); fcntl.ioctl(fd, 0xC02064B2, d)
+                    fb = u32(0)
+                    if L.drmModeAddFB(fd, u32(m.hd), u32(m.vd), C.c_uint8(24), C.c_uint8(32), d.pitch, d.handle, C.byref(fb)): continue
+                    mp = Map(handle=d.handle); fcntl.ioctl(fd, 0xC01064B3, mp)
+                    mem = mmap.mmap(fd, d.size, mmap.MAP_SHARED, mmap.PROT_READ | mmap.PROT_WRITE, offset=mp.off)
+                    used.add(crtc); ok = True; SCREENS.append((fd, crtc, u32(c.id), m, fb, mem, d.pitch))
+                if not ok: os.close(fd)
+        if not SCREENS: raise RuntimeError("kein Bildschirm gefunden")
+        fcntl.ioctl(sys.stdin.fileno(), 0x4B3A, 1)                                     # KD_GRAPHICS
+        good = False
+        for fd, crtc, cid, m, fb, mem, pitch in SCREENS:
+            sf = cairo.ImageSurface(cairo.FORMAT_RGB24, m.hd, m.vd); paint(cairo.Context(sf), m.hd, m.vd, info); sf.flush(); data, st = bytes(sf.get_data()), sf.get_stride()
+            for r in range(m.vd): mem[r * pitch:r * pitch + m.hd * 4] = data[r * st:r * st + m.hd * 4]
+            if L.drmModeSetCrtc(fd, u32(crtc), fb, u32(0), u32(0), C.byref(cid), 1, C.byref(m)) == 0: good = True
+            L.drmModeDirtyFB(fd, fb, None, u32(0))
+        if not good: raise RuntimeError("Bildschirm lässt sich nicht umschalten")
+        return True
+    except Exception as e:
+        print("Grafik nicht möglich:", e, file=sys.stderr); text_mode(); return False
+
+def text_mode():
+    for fd in {x[0] for x in SCREENS}:
+        try: os.close(fd)
+        except OSError: pass
+    SCREENS.clear()
+    try:
+        import fcntl; fcntl.ioctl(sys.stdin.fileno(), 0x4B3A, 0)
+    except Exception: pass
+
+# the console colours are hidden at boot (all dark), this makes text readable again
+PAL = "".join(f"\033]P{i:X}{c}" for i, c in enumerate("0d0b0a ff4a1c 9ccc65 ff7a18 6fa8dc d48bd0 6cc7c0 f6ece4 b09a8c ff7a5c b6e07f ffb050 92c1ee e6abe2 92dcd6 ffffff".split()))
+INFO = None
+def log_crash(t, what, tech):
+    try:
+        os.makedirs("/var/lib/tigercore", exist_ok=True)
+        with open("/var/lib/tigercore/crash.log", "a") as f: f.write(f"{time.strftime('%F %T')} | {t} | {what} | {tech}\n")
+    except OSError: pass
+
+def draw():
+    global INFO
+    if INFO is None:
+        INFO = reason()
+        if mode not in ("--test", "--crashtest"): log_crash(INFO[0], INFO[1], INFO[3])
+    if mode != "--emergency" and sys.stdin.isatty() and os.environ.get("TERM") == "linux" and draw_fb(INFO): return
+    draw_text()
+
+def draw_text():
+    t, what, help_, tech = INFO
+    cols, rows = shutil.get_terminal_size((100, 30))
+    os.environ.setdefault("TERM", "linux")
+    if os.environ["TERM"] == "linux":
+        sys.stdout.write("\033]P0120d0a\033]P7f6ece4\033]P3ff7a18\033]P1ff4a1c\033]P8b09a8c\033]P9ff4a1c\033]PBff7a18\033]PFf6ece4")
+    y, r, w, g, z = "\033[33m", "\033[31m", "\033[37m", "\033[90m", "\033[0m\033[40m"
+    W = min(76, cols - 4); pad = " " * max(2, (cols - W) // 2)
+    out = [""] * max(1, (rows - 24) // 2)
+    for l in ("      //    //    //", "     //    //    //", "    //    //    //", "   //    //    //"): out.append(y + l + z)
+    out += ["", y + "\033[1m" + OSNAME + " ist abgestürzt" + z, ""]
+    out.append(w + "Grund:   " + r + "\033[1m" + t + z)
+    for l in textwrap.wrap(what, W - 9): out.append(" " * 9 + w + l + z)
+    out.append("")
+    for i, l in enumerate(textwrap.wrap(help_, W - 9)): out.append(w + ("Tipp:    " if i == 0 else " " * 9) + l + z)
+    out.append("")
+    for i, l in enumerate(textwrap.wrap(re.sub(r"[^\x20-\x7eÀ-ſ„“]", " ", tech), W - 9)[:4]): out.append(g + ("Technik: " if i == 0 else " " * 9) + l + z)
+    out += ["", y + "-" * W + z, w + "[N] Neu starten   [A] Ausschalten   [T] Terminal   [B] Bericht" + (("   [Q] Zurück") if mode == "--test" else "") + z]
+    sys.stdout.write("\033[0m\033[40m\033[2J\033[H\033[?25l" + "\n".join(pad + l for l in out) + "\n"); sys.stdout.flush()
+draw()
+if mode == "--emergency" or not sys.stdin.isatty(): sys.exit(0)
+import tty, termios
+fd = sys.stdin.fileno(); old = termios.tcgetattr(fd)
+def leave():
+    text_mode()
+    termios.tcsetattr(fd, termios.TCSADRAIN, old); sys.stdout.write("\033[0m\033[?25h\033[2J\033[H" + ""); sys.stdout.flush()
+try:
+    while True:
+        tty.setcbreak(fd); k = os.read(fd, 1).decode(errors="ignore").lower()
+        if k == "q" and mode == "--test": break
+        if mode == "--test":
+            if k == "b": EX.append(EX.pop(0)); INFO = EX[0]; draw()
+            continue
+        if k == "n": subprocess.run(["systemctl", "reboot"])
+        elif k == "a": subprocess.run(["systemctl", "poweroff"])
+        elif k == "t": text_mode(); open("/dev/tty2", "w").write(PAL) if os.path.exists("/dev/tty2") else None; subprocess.run(["systemctl", "start", "getty@tty2.service"]); subprocess.run(["chvt", "2"])
+        elif k == "b" and os.environ.get("TERM") == "linux" and draw_fb(INFO, paint_report): os.read(fd, 1); draw()
+        elif k == "b":
+            text_mode()
+            sys.stdout.write("\033[2J\033[H"); sys.stdout.flush()
+            print("\n".join(run("journalctl", "-b", "-p", "4", "-o", "cat", "--no-pager", "-n", "25").splitlines()[-25:])); print("\n[beliebige Taste] Zurück"); os.read(fd, 1); draw()
+finally: leave()

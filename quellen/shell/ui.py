@@ -1,0 +1,205 @@
+"""Shared parts of the TigerCoreOS surface: look, icons, window manager link."""
+import gi, json, os, math, re, socket, subprocess, sys
+gi.require_version("Gtk", "3.0"); gi.require_version("Gdk", "3.0")
+from gi.repository import Gtk, Gdk, GLib, Gio, GdkPixbuf, Pango
+SHARE = "/usr/share/tigercore"
+CSS = """
+* { font-family: "Noto Sans"; -gtk-icon-shadow: none; text-shadow: none; outline: none; }
+window, .bgd { background-color: #130e0b; background-image: linear-gradient(155deg,#2a1a12 0%,#17100c 38%,#0f0b09 100%); color: #f7ede5; }
+window.glass { background-color: transparent; background-image: none; } .bar, .pop, .toast { background: none; border: none; } .pop { padding: 22px; } .toast { padding: 16px 18px; }
+label { color: #f7ede5; } .dim { color: #c4b0a2; } .small { font-size: 12px; } .h1 { font-size: 27px; font-weight: 800; letter-spacing: -.4px; } .h2 { font-size: 16px; font-weight: 700; } .clock { font-weight: 700; font-size: 14px; } .orange { color: #ff9d4a; font-weight: 600; }
+button { background-color: transparent; background-image: linear-gradient(to bottom,#ff9b3d,#ff7417); color: #1a0b03; border: 1px solid rgba(20,6,0,.70); border-radius: 19px; box-shadow: inset 0 1px 0 rgba(255,245,230,.38), 0 4px 14px rgba(255,100,10,.20); padding: 7px 20px; font-weight: 700; min-height: 22px; transition: background-image 140ms ease, box-shadow 140ms ease; }
+button label { color: #1a0b03; } button:hover { background-image: linear-gradient(to bottom,#ffb466,#ff8a33); box-shadow: inset 0 1px 0 rgba(255,250,240,.55), 0 3px 16px rgba(255,120,20,.50); } button:active { background-image: linear-gradient(to bottom,#e0610c,#ef6f14); box-shadow: inset 0 2px 5px rgba(70,15,0,.55); }
+button:disabled { background-image: linear-gradient(to bottom,#4a372b,#3a2a20); box-shadow: none; } button:disabled label { color: #a59182; } button:focus { box-shadow: inset 0 1px 0 rgba(255,245,230,.38), 0 0 0 2px rgba(255,185,110,.65); }
+button.flat { color: #f7ede5; background-image: none; background-color: transparent; border: none; box-shadow: none; padding: 7px 12px; border-radius: 16px; font-weight: 500; transition: background-color 150ms ease; } button.flat label { color: #f7ede5; } button.flat:hover { background-color: rgba(255,165,90,.20); } button.flat:active { background-color: rgba(255,130,40,.38); }
+button.flat.on { background-image: linear-gradient(to right,rgba(255,140,40,.62),rgba(255,95,15,.26)); box-shadow: inset 0 1px 0 rgba(255,220,180,.32); } button.flat.on label { color: #fff; font-weight: 700; }
+button.gray { color: #f7ede5; background-image: linear-gradient(to bottom,rgba(255,215,180,.19),rgba(255,190,140,.08)); border: 1px solid rgba(255,205,160,.24); box-shadow: inset 0 1px 0 rgba(255,235,215,.16); } button.gray label { color: #f7ede5; font-weight: 600; } button.gray:hover { background-image: linear-gradient(to bottom,rgba(255,205,160,.34),rgba(255,170,100,.18)); } button.gray:disabled label { color: #8d7b6e; }
+button.red { background-image: linear-gradient(to bottom,#ff6a45,#e8330c); } button.tile { border-radius: 24px; padding: 12px 8px; } button.big { font-size: 17px; padding: 13px 42px; border-radius: 27px; }
+button.key { font-size: 21px; border-radius: 18px; }
+entry { background-image: none; background-color: rgba(0,0,0,.34); color: #f7ede5; border: 1px solid rgba(255,215,180,.20); border-radius: 19px; padding: 8px 14px; box-shadow: inset 0 2px 5px rgba(0,0,0,.35); caret-color: #ff8a2e; min-height: 24px; } entry:focus { border-color: #ff8a2e; box-shadow: inset 0 2px 5px rgba(0,0,0,.35), 0 0 0 2px rgba(255,130,40,.30); } entry selection, textview text selection { background-color: #ff7a18; color: #150b05; }
+.card { background-color: rgba(255,195,145,.06); background-image: linear-gradient(to bottom,rgba(255,215,180,.09),rgba(255,190,140,.02)); border: 1px solid rgba(255,205,165,.15); border-radius: 26px; padding: 18px; box-shadow: inset 0 1px 0 rgba(255,235,215,.10); transition: background-color 180ms ease; } .card:hover { background-color: rgba(255,170,100,.13); }
+scale trough { background-color: rgba(0,0,0,.42); background-image: none; border: 1px solid rgba(255,205,165,.14); border-radius: 8px; min-height: 10px; } scale highlight { background-image: linear-gradient(to right,#ff5a0a,#ffb14e); border: none; border-radius: 8px; } scale slider { background-color: #fff; background-image: linear-gradient(to bottom,#fff,#ffd9b4); border: none; border-radius: 50%; min-width: 20px; min-height: 18px; margin: -7px; box-shadow: 0 2px 6px rgba(0,0,0,.45); }
+switch { background-color: rgba(0,0,0,.42); background-image: none; border: 1px solid rgba(255,205,165,.25); border-radius: 16px; } switch:checked { background-image: linear-gradient(to bottom,#ff9b3d,#ff7417); border-color: #0a0503; } switch slider { background-color: #fff; background-image: linear-gradient(to bottom,#fff,#ffe0c4); border: 1px solid #0a0503; border-radius: 50%; min-width: 22px; min-height: 22px; box-shadow: 0 1px 4px rgba(0,0,0,.4); } switch image { color: transparent; }
+progressbar trough { background-color: rgba(0,0,0,.42); background-image: none; border: none; border-radius: 6px; min-height: 9px; } progressbar progress { background-image: linear-gradient(to right,#ff5a0a,#ffc060); border: none; border-radius: 6px; min-height: 9px; }
+scrolledwindow, viewport, iconview, list, treeview, textview, textview text { background-color: transparent; background-image: none; color: #f7ede5; border: none; } iconview:selected, list row:selected { background-color: rgba(255,130,40,.40); color: #fff; border-radius: 16px; } list row { border-radius: 14px; padding: 5px; } list row:hover { background-color: rgba(255,150,70,.12); }
+scrollbar { background-color: transparent; border: none; } scrollbar slider { background-color: rgba(255,170,110,.38); border-radius: 6px; min-width: 6px; min-height: 30px; border: none; } scrollbar slider:hover { background-color: #ff8a2e; }
+menu, .context-menu { background-color: #241813; background-image: linear-gradient(to bottom,#352218,#1c130f); border: 1px solid rgba(255,190,130,.34); border-radius: 16px; padding: 7px; } menuitem { padding: 8px 16px; border-radius: 10px; color: #f7ede5; } menuitem:hover { background-image: linear-gradient(to right,#ff8a2e,#ff6410); } menuitem:hover label { color: #1a0b03; }
+calendar { background-color: rgba(0,0,0,.20); background-image: none; color: #f7ede5; border: none; border-radius: 16px; padding: 8px; } calendar:selected { background-image: linear-gradient(to bottom,#ff9b3d,#ff7417); color: #150b05; border-radius: 9px; } calendar.header, calendar.button { background-color: transparent; background-image: none; color: #f7ede5; border: none; box-shadow: none; }
+progressbar.bigbar trough, progressbar.bigbar progress { min-height: 16px; border-radius: 9px; } progressbar.bigbar trough { border: 1px solid rgba(255,215,180,.14); } progressbar.bigbar progress { box-shadow: inset 0 1px 0 rgba(255,245,225,.75); }
+.bar button.flat { padding: 1px 10px; min-height: 22px; border-radius: 9px; margin: 2px 0; } .bar .clock { font-size: 13px; }
+.step { background-color: rgba(255,205,160,.14); border-radius: 50%; min-width: 30px; min-height: 30px; font-weight: 700; } .step.on { background-image: linear-gradient(to bottom,#ffb14e,#f2590a); color: #1a0b03; }
+check, radio { background-color: rgba(0,0,0,.4); background-image: none; border: 2px solid rgba(255,190,130,.55); min-width: 18px; min-height: 18px; color: #1a0b03; box-shadow: none; } check { border-radius: 6px; } radio { border-radius: 50%; } check:checked, radio:checked { background-image: linear-gradient(to bottom,#ffb14e,#f2590a); border-color: #0a0503; } combobox button { background-image: linear-gradient(to bottom,rgba(255,215,180,.19),rgba(255,190,140,.08)); border: 1px solid rgba(255,205,160,.24); } combobox button label, combobox button cellview { color: #f7ede5; }
+.chip { background-color: rgba(255,205,160,.17); border-radius: 50%; min-width: 38px; min-height: 38px; } .chip image { color: #ffe9d6; margin: 0 9px; }
+button.switchtile { background-image: linear-gradient(to bottom,rgba(255,215,180,.15),rgba(255,190,140,.06)); border: 1px solid rgba(255,205,160,.20); border-radius: 30px; padding: 9px 11px; box-shadow: inset 0 1px 0 rgba(255,235,215,.16); } button.switchtile:hover { background-image: linear-gradient(to bottom,rgba(255,205,160,.30),rgba(255,170,100,.15)); } button.switchtile label { color: #f7ede5; } button.switchtile .tt { font-weight: 700; font-size: 13px; } button.switchtile .ts { font-size: 11px; font-weight: 400; color: #d3bfb0; }
+button.switchtile.on { background-image: linear-gradient(135deg,#ffa34a,#ff6d14); border: 1px solid rgba(20,6,0,.6); box-shadow: inset 0 1px 0 rgba(255,245,230,.38), 0 3px 12px rgba(255,100,10,.35); } button.switchtile.on label, button.switchtile.on .ts { color: #1a0b03; } button.switchtile.on .chip { background-color: rgba(26,11,3,.85); } button.switchtile.on .chip image { color: #ffb14e; }
+button.round { border-radius: 50%; padding: 7px; min-width: 24px; min-height: 24px; }
+.side { background-image: linear-gradient(170deg,rgba(255,130,40,.17),rgba(0,0,0,.22) 55%); border-right: 1px solid rgba(255,190,140,.13); padding: 14px 12px; } .tool { padding: 12px 14px; border-bottom: 1px solid rgba(255,190,140,.12); background-image: linear-gradient(to bottom,rgba(255,170,100,.07),rgba(255,170,100,0)); }
+tooltip { background-color: #1c130f; border: 1px solid rgba(255,170,100,.6); border-radius: 12px; } .calcout { font-size: 38px; font-weight: 700; }
+"""
+# ---- languages: the sources are German, lang.json holds the other texts
+CONF = os.path.expanduser("~/.config/tigercore.ini")
+def conf(key, default=""):
+    k = GLib.KeyFile()
+    try: k.load_from_file(CONF, GLib.KeyFileFlags.NONE); return k.get_string("Tiger", key)
+    except GLib.Error: return default
+LJ = {}
+def ldata():
+    if not LJ:
+        try: LJ.update(json.load(open(SHARE + "/lang.json", encoding="utf-8")))
+        except (OSError, ValueError): LJ.update(texts={}, langs=[["de", "Deutsch", "Deutsch", "German"]], dates={}, hello=["Hallo"])
+    return LJ
+SFLAG = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "tiger-secret") # gone after a restart
+SECRET = os.path.exists(SFLAG)
+NEON = {"#ff9b3d": "#2ff3ea", "#ff7417": "#0fb9d8", "#ffb466": "#8dfff8", "#ff8a33": "#25d5ee", "#e0610c": "#0a8fb0", "#ef6f14": "#10a9c8", "#ff9d4a": "#3df5ec", "#ff8a2e": "#12e6e0", "#ff5a0a": "#ff2fa8", "#ffb14e": "#2ff3ea", "#ffc060": "#12e6e0", "#f2590a": "#0fb9d8", "#ffa34a": "#2ff3ea", "#ff6d14": "#0fb9d8", "#ff6410": "#0fb9d8", "#2a1a12": "#0b1a33", "#17100c": "#070d1c", "#0f0b09": "#04070f", "#130e0b": "#060b17", "#241813": "#0a1428", "#352218": "#10203c", "#1c130f": "#070d1c", "rgba(255,140,40,": "rgba(255,47,168,", "rgba(255,95,15,": "rgba(120,60,255,", "rgba(255,130,40,": "rgba(18,230,224,", "rgba(255,205,165,": "rgba(120,235,255,", "rgba(255,205,160,": "rgba(120,235,255,", "rgba(255,215,180,": "rgba(140,240,255,", "rgba(255,190,140,": "rgba(90,200,255,", "rgba(255,170,100,": "rgba(255,60,190,", "rgba(255,195,145,": "rgba(90,200,255,", "rgba(255,190,130,": "rgba(90,220,255,"}
+def neon_css(t):
+    for a, b in NEON.items() if SECRET else (): t = t.replace(a, b)
+    return t
+class Tr:
+    def __init__(s, lang=""):
+        s.lang = lang or "de"; b = s.lang.split("_")[0]; b = {"gsw": "de", "nds": "de", "lb": "de", "hsb": "de", "dsb": "de", "ca": "es", "gl": "es", "ast": "es", "oc": "fr", "br": "fr"}.get(b, b); s.on = b != "de"; s.d = {}; s.p = []; s.pre = []; s.c = {}
+        if not s.on: return
+        t = ldata()["texts"]; s.d = {**t.get("en", {}), **t.get(b, {})}
+        for k in s.d:
+            if "{}" in k: s.p.append((re.compile("^" + "(.+?)".join(re.escape(x) for x in k.split("{}")) + "$", re.S), s.d[k]))
+            elif k.endswith(": "): s.pre.append(k)
+    def __call__(s, t):
+        if not s.on or not isinstance(t, str) or not t: return t
+        r = s.d.get(t)
+        if r is not None: return r
+        if t not in s.c:
+            if len(s.c) > 3000: s.c.clear()
+            r = t
+            for x, y in s.p:
+                m = x.match(t)
+                if m: r = y.format(*[s.d.get(g, g) for g in m.groups()]) if y.count("{}") == len(m.groups()) else t; break
+            else:
+                for k in s.pre:
+                    if t.startswith(k): r = s.d[k] + s(t[len(k):]); break
+            s.c[t] = r
+        return s.c[t]
+tr = Tr(conf("lang"))
+def date(t, short=False):
+    """day and date in the chosen language; t from time.localtime()"""
+    q = ldata()["dates"]; x = q.get(tr.lang) or q.get(tr.lang.split("_")[0]) or q.get("de")
+    if not x: return f"{t.tm_mday}.{t.tm_mon}."
+    d, m = (x["a"], x["b"]) if short else (x["d"], x["m"]); d, m = d[t.tm_wday], m[t.tm_mon - 1]
+    if x["md"] == 2: return f"{t.tm_mon}月{t.tm_mday}日 {d}"
+    if x["md"] == 3: return f"{t.tm_mon}월 {t.tm_mday}일 {d}"
+    if x["md"]: return f"{d}, {m} {t.tm_mday}"
+    dot = "." if tr.lang.split("_")[0] in ("de", "gsw", "da", "nb", "nn", "fi", "cs", "sk", "sl", "hr", "bs", "sr", "et", "lv", "hu", "is", "fo", "lb", "hsb", "dsb") else ""
+    if short: return f"{d.rstrip('.')}{'.' if dot else ''} {t.tm_mday}{dot} {m}"
+    return f"{d}, {t.tm_mday}{dot} {m}"
+def dn(a): return tr(a.get_display_name() or "")
+for _c, _f in ((Gtk.Label, "set_text"), (Gtk.Button, "set_label"), (Gtk.Window, "set_title"), (Gtk.Widget, "set_tooltip_text")):
+    setattr(_c, _f, (lambda o: lambda s, t: o(s, tr(t)))(getattr(_c, _f)))
+MARKS = [("Tiger", "#ff7a18"), ("Gold", "#ffc020"), ("Rot", "#f0402c"), ("Pink", "#ff5fa8"), ("Lila", "#a56bff"), ("Blau", "#3d9bff"), ("Türkis", "#22c7c0"), ("Grün", "#58c645"), ("Weiß", "#f2eee9")]
+def mark():
+    """colour of selections as (r, g, b) between 0 and 1"""
+    h = "#12e6e0" if SECRET else conf("mark", "#ff7a18"); h = h if re.fullmatch(r"#[0-9a-fA-F]{6}", h) else "#ff7a18"; return tuple(int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))
+_mp = None
+def mark_css():
+    global _mp; m = mark(); a = ",".join(str(int(x * 255)) for x in m); fg = "#150b05" if m[0] * .3 + m[1] * .6 + m[2] * .1 > .45 else "#fff"; scr = Gdk.Screen.get_default()
+    if _mp: Gtk.StyleContext.remove_provider_for_screen(scr, _mp)
+    _mp = Gtk.CssProvider(); _mp.load_from_data(f"entry selection, textview text selection, label selection, selection {{ background-color: rgb({a}); color: {fg}; }} iconview:selected, list row:selected {{ background-color: rgba({a},.45); color: #fff; border-radius: 16px; }} rubberband, .rubberband, iconview rubberband {{ background-color: rgba({a},.22); border: 1.5px solid rgb({a}); border-radius: 6px; }}".encode()); Gtk.StyleContext.add_provider_for_screen(scr, _mp, 850)
+def init(name):
+    GLib.set_prgname(name); GLib.set_application_name("TigerCoreOS")
+    s = Gtk.Settings.get_default(); s.set_property("gtk-application-prefer-dark-theme", True); s.set_property("gtk-theme-name", "Adwaita"); s.set_property("gtk-icon-theme-name", "TigerIcons"); s.set_property("gtk-font-name", "Noto Sans 11"); s.set_property("gtk-cursor-theme-name", "TigerCore"); s.set_property("gtk-cursor-theme-size", 32); s.set_property("gtk-double-click-time", int(conf("dbl", "400") or 400)); s.set_property("gtk-cursor-blink", conf("blink", "1") == "1"); s.set_property("gtk-overlay-scrolling", conf("bigscroll") != "1"); s.set_property("gtk-enable-animations", conf("anim", "1") != "0")
+    try: s.set_property("gtk-xft-dpi", int(96 * 1024 * max(.7, min(1.6, float(conf("text") or 1)))) if name != "tiger-shell" else 96 * 1024)
+    except ValueError: pass
+    p = Gtk.CssProvider(); p.load_from_data((neon_css(CSS).replace("\"Noto Sans\"", "\"" + (conf("font") or "Noto Sans").replace(chr(34), "") + "\"") + ("label { font-weight: 600; }" if conf("bold") == "1" else "") + ("scrollbar slider { min-width: 12px; }" if conf("bigscroll") == "1" else "")).encode()); Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), p, 800); mark_css()
+def cls(w, *c):
+    for x in c: w.get_style_context().add_class(x)
+    return w
+def label(t, *c, **k):
+    l = Gtk.Label(label=tr(t), xalign=k.get("x", 0)); cls(l, *c)
+    if k.get("wrap"): l.set_line_wrap(True); l.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR); l.set_max_width_chars(k.get("chars", 44))
+    if k.get("ell"): l.set_ellipsize(Pango.EllipsizeMode.END); l.set_max_width_chars(k["ell"])
+    return l
+def button(t, fn, *c, **k):
+    b = Gtk.Button(label=tr(t)) if t else Gtk.Button()
+    if k.get("icon"): b.set_image(icon(k["icon"], k.get("size", 20))); b.set_always_show_image(True)
+    if k.get("tip"): b.set_tooltip_text(k["tip"])
+    cls(b, *c); b.connect("clicked", lambda *_: fn()); return b
+def icon(n, size=24):
+    i = Gtk.Image.new_from_gicon(n, Gtk.IconSize.DIALOG) if isinstance(n, Gio.Icon) else (Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(n, size, size)) if n.startswith("/") else Gtk.Image.new_from_icon_name(n, Gtk.IconSize.DIALOG))
+    i.set_pixel_size(size); return i
+def box(v=False, s=8, *w, **k):
+    b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL if v else Gtk.Orientation.HORIZONTAL, spacing=s)
+    for x in w: b.pack_start(x, k.get("expand", False), k.get("expand", False), 0)
+    return b
+def scroll(w, h=True):
+    s = Gtk.ScrolledWindow(); s.set_policy(Gtk.PolicyType.NEVER if h else Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC); s.add(w); return s
+def shell_window(title, *c):
+    w = Gtk.Window(title=title); w.set_decorated(False); w.set_resizable(False); cls(w, "glass"); w.set_app_paintable(True); v = w.get_screen().get_rgba_visual()
+    if v: w.set_visual(v)
+    return w
+def run(*a):
+    try: return subprocess.run(a, capture_output=True, text=True, timeout=12).stdout.strip()
+    except Exception: return ""
+def go(cmd):
+    if isinstance(cmd, str): cmd = ["sh", "-c", cmd]
+    try: subprocess.Popen(cmd, start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError as e: print(e, file=sys.stderr)
+def down(what="reboot"):
+    """show the TigerCoreOS picture right away and keep it until the PC is off"""
+    WM().send("ende"); GLib.timeout_add(420, lambda: go(["systemctl", what]) and False)
+def launch(app, files=None):
+    try: app.launch(files or [], Gdk.Display.get_default().get_app_launch_context()); return True
+    except GLib.Error as e: say("Das ließ sich nicht starten", str(e.message)); return False
+def say(t, m=""): go(["notify-send", "-a", "TigerCoreOS", tr(t), tr(m)])
+class WM:
+    """line protocol of tigerwm"""
+    def __init__(s, on=None):
+        s.on = on; s.buf = b""; s.tmp = []; s.wins = []; s.k = socket.socket(socket.AF_UNIX); s.ok = True
+        try: s.k.connect(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "tigerwm.sock"))
+        except OSError: s.ok = False; return
+        GLib.io_add_watch(s.k.fileno(), GLib.IO_IN | GLib.IO_HUP, s.read)
+    def send(s, t):
+        if s.ok:
+            try: s.k.sendall((t + "\n").encode())
+            except OSError: s.ok = False
+    def read(s, *_):
+        try: d = s.k.recv(65536)
+        except OSError: d = b""
+        if not d: s.ok = False; s.on and s.on("gone"); return False
+        s.buf += d
+        while b"\n" in s.buf:
+            l, s.buf = s.buf.split(b"\n", 1); l = l.decode(errors="replace")
+            if l.startswith("win\t"): f = l.split("\t", 5); s.tmp.append(dict(id=int(f[1]), focus=f[2] == "1", min=f[3] == "1", app=f[4], title=f[5]))
+            elif l == "end": s.wins, s.tmp = s.tmp, []; s.on and s.on("windows")
+            elif l == "changed": s.send("list")
+            else: s.on and s.on(l)
+        return True
+HIDE = {"liveinst.desktop", *([] if "rd.live.image" in open("/proc/cmdline").read() else ["tiger-setup.desktop"]), "org.gnome.Software.desktop", "org.pulseaudio.pavucontrol.desktop", "nm-connection-editor.desktop", "org.freedesktop.Xwayland.desktop"}
+ALIAS = {"anaconda": "liveinst"}
+SAPPS = ["tiger-meteor.desktop", "tiger-code.desktop", "tiger-malen.desktop", "tiger-hacker.desktop", "tiger-regen.desktop"]
+def apps():
+    r = [Gio.DesktopAppInfo.new(i) for i in SAPPS] if SECRET else []
+    r += [a for a in Gio.AppInfo.get_all() if a.should_show() and a.get_id() not in HIDE]; return sorted(r, key=lambda a: (a.get_display_name() or "").lower())
+def app_for(wid):
+    wid = ALIAS.get(wid, wid)
+    w = (wid or "").lower()
+    for n in (wid, w, w.replace(" ", "-")):
+        try: return Gio.DesktopAppInfo.new(n + ".desktop")
+        except TypeError: pass
+    for a in apps():
+        if (a.get_startup_wm_class() or "").lower() == w or a.get_id().lower().rsplit(".desktop", 1)[0].split(".")[-1] == w or os.path.basename(a.get_executable() or "") == w: return a
+    return None
+def conf_set(key, v):
+    k = GLib.KeyFile()
+    try: k.load_from_file(CONF, GLib.KeyFileFlags.NONE)
+    except GLib.Error: pass
+    k.set_string("Tiger", key, v); os.makedirs(os.path.dirname(CONF), exist_ok=True); k.save_to_file(CONF)
+def human(n):
+    for u in ("B", "KB", "MB", "GB", "TB"):
+        if n < 1024 or u == "TB": return (f"{n:.0f} {u}" if u in ("B", "KB") else f"{n:.1f} {u}").replace(".", ",")
+        n /= 1024
+def rrect(c, x, y, w, h, r):
+    c.new_sub_path(); c.arc(x + w - r, y + r, r, -math.pi / 2, 0); c.arc(x + w - r, y + h - r, r, 0, math.pi / 2); c.arc(x + r, y + h - r, r, math.pi / 2, math.pi); c.arc(x + r, y + r, r, math.pi, 1.5 * math.pi); c.close_path()
+UPD = os.environ.get("TIGER_UPD_TEST") or "/var/lib/tigercore"
+def updates():
+    """what the update services wrote down: list of (package, version), state of the search and of the download"""
+    def rd(n):
+        try: return open(os.path.join(UPD, n)).read().strip()
+        except OSError: return ""
+    return dict(list=[tuple(l.split("\t")[:3]) for l in rd("update-list").splitlines() if "\t" in l], check=rd("check-state"), state=rd("update-state"))

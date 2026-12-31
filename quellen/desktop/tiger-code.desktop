@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Geheimschrift
+Comment=Nachrichten verschlüsseln und lesen
+Exec=tiger-code
+Icon=tiger-code
+NoDisplay=true
+StartupWMClass=tiger-code

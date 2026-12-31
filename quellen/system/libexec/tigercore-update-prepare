@@ -1,0 +1,24 @@
+#!/bin/bash
+# root: download all updates, then arm the offline installation for the next restart
+d=/var/lib/tigercore; mkdir -p $d; st() { echo "$*" > $d/.st; chmod 644 $d/.st; mv $d/.st $d/update-state; }
+st laden 0; /usr/libexec/tigercore-medium
+run() { # pkcon with progress; keeps the last lines for the error text
+  LC_ALL=C pkcon "$@" 2>&1 | tr '\r' '\n' | while IFS= read -r l; do echo "$l" >> $d/.log; case $l in Percentage:*) p=${l//[^0-9]/}; [ -n "$p" ] && [ "$p" -le 100 ] && st laden $p;; esac; done; return ${PIPESTATUS[0]}; }
+: > $d/.log
+# our own packages are safe to install while the PC runs; one restart afterwards makes them active
+own=$(cut -f1 $d/update-list 2>/dev/null | grep '^tigercore' | sort -u); rest=$(cut -f1 $d/update-list 2>/dev/null | grep -vc '^tigercore')
+if [ -n "$own" ]; then
+  LC_ALL=C dnf -y upgrade $own >> $d/.log 2>&1 || { st "fehler $(grep -E '^(Error|  -|  Problem)' $d/.log | tail -n 1 | cut -c1-160)"; exit 1; }
+  if [ "$rest" -eq 0 ]; then rm -f $d/update-available $d/update-list /var/lib/PackageKit/prepared-update; st fertig; [ "$1" = --auto ] && [ -z "$(loginctl list-sessions --no-legend | awk '$2>=1000')" ] && systemctl reboot; exit 0; fi
+fi
+ [ -n "$(find $d/check-state -mmin -60 2>/dev/null)" ] || LC_ALL=C pkcon refresh force -p >> $d/.log 2>&1 # searched a moment ago: no second search
+run -y -p --only-download update; rc=$?
+# PackageKit may have fetched everything on its own already; then it says "no updates" although one lies ready
+[ $rc -eq 5 ] && grep -q '^prepared_ids=.' /var/lib/PackageKit/prepared-update 2>/dev/null && rc=0
+if [ $rc -eq 5 ]; then rm -f $d/update-available $d/update-list; st nichts; exit 0; fi
+if [ $rc -eq 0 ]; then LC_ALL=C pkcon offline-trigger >> $d/.log 2>&1; rc=$?; fi
+if [ $rc -ne 0 ] && grep -qiE 'resolve|connect|timeout|timed out|mirror|Cannot download' $d/.log; then st "fehler Keine Verbindung zum Update-Server. Prüfe das Internet."; exit 1; fi
+if [ $rc -ne 0 ]; then st "fehler $(grep -vE '^(Percentage|Status|$)' $d/.log | tail -n 1 | cut -c1-160)"; exit 1; fi
+st bereit
+# at 23:00 with nobody logged in: restart right away
+if [ "$1" = --auto ] && [ -z "$(loginctl list-sessions --no-legend | awk '$2>=1000')" ]; then systemctl reboot; fi

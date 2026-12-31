@@ -1,0 +1,24 @@
+#!/usr/bin/python3
+"""neofetch of TigerCoreOS: a tiger and the values of this computer"""
+import os, re, shutil, subprocess, time
+def rd(p, d=""):
+    try: return open(p).read()
+    except OSError: return d
+def out(*c):
+    try: return subprocess.run(c, capture_output=True, text=True, timeout=4).stdout.strip()
+    except Exception: return ""
+def grad(t, a=(255, 200, 90), b=(255, 70, 10)): return "".join("\x1b[1;38;2;%d;%d;%dm%s" % (*[int(x + (y - x) * i / max(1, len(t) - 1)) for x, y in zip(a, b)], c) for i, c in enumerate(t)) + "\x1b[0m"
+osr = dict(l.split("=", 1) for l in rd("/etc/os-release").splitlines() if "=" in l); ver = osr.get("BUILD_ID", "27").strip('"'); up = int(float(rd("/proc/uptime", "0").split()[0])) // 60
+m = {l.split(":")[0]: int(l.split()[1]) for l in rd("/proc/meminfo").splitlines() if l.split()[1:]}; d = shutil.disk_usage(os.path.expanduser("~")); cpu = re.search(r"model name\s*: (.*)", rd("/proc/cpuinfo")); gb = lambda n: f"{n / 2**30:.1f}".replace(".", ",")
+gpu = ""
+for l in out("lspci").splitlines():
+    if re.search(r"VGA|3D|Display", l): gpu = re.sub(r"\s*\(rev.*", "", l.split(": ", 1)[-1]); break
+res = next((x.split("\n")[0] for c in sorted(os.listdir("/sys/class/drm") if os.path.isdir("/sys/class/drm") else []) if rd(f"/sys/class/drm/{c}/status").startswith("connected") for x in [rd(f"/sys/class/drm/{c}/modes")] if x), "")
+user = "Gast" if "rd.live.image" in rd("/proc/cmdline") else os.environ.get("USER", "tiger"); head = f"{user} @ TigerCoreOS"
+rows = [("System", f"TigerCoreOS 27 ({ver})"), ("Gemacht von", "LUKII"), ("Kern", "Linux " + os.uname().release.split("-")[0]), ("Läuft seit", f"{up // 60} Std. {up % 60} Min." if up >= 60 else f"{up} Min."), ("Oberfläche", "Tiger-Desktop"), ("Bildschirm", res), ("Prozessor", re.sub(r"\((R|TM)\)|CPU |@.*", "", cpu[1]).strip() if cpu else ""), ("Grafik", gpu), ("RAM", f"{gb((m.get('MemTotal', 0) - m.get('MemAvailable', 0)) * 1024)} von {gb(m.get('MemTotal', 0) * 1024)} GB"), ("Speicher", f"{gb(d.used)} von {gb(d.total)} GB"), ("Uhrzeit", time.strftime("%H:%M"))]
+cols = shutil.get_terminal_size((100, 30)).columns; room = max(16, cols - 36 - 6 - 14); info = [grad(head), "\x1b[38;2;120;70;40m" + "─" * len(head) + "\x1b[0m"] + [f"{grad(k)}{' ' * (13 - len(k))}{v if len(v) <= room else v[:room - 1] + '…'}" for k, v in rows if v] + ["", "".join(f"\x1b[48;2;{r};{g};{b}m   " for r, g, b in ((26, 10, 5), (120, 40, 10), (214, 60, 8), (255, 122, 24), (255, 170, 60), (255, 210, 120), (255, 240, 220))) + "\x1b[0m"]
+pic = rd("/usr/share/tigercore/tiger.txt").splitlines()
+if cols < 62: pic = []
+print()
+for i in range(max(len(pic), len(info))): print("  " + (pic[i] if i < len(pic) else " " * (36 if pic else 0)) + "   " + (info[i] if i < len(info) else ""))
+print()

@@ -1,0 +1,18 @@
+#!/bin/bash
+# root: fills the two update shelves.  1. disc or stick named TIGERUPDATE -> /run/tigercore/medium/repo
+# 2. shared folder "updates" of a virtual machine -> copied to /var/lib/tigercore/ordner/repo
+# Both stay readable for dnf side by side, the newest version wins. With --neu: only 2., exit 0 when something new arrived
+exec 9>/run/tigercore-medium.lock; flock -w 120 9
+m=/run/tigercore/medium; h=/run/tigercore/freigabe; o=/var/lib/tigercore/ordner; e=/usr/share/tigercore/leer; r=1; mkdir -p $m $h $o
+umount -l $h 2>/dev/null # a mount left over from the last run has lost its helper process: always start fresh
+if [ "$(systemd-detect-virt)" = vmware ] && command -v vmhgfs-fuse >/dev/null && timeout 15 vmhgfs-fuse -o ro,nosuid,nodev .host:/updates $h 2>/dev/null; then
+  if timeout 10 test -s $h/repo/repodata/repomd.xml && ! timeout 10 cmp -s $h/repo/repodata/repomd.xml $o/repo/repodata/repomd.xml; then
+    rm -rf $o/neu; if timeout 600 cp -r $h/repo $o/neu && cmp -s $h/repo/repodata/repomd.xml $o/neu/repodata/repomd.xml; then rm -rf $o/repo; mv $o/neu $o/repo; restorecon -R $o 2>/dev/null; r=0; else rm -rf $o/neu; fi
+  fi
+  umount -l $h 2>/dev/null
+fi
+[ -s $o/repo/repodata/repomd.xml ] || { rm -rf $o/repo; cp -r $e $o/repo; }
+[ "$1" = --neu ] && exit $r
+mountpoint -q $m && { ls $m/repo/repodata >/dev/null 2>&1 || umount -l $m; }
+d=$(blkid -c /dev/null -L TIGERUPDATE 2>/dev/null); if ! mountpoint -q $m && [ -n "$d" ]; then mount -o ro,nosuid,nodev,noexec "$d" $m 2>/dev/null; fi
+if ! mountpoint -q $m; then rm -rf $m/repo; cp -r $e $m/repo; fi; exit 0

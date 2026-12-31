@@ -1,0 +1,14 @@
+#!/usr/bin/python3
+"""root helper: picture of the lock screen. stdin JSON {bild, weich} (JPEG as base64) or {} for the normal picture"""
+import base64, json, os, sys
+D = "/var/lib/tigercore/lock"; j = json.loads(sys.stdin.buffer.read(40_000_000) or b"{}"); os.makedirs(D, exist_ok=True); os.chmod(D, 0o755); os.chmod("/var/lib/tigercore", 0o755)
+for n in ("bild", "weich"):
+    p = f"{D}/{n}.jpg"
+    if not j:
+        if os.path.exists(p): os.remove(p)
+        continue
+    b = base64.b64decode(j[n], validate=True)
+    if not b.startswith(b"\xff\xd8\xff") or len(b) > 14_000_000: sys.exit("Das ist kein Bild.")
+    with open(p + ".neu", "wb") as f: f.write(b)
+    os.chmod(p + ".neu", 0o644); os.replace(p + ".neu", p)
+os.system("restorecon -R /var/lib/tigercore/lock 2>/dev/null")

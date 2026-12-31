@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Rechner
+Comment=Rechnen
+Exec=tiger-calc %f
+Icon=tiger-calc
+Categories=Utility;Calculator;
+StartupWMClass=tiger-calc
+Keywords=taschenrechner;mathe;

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Feuerwerk
+Comment=Raketen und Countdown bis zum neuen Jahr
+Exec=tiger-feuerwerk
+Icon=tiger-feuerwerk
+Categories=Game;
+StartupWMClass=tiger-feuerwerk
+Keywords=silvester;neujahr;rakete;countdown;

@@ -1,0 +1,11 @@
+[Unit]
+Description=Prüft, ob die grafische Oberfläche läuft
+After=sddm.service
+
+[Service]
+Type=simple
+ExecStart=/usr/libexec/tigercore-desktop-watch
+Nice=10
+
+[Install]
+WantedBy=graphical.target

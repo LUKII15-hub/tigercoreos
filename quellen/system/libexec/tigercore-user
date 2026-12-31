@@ -1,0 +1,27 @@
+#!/usr/bin/python3
+"""root helper of the settings. stdin JSON: {do: add|passwd|del|host, ...}; answers one line, exit 1 on error"""
+import json, os, pwd, re, subprocess, sys
+def end(t, c=1): print(t); sys.exit(c)
+def run(*c, inp=None):
+    r = subprocess.run(c, input=inp, capture_output=True, text=True)
+    if r.returncode: end("Das hat nicht geklappt: " + ((r.stderr or r.stdout).strip().splitlines() or ["?"])[-1][:140])
+j = json.load(sys.stdin); do = j["do"]; u = j.get("user", ""); me = os.environ.get("PKEXEC_UID", "")
+real = lambda n: any(p.pw_name == n and 1000 <= p.pw_uid < 60000 for p in pwd.getpwall())
+if do != "host" and (not re.fullmatch(r"[a-z][a-z0-9_-]{0,30}", u) or u == "liveuser" and do != "passwd"): end("Dieser Name geht nicht.")
+if do in ("add", "passwd") and (len(j["password"]) < 4 or "\n" in j["password"]): end("Das Passwort braucht mindestens 4 Zeichen.")
+if do == "add":
+    if any(p.pw_name == u for p in pwd.getpwall()): end("Diesen Nutzer gibt es schon.")
+    if re.search(r"[:\n]", j["name"]): end("Dieser Name geht nicht.")
+    run("useradd", "-m", "-c", j["name"] or u, "-s", "/bin/bash", *(["-G", "wheel"] if j.get("admin") else []), u); run("chpasswd", inp=f"{u}:{j['password']}\n"); end("Der Nutzer ist angelegt.", 0)
+if do == "passwd":
+    if not real(u): end("Diesen Nutzer gibt es nicht.")
+    run("chpasswd", inp=f"{u}:{j['password']}\n"); end("Das Passwort ist geändert.", 0)
+if do == "del":
+    if not real(u): end("Diesen Nutzer gibt es nicht.")
+    if me.isdigit() and pwd.getpwuid(int(me)).pw_name == u: end("Dich selbst kannst du nicht löschen.")
+    run("userdel", "-r", u); end("Der Nutzer ist gelöscht.", 0)
+if do == "host":
+    h = re.sub(r"[^a-z0-9-]", "", j["host"].lower()).strip("-")
+    if not h: end("Dieser Name geht nicht.")
+    run("hostnamectl", "set-hostname", h); end("Dein PC heißt jetzt " + h + ".", 0)
+end("?")

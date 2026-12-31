@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=TigerCoreOS installieren
+Comment=Festplatte wählen, Nutzer anlegen, fertig
+Exec=tiger-setup
+Icon=tigercore
+Categories=System;
+StartupWMClass=tiger-setup
+Keywords=installieren;festplatte;

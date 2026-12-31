@@ -1,0 +1,22 @@
+#!/bin/bash
+# starts the TigerCoreOS desktop
+export XDG_CURRENT_DESKTOP=TigerCore:GNOME XDG_SESSION_DESKTOP=tigercore XDG_SESSION_TYPE=wayland QT_QPA_PLATFORM="wayland;xcb" QT_WAYLAND_DISABLE_WINDOWDECORATION=0 MOZ_ENABLE_WAYLAND=1 NO_AT_BRIDGE=1 _JAVA_AWT_WM_NONREPARENTING=1 XCURSOR_THEME=TigerCore XCURSOR_SIZE=32
+export XDG_DATA_DIRS="$HOME/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+[ -r /etc/tigercore/keyboard ] && . /etc/tigercore/keyboard
+l=$(localectl status 2>/dev/null | sed -n 's/.*X11 Layout: //p'); export XKB_DEFAULT_LAYOUT=${l:-${LAYOUT:-de}}
+v=$(localectl status 2>/dev/null | sed -n 's/.*X11 Variant: //p'); [ -n "$v" ] && export XKB_DEFAULT_VARIANT=$v
+g=$(sed -n 's/^lang=//p' ~/.config/tigercore.ini 2>/dev/null | head -1); case $g in ""|de) ;; *) export LANGUAGE=$g:en;; esac
+xdg-user-dirs-update 2>/dev/null; mkdir -p ~/.cache
+[ -n "$DBUS_SESSION_BUS_ADDRESS" ] || exec dbus-run-session -- "$0"
+# without a usable 3D driver draw in software
+# virtual machines: their 3D drivers break window buffers (dmabuf) and lose the pointer - draw everything ourselves
+if systemd-detect-virt -q; then export WLR_NO_HARDWARE_CURSORS=1 WLR_RENDERER=pixman LIBGL_ALWAYS_SOFTWARE=1 GSK_RENDERER=cairo; fi
+n=0; if [ -z "$WLR_RENDERER" ] && grep -q nomodeset /proc/cmdline; then export WLR_RENDERER=pixman; fi
+while :; do
+  s=$(date +%s); tigerwm /usr/libexec/tigercore-shell-run 2>~/.cache/tigerwm.log; rc=$?
+  [ $rc -eq 0 ] && exit 0
+  # died at once: next try with the simple software renderer, then give up (the crash screen takes over)
+  [ $(( $(date +%s) - s )) -lt 20 ] && n=$((n+1)) || n=1
+  export WLR_RENDERER=pixman; logger -t tigerwm "tigerwm error: exit $rc, $(tail -n1 ~/.cache/tigerwm.log)"
+  [ $n -ge 3 ] && exit 1
+done

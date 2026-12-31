@@ -1,0 +1,19 @@
+#!/usr/bin/python3
+import glob, os, re, time
+D="/var/lib/tigercore"; os.makedirs(D, exist_ok=True); out=D+"/last-panic"
+seen=D+"/panic-seen"; last=os.path.getmtime(seen) if os.path.exists(seen) else 0
+if os.path.exists(out): os.unlink(out)
+# after an offline update: forget the old marks
+if os.path.exists("/var/lib/PackageKit/offline-update-completed"):
+    for x in ("update-available","update-state","auto-run"):
+        if os.path.exists(D+"/"+x): os.unlink(D+"/"+x)
+f=[p for p in glob.glob("/var/lib/systemd/pstore/**/dmesg*", recursive=True) if os.path.isfile(p) and os.path.getmtime(p)>last]
+if f:
+    t="".join(open(p, errors="replace").read() for p in sorted(f))
+    m=re.search(r"Kernel panic - not syncing: (.*)", t) or re.search(r"(BUG: .*)", t) or re.search(r"(Oops: .*)", t)
+    if m:
+        s=m.group(1).strip()
+        hint={"VFS: Unable to mount root":"Das Systemlaufwerk wurde nicht gefunden.","Attempted to kill init":"Der wichtigste Systemprozess wurde beendet.","Machine check":"Die Hardware hat einen Fehler gemeldet (Prozessor oder Arbeitsspeicher).","NULL pointer":"Ein Treiber hat einen Fehler gemacht.","Out of memory":"Der Arbeitsspeicher war voll.","No working init":"Das Startprogramm des Systems fehlt.","hung_task":"Ein Teil des Systems hat nicht mehr reagiert.","soft lockup":"Der Prozessor hing in einer Schleife fest.","hard LOCKUP":"Der Prozessor hat nicht mehr reagiert.","stack":"Im Speicher des Systems ist etwas durcheinandergeraten.","Fatal exception":"Ein Treiber ist abgestürzt.","page fault":"Ein Treiber hat auf falschen Speicher zugegriffen.","nvidia":"Der NVIDIA-Treiber ist abgestürzt.","timeout":"Ein Gerät hat nicht geantwortet.","NMI":"Die Hardware hat einen Notfall gemeldet.","corrupt":"Wichtige Systemdaten waren beschädigt.","sysrq":"Der Absturz wurde von Hand ausgelöst."}
+        w=next((v for k,v in hint.items() if k.lower() in s.lower()), "Der Kern des Systems hatte einen schweren Fehler.")
+        open(out,"w").write(f"{w}\n{s}\n"); os.chmod(out,0o644)
+    open(seen,"w").write(time.strftime("%F %T"))

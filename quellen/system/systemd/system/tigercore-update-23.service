@@ -1,0 +1,7 @@
+[Unit]
+Description=TigerCoreOS-Update um 23 Uhr
+
+[Service]
+Type=oneshot
+ExecStartPre=/usr/bin/touch /var/lib/tigercore/auto-run
+ExecStart=/usr/libexec/tigercore-update-prepare --auto

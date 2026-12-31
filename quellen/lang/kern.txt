@@ -1,0 +1,118 @@
+#de|en|fr|es|it|pt|nl|pl|tr|ru|uk
+Startmenü|Start menu|Menu démarrer|Menú de inicio|Menu Start|Menu Iniciar|Startmenu|Menu Start|Başlat menüsü|Меню «Пуск»|Меню «Пуск»
+Apps suchen …|Search apps …|Rechercher des apps …|Buscar apps …|Cerca app …|Pesquisar apps …|Apps zoeken …|Szukaj aplikacji …|Uygulama ara …|Поиск приложений …|Пошук програм …
+Ausschalten|Shut down|Éteindre|Apagar|Spegni|Desligar|Uitschakelen|Wyłącz|Kapat|Выключить|Вимкнути
+Neu starten|Restart|Redémarrer|Reiniciar|Riavvia|Reiniciar|Opnieuw starten|Uruchom ponownie|Yeniden başlat|Перезагрузить|Перезавантажити
+Abmelden|Log out|Se déconnecter|Cerrar sesión|Esci|Sair|Afmelden|Wyloguj|Oturumu kapat|Выйти|Вийти
+Speichere vorher deine Sachen.|Save your work first.|Enregistre d'abord ton travail.|Guarda antes tu trabajo.|Salva prima il tuo lavoro.|Guarda primeiro o teu trabalho.|Sla eerst je werk op.|Najpierw zapisz swoją pracę.|Önce çalışmanı kaydet.|Сначала сохрани свою работу.|Спочатку збережи свою роботу.
+Abbrechen|Cancel|Annuler|Cancelar|Annulla|Cancelar|Annuleren|Anuluj|İptal|Отмена|Скасувати
+Einstellungen|Settings|Réglages|Ajustes|Impostazioni|Definições|Instellingen|Ustawienia|Ayarlar|Настройки|Налаштування
+Lautstärke|Volume|Volume|Volumen|Volume|Volume|Volume|Głośność|Ses|Громкость|Гучність
+Helligkeit|Brightness|Luminosité|Brillo|Luminosità|Brilho|Helderheid|Jasność|Parlaklık|Яркость|Яскравість
+Guten Morgen|Good morning|Bonjour|Buenos días|Buongiorno|Bom dia|Goedemorgen|Dzień dobry|Günaydın|Доброе утро|Доброго ранку
+Guten Tag|Hello|Bonjour|Buenas tardes|Buon pomeriggio|Boa tarde|Goedemiddag|Dzień dobry|İyi günler|Добрый день|Добрий день
+Guten Abend|Good evening|Bonsoir|Buenas noches|Buonasera|Boa noite|Goedenavond|Dobry wieczór|İyi akşamlar|Добрый вечер|Добрий вечір
+Gute Nacht|Good night|Bonne nuit|Buenas noches|Buonanotte|Boa noite|Goedenacht|Dobranoc|İyi geceler|Доброй ночи|На добраніч
+Guten Rutsch!|Happy New Year's Eve!|Bon réveillon !|¡Feliz Nochevieja!|Buon Capodanno!|Boa passagem de ano!|Fijne jaarwisseling!|Szczęśliwego Nowego Roku!|Mutlu yıllar!|С наступающим!|З прийдешнім!
+Prozessor|Processor|Processeur|Procesador|Processore|Processador|Processor|Procesor|İşlemci|Процессор|Процесор
+Speicher|Storage|Stockage|Disco|Disco|Disco|Opslag|Dysk|Depolama|Диск|Диск
+Internet|Internet|Internet|Internet|Internet|Internet|Internet|Internet|İnternet|Интернет|Інтернет
+nicht verbunden|not connected|non connecté|sin conexión|non connesso|sem ligação|niet verbonden|brak połączenia|bağlı değil|нет подключения|немає з'єднання
+WLAN|Wi-Fi|Wi-Fi|Wi-Fi|Wi-Fi|Wi-Fi|Wifi|Wi-Fi|Wi-Fi|Wi-Fi|Wi-Fi
+an|on|activé|activado|attivo|ligado|aan|włączone|açık|вкл.|увімк.
+aus|off|désactivé|apagado|spento|desligado|uit|wyłączone|kapalı|выкл.|вимк.
+Update|Update|Mise à jour|Actualizar|Aggiorna|Atualizar|Update|Aktualizacja|Güncelleme|Обновление|Оновлення
+suchen|search|chercher|buscar|cerca|procurar|zoeken|szukaj|ara|искать|шукати
+Foto|Photo|Photo|Foto|Foto|Foto|Foto|Zdjęcie|Fotoğraf|Снимок|Знімок
+vom Bildschirm|of the screen|de l'écran|de la pantalla|dello schermo|do ecrã|van het scherm|ekranu|ekran|экрана|екрана
+Hintergrund|Wallpaper|Fond d'écran|Fondo|Sfondo|Fundo|Achtergrond|Tapeta|Duvar kâğıdı|Обои|Шпалери
+ändern|change|changer|cambiar|cambia|mudar|wijzigen|zmień|değiştir|изменить|змінити
+Dateien|Files|Fichiers|Archivos|File|Ficheiros|Bestanden|Pliki|Dosyalar|Файлы|Файли
+App-Store|App Store|Boutique d'apps|Tienda de apps|App Store|Loja de apps|App Store|Sklep z aplikacjami|Uygulama mağazası|Магазин приложений|Магазин програм
+Terminal|Terminal|Terminal|Terminal|Terminale|Terminal|Terminal|Terminal|Terminal|Терминал|Термінал
+Notizblock|Notepad|Bloc-notes|Bloc de notas|Blocco note|Bloco de notas|Kladblok|Notatnik|Not defteri|Блокнот|Блокнот
+Rechner|Calculator|Calculatrice|Calculadora|Calcolatrice|Calculadora|Rekenmachine|Kalkulator|Hesap makinesi|Калькулятор|Калькулятор
+Feuerwerk|Fireworks|Feux d'artifice|Fuegos artificiales|Fuochi d'artificio|Fogo de artifício|Vuurwerk|Fajerwerki|Havai fişek|Фейерверк|Феєрверк
+Klick irgendwo hin für eine Rakete|Click anywhere for a rocket|Clique n'importe où pour une fusée|Haz clic para lanzar un cohete|Clicca ovunque per un razzo|Clica para lançar um foguete|Klik ergens voor een vuurpijl|Kliknij, aby wystrzelić rakietę|Roket için bir yere tıkla|Нажми, чтобы запустить ракету|Натисни, щоб запустити ракету
+Neues Fenster|New window|Nouvelle fenêtre|Ventana nueva|Nuova finestra|Nova janela|Nieuw venster|Nowe okno|Yeni pencere|Новое окно|Нове вікно
+Schließen|Close|Fermer|Cerrar|Chiudi|Fechar|Sluiten|Zamknij|Kapat|Закрыть|Закрити
+Aussehen|Appearance|Apparence|Apariencia|Aspetto|Aspeto|Uiterlijk|Wygląd|Görünüm|Внешний вид|Вигляд
+Schreibtisch|Desktop|Bureau|Escritorio|Scrivania|Ambiente de trabalho|Bureaublad|Pulpit|Masaüstü|Рабочий стол|Робочий стіл
+Benutzer|Users|Utilisateurs|Usuarios|Utenti|Utilizadores|Gebruikers|Użytkownicy|Kullanıcılar|Пользователи|Користувачі
+Ton|Sound|Son|Sonido|Audio|Som|Geluid|Dźwięk|Ses|Звук|Звук
+Bildschirm|Display|Écran|Pantalla|Schermo|Ecrã|Scherm|Ekran|Ekran|Экран|Екран
+Maus|Mouse|Souris|Ratón|Mouse|Rato|Muis|Mysz|Fare|Мышь|Миша
+Tastatur|Keyboard|Clavier|Teclado|Tastiera|Teclado|Toetsenbord|Klawiatura|Klavye|Клавиатура|Клавіатура
+Energie|Power|Énergie|Energía|Energia|Energia|Energie|Zasilanie|Güç|Питание|Живлення
+Uhrzeit|Time|Heure|Hora|Ora|Hora|Tijd|Czas|Saat|Время|Час
+Updates|Updates|Mises à jour|Actualizaciones|Aggiornamenti|Atualizações|Updates|Aktualizacje|Güncellemeler|Обновления|Оновлення
+Über|About|À propos|Acerca de|Informazioni|Sobre|Over|Informacje|Hakkında|О системе|Про систему
+Sprache|Language|Langue|Idioma|Lingua|Idioma|Taal|Język|Dil|Язык|Мова
+Sprache suchen …|Search language …|Rechercher une langue …|Buscar idioma …|Cerca lingua …|Pesquisar idioma …|Taal zoeken …|Szukaj języka …|Dil ara …|Поиск языка …|Пошук мови …
+Zurück|Back|Retour|Atrás|Indietro|Voltar|Terug|Wstecz|Geri|Назад|Назад
+Weiter|Next|Suivant|Siguiente|Avanti|Seguinte|Verder|Dalej|İleri|Далее|Далі
+Fertig!|Done!|Terminé !|¡Listo!|Fatto!|Concluído!|Klaar!|Gotowe!|Bitti!|Готово!|Готово!
+Das hat nicht geklappt|That didn't work|Ça n'a pas marché|No ha funcionado|Non ha funzionato|Não funcionou|Dat is niet gelukt|Nie udało się|Olmadı|Не получилось|Не вийшло
+Grund: |Reason: |Raison : |Motivo: |Motivo: |Motivo: |Reden: |Powód: |Neden: |Причина: |Причина: 
+Willkommen bei TigerCoreOS|Welcome to TigerCoreOS|Bienvenue sur TigerCoreOS|Bienvenido a TigerCoreOS|Benvenuto in TigerCoreOS|Bem-vindo ao TigerCoreOS|Welkom bij TigerCoreOS|Witaj w TigerCoreOS|TigerCoreOS'a hoş geldin|Добро пожаловать в TigerCoreOS|Ласкаво просимо до TigerCoreOS
+Installiere TigerCoreOS jetzt fest, dann bleiben deine Sachen und Updates da. Oder schau dich erst um.|Install TigerCoreOS now to keep your files and updates. Or look around first.|Installe TigerCoreOS pour garder tes fichiers et mises à jour. Ou regarde d'abord.|Instala TigerCoreOS para conservar tus archivos y actualizaciones. O echa un vistazo primero.|Installa TigerCoreOS per conservare file e aggiornamenti. Oppure dai prima un'occhiata.|Instala o TigerCoreOS para manter ficheiros e atualizações. Ou explora primeiro.|Installeer TigerCoreOS om je bestanden en updates te bewaren. Of kijk eerst rond.|Zainstaluj TigerCoreOS, aby zachować pliki i aktualizacje. Albo najpierw się rozejrzyj.|Dosyaların ve güncellemeler kalsın diye TigerCoreOS'u kur. Ya da önce göz at.|Установи TigerCoreOS, чтобы файлы и обновления сохранялись. Или сначала осмотрись.|Встанови TigerCoreOS, щоб файли й оновлення зберігалися. Або спершу роздивись.
+Jetzt installieren|Install now|Installer|Instalar ahora|Installa ora|Instalar agora|Nu installeren|Zainstaluj teraz|Şimdi kur|Установить|Встановити
+Erst umschauen|Look around first|Regarder d'abord|Echar un vistazo|Prima un'occhiata|Explorar primeiro|Eerst rondkijken|Najpierw się rozejrzę|Önce göz at|Сначала осмотреться|Спершу роздивитися
+TigerCoreOS installieren|Install TigerCoreOS|Installer TigerCoreOS|Instalar TigerCoreOS|Installa TigerCoreOS|Instalar o TigerCoreOS|TigerCoreOS installeren|Zainstaluj TigerCoreOS|TigerCoreOS'u kur|Установить TigerCoreOS|Встановити TigerCoreOS
+In vier Schritten auf deinen PC|On your PC in four steps|Sur ton PC en quatre étapes|En tu PC en cuatro pasos|Sul tuo PC in quattro passi|No teu PC em quatro passos|In vier stappen op je pc|Na twoim komputerze w czterech krokach|Dört adımda bilgisayarında|На твоём ПК за четыре шага|На твоєму ПК за чотири кроки
+1. Wohin soll TigerCoreOS?|1. Where should TigerCoreOS go?|1. Où installer TigerCoreOS ?|1. ¿Dónde instalar TigerCoreOS?|1. Dove installare TigerCoreOS?|1. Onde instalar o TigerCoreOS?|1. Waar moet TigerCoreOS komen?|1. Gdzie zainstalować TigerCoreOS?|1. TigerCoreOS nereye kurulsun?|1. Куда установить TigerCoreOS?|1. Куди встановити TigerCoreOS?
+2. Nutzer anlegen|2. Create a user|2. Créer un utilisateur|2. Crear un usuario|2. Crea un utente|2. Criar um utilizador|2. Gebruiker aanmaken|2. Utwórz użytkownika|2. Kullanıcı oluştur|2. Создать пользователя|2. Створити користувача
+Mit diesem Nutzer meldest du dich an. Er darf auch Programme installieren und Updates machen. Merk dir das Passwort gut!|You log in with this user. It may also install programs and updates. Remember the password!|Tu te connectes avec cet utilisateur. Il peut installer programmes et mises à jour. Retiens bien le mot de passe !|Con este usuario inicias sesión. También puede instalar programas y actualizaciones. ¡Recuerda la contraseña!|Accedi con questo utente. Può anche installare programmi e aggiornamenti. Ricorda la password!|Inicias sessão com este utilizador. Também pode instalar programas e atualizações. Memoriza a palavra-passe!|Met deze gebruiker meld je je aan. Die mag ook programma's en updates installeren. Onthoud het wachtwoord!|Tym użytkownikiem się logujesz. Może też instalować programy i aktualizacje. Zapamiętaj hasło!|Bu kullanıcıyla oturum açarsın. Program ve güncelleme de kurabilir. Parolanı unutma!|С этим пользователем ты входишь в систему. Он может ставить программы и обновления. Запомни пароль!|Із цим користувачем ти входиш у систему. Він може встановлювати програми й оновлення. Запам'ятай пароль!
+Dein Name|Your name|Ton nom|Tu nombre|Il tuo nome|O teu nome|Je naam|Twoje imię|Adın|Твоё имя|Твоє ім'я
+Anmelde-Name|Login name|Identifiant|Nombre de usuario|Nome utente|Nome de utilizador|Gebruikersnaam|Login|Kullanıcı adı|Логин|Логін
+Passwort oder PIN|Password or PIN|Mot de passe ou code|Contraseña o PIN|Password o PIN|Palavra-passe ou PIN|Wachtwoord of pincode|Hasło lub PIN|Parola veya PIN|Пароль или PIN|Пароль або PIN
+Noch einmal|Once more|Encore une fois|Otra vez|Ancora una volta|Outra vez|Nog een keer|Jeszcze raz|Bir daha|Ещё раз|Ще раз
+mindestens 4 Zeichen|at least 4 characters|au moins 4 caractères|al menos 4 caracteres|almeno 4 caratteri|pelo menos 4 caracteres|minstens 4 tekens|co najmniej 4 znaki|en az 4 karakter|не менее 4 символов|щонайменше 4 символи
+wird von allein ausgefüllt|filled in automatically|rempli automatiquement|se rellena solo|compilato da solo|preenchido automaticamente|wordt vanzelf ingevuld|wypełni się samo|kendiliğinden dolar|заполнится само|заповниться само
+3. Alles richtig?|3. Is everything right?|3. Tout est correct ?|3. ¿Todo correcto?|3. Tutto giusto?|3. Está tudo certo?|3. Klopt alles?|3. Wszystko się zgadza?|3. Her şey doğru mu?|3. Всё верно?|3. Усе правильно?
+Festplatte|Disk|Disque|Disco|Disco|Disco|Schijf|Dysk|Disk|Диск|Диск
+Nutzer|User|Utilisateur|Usuario|Utente|Utilizador|Gebruiker|Użytkownik|Kullanıcı|Пользователь|Користувач
+Die ganze Festplatte wird gelöscht und mit TigerCoreOS beschrieben. Das kann man nicht rückgängig machen.|The whole disk will be erased and TigerCoreOS written to it. This cannot be undone.|Tout le disque sera effacé et TigerCoreOS y sera écrit. C'est irréversible.|Se borrará todo el disco y se escribirá TigerCoreOS. No se puede deshacer.|L'intero disco verrà cancellato e sovrascritto con TigerCoreOS. Non si può annullare.|Todo o disco será apagado e gravado com o TigerCoreOS. Não pode ser anulado.|De hele schijf wordt gewist en TigerCoreOS komt erop. Dit kan niet ongedaan worden gemaakt.|Cały dysk zostanie wymazany i zapisany systemem TigerCoreOS. Nie można tego cofnąć.|Tüm disk silinecek ve TigerCoreOS yazılacak. Bu geri alınamaz.|Весь диск будет стёрт, и на него запишется TigerCoreOS. Отменить это нельзя.|Увесь диск буде стерто, і на нього запишеться TigerCoreOS. Скасувати це не можна.
+Ja, alles auf dieser Festplatte darf gelöscht werden|Yes, everything on this disk may be erased|Oui, tout sur ce disque peut être effacé|Sí, se puede borrar todo en este disco|Sì, si può cancellare tutto su questo disco|Sim, pode apagar-se tudo neste disco|Ja, alles op deze schijf mag gewist worden|Tak, wszystko na tym dysku można usunąć|Evet, bu diskteki her şey silinebilir|Да, всё на этом диске можно удалить|Так, усе на цьому диску можна видалити
+INSTALLIEREN|INSTALL|INSTALLER|INSTALAR|INSTALLA|INSTALAR|INSTALLEREN|ZAINSTALUJ|KUR|УСТАНОВИТЬ|ВСТАНОВИТИ
+NEU STARTEN|RESTART|REDÉMARRER|REINICIAR|RIAVVIA|REINICIAR|HERSTARTEN|URUCHOM PONOWNIE|YENİDEN BAŞLAT|ПЕРЕЗАГРУЗИТЬ|ПЕРЕЗАВАНТАЖИТИ
+4. Wird installiert|4. Installing|4. Installation|4. Instalando|4. Installazione|4. A instalar|4. Wordt geïnstalleerd|4. Instalowanie|4. Kuruluyor|4. Установка|4. Встановлення
+TigerCoreOS ist jetzt fest installiert. Nach dem Neustart meldest du dich mit deinem Nutzer an.|TigerCoreOS is installed. After the restart you log in with your user.|TigerCoreOS est installé. Après le redémarrage, connecte-toi avec ton utilisateur.|TigerCoreOS está instalado. Tras reiniciar, inicia sesión con tu usuario.|TigerCoreOS è installato. Dopo il riavvio accedi con il tuo utente.|O TigerCoreOS está instalado. Depois de reiniciar, inicia sessão com o teu utilizador.|TigerCoreOS is geïnstalleerd. Meld je na het herstarten aan met je gebruiker.|TigerCoreOS jest zainstalowany. Po ponownym uruchomieniu zaloguj się swoim użytkownikiem.|TigerCoreOS kuruldu. Yeniden başlattıktan sonra kullanıcınla oturum aç.|TigerCoreOS установлен. После перезагрузки войди под своим пользователем.|TigerCoreOS встановлено. Після перезавантаження увійди своїм користувачем.
+TigerCoreOS wird kopiert …|Copying TigerCoreOS …|Copie de TigerCoreOS …|Copiando TigerCoreOS …|Copia di TigerCoreOS …|A copiar o TigerCoreOS …|TigerCoreOS wordt gekopieerd …|Kopiowanie TigerCoreOS …|TigerCoreOS kopyalanıyor …|Копирование TigerCoreOS …|Копіювання TigerCoreOS …
+Suche läuft …|Searching …|Recherche …|Buscando …|Ricerca …|A procurar …|Bezig met zoeken …|Szukanie …|Aranıyor …|Идёт поиск …|Триває пошук …
+Alles aktuell|Everything is up to date|Tout est à jour|Todo está al día|È tutto aggiornato|Está tudo atualizado|Alles is bijgewerkt|Wszystko aktualne|Her şey güncel|Всё обновлено|Усе оновлено
+1 Update ist da|1 update is here|1 mise à jour disponible|Hay 1 actualización|C'è 1 aggiornamento|Há 1 atualização|Er is 1 update|Jest 1 aktualizacja|1 güncelleme var|Есть 1 обновление|Є 1 оновлення
+{} Updates sind da|{} updates are here|{} mises à jour disponibles|Hay {} actualizaciones|Ci sono {} aggiornamenti|Há {} atualizações|Er zijn {} updates|Aktualizacje: {}|{} güncelleme var|Обновлений: {}|Оновлень: {}
+JETZT UPDATEN|UPDATE NOW|METTRE À JOUR|ACTUALIZAR AHORA|AGGIORNA ORA|ATUALIZAR AGORA|NU BIJWERKEN|AKTUALIZUJ|ŞİMDİ GÜNCELLE|ОБНОВИТЬ|ОНОВИТИ
+JETZT NEU STARTEN|RESTART NOW|REDÉMARRER|REINICIAR AHORA|RIAVVIA ORA|REINICIAR AGORA|NU HERSTARTEN|URUCHOM PONOWNIE|YENİDEN BAŞLAT|ПЕРЕЗАГРУЗИТЬ|ПЕРЕЗАВАНТАЖИТИ
+NACH UPDATES SUCHEN|CHECK FOR UPDATES|CHERCHER DES MISES À JOUR|BUSCAR ACTUALIZACIONES|CERCA AGGIORNAMENTI|PROCURAR ATUALIZAÇÕES|UPDATES ZOEKEN|SZUKAJ AKTUALIZACJI|GÜNCELLEME ARA|ПРОВЕРИТЬ ОБНОВЛЕНИЯ|ПЕРЕВІРИТИ ОНОВЛЕННЯ
+NOCH EINMAL SUCHEN|CHECK AGAIN|VÉRIFIER ENCORE|BUSCAR DE NUEVO|CERCA ANCORA|PROCURAR DE NOVO|OPNIEUW ZOEKEN|SZUKAJ PONOWNIE|YENİDEN ARA|ПРОВЕРИТЬ ЕЩЁ РАЗ|ПЕРЕВІРИТИ ЩЕ РАЗ
+NOCH EINMAL|TRY AGAIN|RÉESSAYER|OTRA VEZ|RIPROVA|TENTAR DE NOVO|OPNIEUW|JESZCZE RAZ|TEKRAR DENE|ЕЩЁ РАЗ|ЩЕ РАЗ
+Später|Later|Plus tard|Más tarde|Più tardi|Mais tarde|Later|Później|Sonra|Позже|Пізніше
+Update wird geladen|Downloading update|Téléchargement|Descargando|Scaricamento|A transferir|Update wordt geladen|Pobieranie aktualizacji|Güncelleme indiriliyor|Загрузка обновления|Завантаження оновлення
+Update ist drin!|Update is in!|Mise à jour installée !|¡Actualizado!|Aggiornato!|Atualizado!|Update zit erin!|Zaktualizowano!|Güncellendi!|Обновлено!|Оновлено!
+Starte einmal neu, dann ist alles aktiv.|Restart once and everything is active.|Redémarre une fois et tout est actif.|Reinicia una vez y todo estará activo.|Riavvia una volta e tutto sarà attivo.|Reinicia uma vez e fica tudo ativo.|Start één keer opnieuw, dan is alles actief.|Uruchom raz ponownie i wszystko działa.|Bir kez yeniden başlat, hepsi etkin olur.|Перезагрузи один раз, и всё заработает.|Перезавантаж один раз, і все запрацює.
+Beliebt|Popular|Populaire|Popular|Popolari|Popular|Populair|Popularne|Popüler|Популярное|Популярне
+Spiele|Games|Jeux|Juegos|Giochi|Jogos|Spellen|Gry|Oyunlar|Игры|Ігри
+Meine Apps|My apps|Mes apps|Mis apps|Le mie app|As minhas apps|Mijn apps|Moje aplikacje|Uygulamalarım|Мои приложения|Мої програми
+HOLEN|GET|OBTENIR|OBTENER|OTTIENI|OBTER|DOWNLOAD|POBIERZ|AL|СКАЧАТЬ|ОТРИМАТИ
+ÖFFNEN|OPEN|OUVRIR|ABRIR|APRI|ABRIR|OPENEN|OTWÓRZ|AÇ|ОТКРЫТЬ|ВІДКРИТИ
+Suchen|Search|Rechercher|Buscar|Cerca|Pesquisar|Zoeken|Szukaj|Ara|Найти|Знайти
+Öffnen|Open|Ouvrir|Abrir|Apri|Abrir|Openen|Otwórz|Aç|Открыть|Відкрити
+Speichern|Save|Enregistrer|Guardar|Salva|Guardar|Opslaan|Zapisz|Kaydet|Сохранить|Зберегти
+Neuer Ordner|New folder|Nouveau dossier|Carpeta nueva|Nuova cartella|Nova pasta|Nieuwe map|Nowy folder|Yeni klasör|Новая папка|Нова папка
+Löschen|Delete|Supprimer|Eliminar|Elimina|Eliminar|Verwijderen|Usuń|Sil|Удалить|Видалити
+Kopieren|Copy|Copier|Copiar|Copia|Copiar|Kopiëren|Kopiuj|Kopyala|Копировать|Копіювати
+Einfügen|Paste|Coller|Pegar|Incolla|Colar|Plakken|Wklej|Yapıştır|Вставить|Вставити
+Umbenennen|Rename|Renommer|Renombrar|Rinomina|Mudar o nome|Hernoemen|Zmień nazwę|Yeniden adlandır|Переименовать|Перейменувати
+Zuhause|Home|Dossier personnel|Inicio|Home|Pasta pessoal|Thuis|Katalog domowy|Ev|Домой|Домівка
+Papierkorb|Trash|Corbeille|Papelera|Cestino|Lixo|Prullenbak|Kosz|Çöp kutusu|Корзина|Кошик
+Dokumente|Documents|Documents|Documentos|Documenti|Documentos|Documenten|Dokumenty|Belgeler|Документы|Документи
+Bilder|Pictures|Images|Imágenes|Immagini|Imagens|Afbeeldingen|Obrazy|Resimler|Изображения|Зображення
+Musik|Music|Musique|Música|Musica|Música|Muziek|Muzyka|Müzik|Музыка|Музика
+Passwort|Password|Mot de passe|Contraseña|Password|Palavra-passe|Wachtwoord|Hasło|Parola|Пароль|Пароль
+Klicken oder Taste drücken|Click or press a key|Clique ou appuie sur une touche|Haz clic o pulsa una tecla|Clicca o premi un tasto|Clica ou prime uma tecla|Klik of druk op een toets|Kliknij lub naciśnij klawisz|Tıkla veya bir tuşa bas|Нажми любую клавишу|Натисни будь-яку клавішу
+Schutz|Protection|Protection|Protección|Protezione|Proteção|Bescherming|Ochrona|Koruma|Защита|Захист
+Dein PC ist geschützt|Your PC is protected|Ton PC est protégé|Tu PC está protegido|Il tuo PC è protetto|O teu PC está protegido|Je pc is beschermd|Twój komputer jest chroniony|Bilgisayarın korunuyor|Твой ПК защищён|Твій ПК захищено
+JETZT PRÜFEN|SCAN NOW|ANALYSER|ANALIZAR AHORA|CONTROLLA ORA|ANALISAR AGORA|NU SCANNEN|SKANUJ TERAZ|ŞİMDİ TARA|ПРОВЕРИТЬ|ПЕРЕВІРИТИ
+Firewall|Firewall|Pare-feu|Cortafuegos|Firewall|Firewall|Firewall|Zapora|Güvenlik duvarı|Брандмауэр|Брандмауер

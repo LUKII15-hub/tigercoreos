@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Snake
+Comment=Das Schlangenspiel
+Exec=tiger-snake %f
+Icon=tiger-snake
+Categories=Game;
+StartupWMClass=tiger-snake
+Keywords=spiel;schlange;

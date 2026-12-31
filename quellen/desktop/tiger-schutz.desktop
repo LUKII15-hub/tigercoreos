@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=TigerSchutz
+Comment=Antivirus und Sicherheit
+Exec=tiger-schutz
+Icon=tiger-schutz
+Categories=System;Security;
+StartupWMClass=tiger-schutz
+Keywords=virus;antivirus;firewall;sicherheit;schutz;

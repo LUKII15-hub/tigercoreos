@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Dateien
+Comment=Ordner und Dateien öffnen
+Exec=tiger-files %f
+Icon=tiger-files
+Categories=System;FileManager;
+StartupWMClass=tiger-files
+Keywords=ordner;explorer;
+MimeType=inode/directory;

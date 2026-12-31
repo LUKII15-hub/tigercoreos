@@ -1,0 +1,13 @@
+#!/bin/bash
+# root: installs the antivirus and its virus list, keeps the list fresh; the last line is the message for the user
+export LC_ALL=C; l=/var/log/tigercore-schutz.log; : > $l
+if ! command -v clamscan >/dev/null || ! command -v freshclam >/dev/null; then
+  for i in 1 2 3; do dnf -y install clamav clamav-freshclam >> $l 2>&1 && break; sleep 4; done
+  command -v clamscan >/dev/null || { echo "Laden hat nicht geklappt. Prüfe das Internet."; exit 1; }
+fi
+[ -f /etc/freshclam.conf ] && sed -i 's/^Example/#Example/' /etc/freshclam.conf
+systemctl stop clamav-freshclam 2>/dev/null
+for i in 1 2 3; do freshclam >> $l 2>&1 && break; sleep 5; done
+systemctl enable --now clamav-freshclam >> $l 2>&1
+ls /var/lib/clamav/{main,daily}.c?d >/dev/null 2>&1 || { echo "Die Virenliste ließ sich nicht laden. Prüfe das Internet."; exit 1; }
+echo "Fertig"

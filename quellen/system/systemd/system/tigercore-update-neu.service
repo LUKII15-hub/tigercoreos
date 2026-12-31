@@ -1,0 +1,7 @@
+[Unit]
+Description=Neues Update im Update-Ordner?
+ConditionVirtualization=vmware
+[Service]
+Type=oneshot
+ExecStart=/bin/bash -c "/usr/libexec/tigercore-medium --neu && systemctl start --no-block tigercore-update-check.service; exit 0"
+Nice=15

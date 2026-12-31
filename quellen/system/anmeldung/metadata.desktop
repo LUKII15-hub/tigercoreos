@@ -1,0 +1,11 @@
+[SddmGreeterTheme]
+Name=TigerCore
+Description=TigerCoreOS Anmeldung
+Author=LUKII
+Type=sddm-theme
+Version=1
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=tigercore
+Theme-API=2.0
+QtVersion=6
