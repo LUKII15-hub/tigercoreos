@@ -1,0 +1,88 @@
+#!/usr/bin/python3 -I
+"""root helper for the start menu (GRUB): status | an | aus | zeit N | bild (base64 of a JPEG on stdin) | tigerbild
+Only /boot/grub2/custom.cfg and our theme folder are written. The entries of the other systems in custom.cfg are never changed except for their picture."""
+import base64, os, re, shutil, subprocess, sys
+G = "/boot/grub2"; C = G + "/custom.cfg"; T = G + "/themes/tiger"; S = "/usr/share/tigercore/grub"; A, Z = "# tiger-anfang", "# tiger-ende"
+def read():
+    try:
+        with open(C) as f: return f.read()
+    except OSError: return ""
+def entries(t):
+    """the menuentry blocks, counted by braces"""
+    r = []; i = 0
+    while True:
+        m = re.compile(r"^menuentry ", re.M).search(t, i)
+        if not m: return r
+        d = 0; k = m.start(); q = ""
+        while k < len(t):
+            c = t[k]
+            if q: q = "" if c == q else q
+            elif c in "'\"": q = c
+            elif c == "{": d += 1
+            elif c == "}":
+                d -= 1
+                if not d: break
+            k += 1
+        if d: raise ValueError("Die Datei vom Start-Menü ist kaputt.")
+        r.append(t[m.start():k + 1]); i = k + 1
+def state():
+    t = read(); m = re.search(r"^set timeout=(\d+)", t, re.M); e = [x for x in entries(t) if "'Ausschalten'" not in x.split("{")[0]]
+    return dict(an="themes/tiger/theme.txt" in t, zeit=int(m[1]) if m else 8, andere=len(e), bild=os.path.exists(T + "/eigen"))
+def face(b):
+    n = re.match(r"menuentry '([^']*)'", b); n = n[1].lower() if n else ""
+    c = next((v for k, v in (("windows", "windows"), ("mint", "mint"), ("ubuntu", "ubuntu"), ("debian", "debian"), ("fedora", "fedora"), ("opensuse", "opensuse"), ("ausschalten", "aus")) if k in n), "linux"); h, r = b.split("{", 1); return re.sub(r"\s+--class \S+", "", h).rstrip() + f" --class {c} {{" + r
+def write(an, zeit):
+    e = [face(x) for x in entries(read())]
+    if not any("'Ausschalten'" in x for x in e): e.append("menuentry 'Ausschalten' --class aus { halt }")
+    t = "\n".join(e) + f"\n{A}\nset timeout_style=menu\nset timeout={zeit}\n"
+    if an: t += """if [ -f $prefix/themes/tiger/theme.txt ]; then
+  loadfont $prefix/themes/tiger/tiger22.pf2
+  loadfont $prefix/themes/tiger/tiger15.pf2
+  set gfxmode=auto
+  set gfxpayload=keep
+  insmod all_video
+  insmod gfxterm
+  insmod gfxmenu
+  insmod png
+  insmod jpeg
+  terminal_output gfxterm
+  set theme=$prefix/themes/tiger/theme.txt
+fi
+"""
+    t += f"set menu_color_normal=light-gray/black\nset menu_color_highlight=black/brown\n{Z}\n"; n = C + ".neu"
+    with open(n, "w") as f: f.write(t); f.flush(); os.fsync(f.fileno())
+    os.chmod(n, 0o644)
+    if subprocess.run(["grub2-script-check", n], capture_output=True).returncode: os.unlink(n); raise ValueError("Das Start-Menü hätte einen Fehler. Es bleibt, wie es war.")
+    if os.path.exists(C) and not os.path.exists(C + ".alt"): shutil.copy2(C, C + ".alt")
+    os.replace(n, C)
+def theme():
+    own = open(T + "/bild.jpg", "rb").read() if os.path.exists(T + "/eigen") else None; n = T + ".neu"; shutil.rmtree(n, ignore_errors=True); shutil.copytree(S, n)
+    if own: open(n + "/bild.jpg", "wb").write(own); open(n + "/eigen", "w").close()
+    shutil.rmtree(T, ignore_errors=True); os.rename(n, T)
+def parts():
+    """the signed start program may bring the menu parts itself; otherwise they have to lie beside it"""
+    efi = os.path.isdir("/sys/firmware/efi"); m = G + ("/x86_64-efi" if efi else "/i386-pc"); need = ("gfxmenu.mod", "gfxterm.mod", "png.mod", "jpeg.mod", "bitmap_scale.mod", "trig.mod")
+    if all(os.path.exists(f"{m}/{x}") for x in need): return
+    src = "/usr/lib/grub/" + os.path.basename(m)
+    if not os.path.exists(src + "/gfxmenu.mod"): subprocess.run(["dnf", "-y", "install", "grub2-efi-x64-modules" if efi else "grub2-pc-modules"], capture_output=True)
+    if not os.path.exists(src + "/gfxmenu.mod"): raise ValueError("Ein Teil fehlt noch. Prüfe das Internet.")
+    shutil.copytree(src, m, dirs_exist_ok=True)
+try:
+    a = sys.argv[1:] or ["status"]; z = state()
+    def note(): # /boot is closed for normal users; the settings read this copy
+        import json; os.makedirs("/var/lib/tigercore", exist_ok=True); f = "/var/lib/tigercore/grub.json"; open(f + ".neu", "w").write(json.dumps(state())); os.chmod(f + ".neu", 0o644); os.replace(f + ".neu", f)
+    if a[0] == "status": note(); print(z); sys.exit()
+    if not os.path.exists(G + "/grub.cfg") or os.path.exists("/run/initramfs/live"): raise ValueError("Das geht erst, wenn TigerCoreOS installiert ist.")
+    if a[0] == "an": parts(); theme(); write(True, z["zeit"])
+    elif a[0] == "aus": write(False, z["zeit"])
+    elif a[0] == "zeit" and re.fullmatch(r"\d{1,2}", a[1]) and 2 <= int(a[1]) <= 60: write(z["an"], int(a[1]))
+    elif a[0] == "bild":
+        b = base64.b64decode(sys.stdin.read(12 << 20), validate=True)
+        if b[:3] != b"\xff\xd8\xff" or len(b) > 8 << 20: raise ValueError("Dieses Bild geht nicht.")
+        parts(); theme(); open(T + "/bild.jpg", "wb").write(b); open(T + "/eigen", "w").close(); write(True, z["zeit"])
+    elif a[0] == "tigerbild":
+        if os.path.exists(T + "/eigen"): os.unlink(T + "/eigen")
+        parts(); theme(); write(True, z["zeit"])
+    else: raise ValueError("?")
+    subprocess.run(["restorecon", "-RF", C, T], capture_output=True); note(); os.sync(); print("Fertig")
+except (OSError, ValueError, IndexError) as e: print(e if isinstance(e, ValueError) else "Das hat nicht geklappt."); sys.exit(1)

@@ -1,5 +1,6 @@
 """Remote control of other PCs and Tiger-Server."""
-import concurrent.futures, glob, hashlib, secrets, shutil, threading, time, urllib.request
+import concurrent.futures, secrets, shutil, threading, time
+import srv
 from apps import *
 from ui import *
 EXTRA = "/usr/libexec/tigercore-extra"
@@ -90,87 +91,114 @@ class Fern:
             s.l.show_all()
         bg(w, done)
 # ------------------------------------------------------------------ server
-HOME = os.path.expanduser("~/TigerServer"); META = os.environ.get("TIGER_MC_URL", "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json")
-KIND = {"mc": ("Minecraft-Server", "Spielt zusammen auf eurer eigenen Welt (Java Edition).", "applications-games", 25565, "minecraft"), "web": ("Webseite", "Zeigt deine eigene Webseite im Heimnetz.", "applications-internet", 8080, "webseite"), "file": ("Dateien teilen", "Dateien vom Handy oder anderen PC holen und schicken, mit PIN.", "folder-publicshare", 8090, "geteilt")}
-SITE = """<!doctype html>\n<html lang="de">\n<meta charset="utf-8">\n<title>Meine Webseite</title>\n<style>\n  body { background: #17100c; color: #ffeede; font-family: sans-serif; text-align: center; padding: 60px; }\n  h1 { color: #ff8a2a; font-size: 48px; }\n</style>\n<h1>Hallo!</h1>\n<p>Das ist meine eigene Webseite. Sie läuft auf TigerCoreOS.</p>\n<p>Ändere die Datei index.html, dann ändert sich auch diese Seite.</p>\n</html>\n"""
 class Server:
-    """servers as services of the user: they keep running when the window is closed and stop when he logs out"""
+    """window for srv.py: choose a kind of server, start it, look after it. Servers are services of the user and go on when the window is closed"""
     def __init__(s, a):
-        s.w = window("Tiger-Server", 760, 700); v = box(True, 12); v.set_border_width(24); s.w.add(scroll(v)); s.c = {}; s.ip = my_ip(); put(v, head("tiger-server", "Tiger-Server", "Such dir aus, was dein PC für euch sein soll. Alles läuft nur in eurem Netz zu Hause.")); s.st = label("", "orange", wrap=True, chars=72)
-        for k, (n, d, i, p, f) in KIND.items():
-            b = button("STARTEN", lambda k=k: s.press(k)); t = label(d, "dim", "small", wrap=True, chars=52); o = box(False, 8); z = box(True, 10, box(False, 14, icon(i, 44), box(True, 1, label(n, "h2"), t))); z.get_children()[0].pack_end(b, False, False, 0); b.set_valign(3); put(z, o); put(v, cls(z, "card")); s.c[k] = (b, t, o)
-            put(o, button("Ordner öffnen", lambda f=f: (os.makedirs(f"{HOME}/{f}", exist_ok=True), go(["tiger-files", f"{HOME}/{f}"])), "gray"))
-            if k == "web": put(o, button("Ansehen", lambda: go(["xdg-open", "http://localhost:8080"]), "gray"))
-            if k == "file": put(o, button("Neue PIN", lambda: (conf_set("serverpin", ""), s.pin(), s.stop("file") if s.on("file") else s.look()), "gray"))
-            if k == "mc":
-                m = int(open("/proc/meminfo").readline().split()[1]) // 2**20; s.ram = Gtk.ComboBoxText(); [s.ram.append(str(x), f"{x} GB RAM") for x in (2, 3, 4, 6, 8, 12) if x <= max(2, m * 2 // 3)]; s.ram.set_active_id(conf("mcram", "4")) or s.ram.set_active(0); s.ram.connect("changed", lambda w: conf_set("mcram", w.get_active_id())); s.cmd = Gtk.Entry(placeholder_text=tr("Befehl, zum Beispiel: say Hallo")); s.cmd.connect("activate", lambda *_: s.send()); put(o, s.ram); o.pack_start(s.cmd, True, True, 0)
-        put(v, s.st); s.log = Gtk.TextView(editable=False, monospace=True, cursor_visible=False, left_margin=12, top_margin=8, wrap_mode=2); s.ls = scroll(s.log); s.ls.set_size_request(-1, 170); x = Gtk.Expander(label=tr("Was der Minecraft-Server sagt")); x.add(s.ls); s.x = x; put(v, x, label("Für Freunde außerhalb von zu Hause muss am Router der Port geöffnet werden. Dann kann jeder im Internet den Server sehen.", "dim", "small", wrap=True, chars=86)); s.w.show_all(); s.busy = None; s.look(); GLib.timeout_add(2000, s.look)
-    def on(s, k): return run("systemctl", "--user", "is-active", f"tiger-server-{k}") in ("active", "activating", "deactivating")
-    def pin(s):
-        p = conf("serverpin")
-        if not p: p = f"{secrets.randbelow(900000) + 100000}"; conf_set("serverpin", p)
-        return p
-    def look(s):
+        if not srv.state().get("pin") and conf("serverpin"): srv.keep(pin=conf("serverpin"))
+        if not srv.state().get("ram") and conf("mcram"): srv.keep(ram=conf("mcram"))
+        s.w = window("Tiger-Server", 1080, 720); h = box(False, 0); s.w.add(h); side = cls(box(True, 4), "side"); side.set_size_request(200, -1); h.pack_start(side, False, False, 0); s.nav = {}; s.busy = {}; s.cards = {}; s.on = set(); s.cur = None; s.ip = my_ip(); s.page = "Übersicht"
+        for n, i in (("Übersicht", "tiger-server"), ("Spiele", "applications-games"), ("Reden", "internet-chat"), ("Dateien und Medien", "folder-videos"), ("Zusammen arbeiten", "accessories-text-editor"), ("Programmieren", "applications-development"), ("Werkzeuge", "applications-utilities")): b = cls(Gtk.Button(), "flat"); b.add(box(False, 10, icon(i, 22), label(n))); b.connect("clicked", lambda *_, n=n: s.show(n)); side.pack_start(b, False, False, 0); s.nav[n] = b
+        v = box(True, 0); h.pack_start(v, True, True, 0); t = cls(box(False, 8), "tool"); v.pack_start(t, False, False, 0); s.q = Gtk.SearchEntry(placeholder_text=tr("Server suchen …")); s.q.connect("search-changed", lambda *_: s.show("?" if s.q.get_text().strip() else s.page if s.page != "?" else "Übersicht")); t.pack_start(s.q, True, True, 0)
+        s.st = label("", "orange", wrap=True, chars=90); s.st.set_margin_start(20); s.st.set_margin_top(10); s.st.connect("notify::label", lambda *_: s.st.set_visible(bool(s.st.get_text()))); v.pack_start(s.st, False, False, 0); s.m = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=140); v.pack_start(s.m, True, True, 0); s.list = box(True, 14); s.list.set_border_width(18); s.m.add_named(scroll(s.list), "list"); s.det = box(True, 12); s.det.set_border_width(22); s.m.add_named(scroll(s.det), "det"); s.w.show_all(); s.st.hide(); s.show("Übersicht"); s.tick(); GLib.timeout_add(2000, s.tick)
+    # ---- overview
+    def show(s, n):
+        s.page = n; s.cur = None; s.cards = {}; da = srv.state().get("da", []); q = s.q.get_text().strip().lower()
+        for k, b in s.nav.items(): (b.get_style_context().add_class if k == n else b.get_style_context().remove_class)("on")
+        for c in s.list.get_children(): s.list.remove(c); c.destroy()
+        if n == "Übersicht":
+            s.banner(); mine = [x for x in srv.CAT.values() if x["id"] in da]; s.group("Deine Server", mine); s.group("Beliebt", [srv.CAT[i] for i in ("mc", "bedrock", "paper", "terraria", "mumble", "file", "nextcloud", "web", "scribble") if i not in da]); put(s.list, label(tr("Alles läuft nur in eurem Netz zu Hause. Insgesamt gibt es {} Server zur Auswahl.").format(len(srv.CAT)), "dim", "small", wrap=True, chars=90))
+        elif n == "?": r = [x for x in srv.CAT.values() if q in " ".join((x["name"], x["text"], x["art"])).lower()]; s.group(f"{len(r)} Treffer", r)
+        else: s.group(n, [x for x in srv.CAT.values() if x["art"] == n])
+        s.list.show_all(); s.m.set_visible_child_name("list"); s.paint()
+    def group(s, t, xs):
+        if not xs: return
+        f = Gtk.FlowBox(max_children_per_line=3, min_children_per_line=2, homogeneous=True, selection_mode=0, row_spacing=10, column_spacing=10, valign=Gtk.Align.START)
+        for x in xs:
+            i = x["id"]; b = button("STARTEN", lambda i=i: s.press(i)); d = label("", "small", "orange"); k = cls(box(True, 10), "card"); k.pack_start(box(False, 12, icon(x["icon"], 50), box(True, 2, label(x["name"], "h2", ell=17), label(x["text"], "dim", "small", wrap=True, chars=22), d)), True, True, 0); z = box(False, 8); z.pack_start(b, True, True, 0); z.pack_start(button("Mehr", lambda i=i: s.open(i), "gray"), False, False, 0); k.pack_start(z, False, False, 0); f.add(k); s.cards.setdefault(i, []).append((b, d))
+        put(s.list, label(t, "h1" if t in s.nav else "h2"), f)
+    def banner(s):
+        s.ban = label("", wrap=True, chars=56); s.ban.set_selectable(True); s.dgo = button("ANMACHEN", lambda: s.press("desk")); s.dop = button("Hier öffnen", s.desk_open, "gray"); s.dpin = button("Neue PIN", s.new_pin, "gray"); k = cls(box(False, 20, icon("tiger-server", 92), box(True, 8, label("Server-Desktop", "h1"), s.ban, box(False, 8, s.dgo, s.dop, s.dpin))), "card", "hero"); put(s.list, k)
+    def desk_open(s):
+        k = secrets.token_urlsafe(24); f = os.open(srv.HOME + "/.desk-key", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600); os.write(f, k.encode()); os.close(f); go(["xdg-open", "http://localhost:8070/#k=" + k])
+    def new_pin(s):
+        srv.pin(True); on = s.on & {"file", "desk"}; s.st.set_text("Die PIN ist neu. Alle müssen sich neu anmelden.")
+        def w(): [(srv.stop(i), srv.launch(i)) for i in on]
+        bg(w, lambda r: s.tick())
+    # ---- one server
+    def open(s, i):
+        s.cur = i; x = srv.CAT[i]
+        for c in s.det.get_children(): s.det.remove(c); c.destroy()
+        s.b = button("", lambda: s.press(i)); s.see = button("Ansehen", lambda: go(["xdg-open", srv.addr(i, "localhost")[1]]), "gray"); s.info = Gtk.Grid(row_spacing=7, column_spacing=18); da = srv.ready(i)
+        put(s.det, box(False, 0, button("← Zurück", lambda: s.show(s.page), "gray")), box(False, 16, icon(x["icon"], 72), box(True, 2, label(x["name"], "h1"), label(x["text"], "dim", wrap=True, chars=60))), box(False, 8, s.b, s.see, button("Ordner öffnen", lambda: (os.makedirs(srv.folder(i), exist_ok=True), go(["tiger-files", srv.folder(i)])), "gray")), cls(s.info, "card"))
+        if x.get("ram"): c = Gtk.ComboBoxText(); [c.append(str(r), f"{r} GB RAM") for r in srv.rams()]; c.set_active_id(str(srv.ram())); c.connect("changed", lambda w: srv.keep(ram=w.get_active_id())); put(s.det, box(False, 12, label("Arbeitsspeicher für Minecraft, gilt ab dem nächsten Start"), c))
+        t = " ".join(tr(y) for y in ("Leg gleich nach dem ersten Start dein Konto an. Wer zuerst kommt, wird Chef." if x.get("konto") else "", x.get("tipp", "")) if y)
+        if t: put(s.det, label(t, "orange", wrap=True, chars=84))
+        s.log = Gtk.TextView(editable=False, monospace=True, cursor_visible=False, left_margin=12, top_margin=8, wrap_mode=2); s.ls = scroll(s.log); s.ls.set_size_request(-1, 190); put(s.det, label("Was der Server sagt", "h2"), s.ls); s.cmd = None
+        if srv.can_talk(i): s.cmd = Gtk.Entry(placeholder_text=tr("Befehl, zum Beispiel: say Hallo")); s.cmd.connect("activate", lambda *_: s.send()); put(s.det, s.cmd)
+        r = box(False, 8)
+        if da and x.get("image"): r.pack_start(button("Auf neue Version bringen", lambda: s.renew(i), "gray"), False, False, 0)
+        if da: r.pack_start(button("Server entfernen", lambda: s.remove(i), "gray"), False, False, 0)
+        put(s.det, r, label("Für Freunde außerhalb von zu Hause muss am Router der Port geöffnet werden. Dann kann jeder im Internet den Server sehen.", "dim", "small", wrap=True, chars=86)); s.det.show_all(); s.m.set_visible_child_name("det"); s.old = None; s.paint()
+    def tick(s):
         if not s.w.get_visible(): return False
-        s.ip = my_ip() or s.ip
-        for k, (b, t, o) in s.c.items():
-            on = s.on(k); b.set_label("WARTET …" if s.busy == k else "STOPPEN" if on else "STARTEN"); b.set_sensitive(s.busy != k); c = b.get_style_context(); (c.add_class if on else c.remove_class)("gray"); a = s.ip or "localhost"; t.set_text(tr("Läuft! Adresse: ") + {"mc": a, "web": f"http://{a}:8080", "file": f"http://{a}:8090   Name: tiger   PIN: " + (s.pin() if k == "file" else "")}[k] if on else KIND[k][1]); t.set_selectable(on)
-            if k == "mc": s.cmd.set_sensitive(on)
-        if s.x.get_expanded():
-            try:
-                with open(f"{HOME}/minecraft/logs/latest.log", errors="replace") as f: x = f.read()[-6000:]
-            except OSError: x = ""
-            b = s.log.get_buffer(); b.get_text(*b.get_bounds(), False) == x or (b.set_text(x), GLib.idle_add(lambda: s.ls.get_vadjustment().set_value(1e9) and False))
-        return True
+        def done(r):
+            if isinstance(r, tuple): s.on, s.ip = r; s.paint()
+        bg(lambda: (srv.running(), my_ip()), done); return True
+    def paint(s):
+        word = lambda i: "WARTET …" if i in s.busy else "STOPPEN" if i in s.on else "STARTEN"
+        def set_b(b, i): b.set_label(tr(word(i))); b.set_sensitive(i not in s.busy); c = b.get_style_context(); (c.add_class if i in s.on else c.remove_class)("gray")
+        for i, l in s.cards.items():
+            for b, d in l: set_b(b, i); d.set_text(tr("Läuft") if i in s.on else ""); d.set_visible(i in s.on)
+        if s.page == "Übersicht" and not s.cur:
+            on = "desk" in s.on; set_b(s.dgo, "desk"); on or "desk" in s.busy or s.dgo.set_label(tr("ANMACHEN")); on and "desk" not in s.busy and s.dgo.set_label(tr("AUSMACHEN")); s.dop.set_visible(on); s.dpin.set_visible(on); t = tr("Auf jedem Gerät im Browser öffnen:") + f"  http://{s.ip or 'localhost'}:8070\nPIN:  {srv.pin()}" if on else tr("Ein zweiter Desktop nur für deine Server. Du kommst von jedem Gerät im WLAN drauf: Windows, Linux, macOS, Android und iPhone."); s.ban.get_text() == t or s.ban.set_text(t)
+        if s.cur:
+            i = s.cur; x = srv.CAT[i]; on = i in s.on; set_b(s.b, i); a, u = srv.addr(i, s.ip); s.see.set_visible(on and bool(u)); pw = srv.ready(i) and (i == "file" or "{pw}" in json.dumps(x.get("env", {}))); rows = [("Zustand", tr("Läuft") if on else tr("Aus")), ("Adresse", a + ("   " + tr("(nur auf diesem PC)") if x.get("lokal") and a else "")), ("Name", x.get("user", "")), ("PIN" if i == "file" else "Passwort", srv.word(i) if pw else "")]; rows = [r for r in rows if r[1]]
+            if rows != s.old:
+                s.old = rows; [(s.info.remove(c), c.destroy()) for c in s.info.get_children()]
+                for n, (k, v) in enumerate(rows): l = label(v, "h2"); l.set_selectable(True); s.info.attach(label(k, "dim"), 0, n, 1, 1); s.info.attach(l, 1, n, 1, 1)
+                s.info.show_all()
+            if s.cmd: s.cmd.set_sensitive(on)
+            t = srv.log(i); b = s.log.get_buffer(); b.get_text(*b.get_bounds(), False) == t or (b.set_text(t), GLib.idle_add(lambda: s.ls.get_vadjustment().set_value(1e9) and False))
     def send(s):
-        t = s.cmd.get_text().strip().lstrip("/"); s.cmd.set_text("")
-        if not t: return
-        try: f = os.open(f"{HOME}/minecraft/.befehl", os.O_WRONLY | os.O_NONBLOCK); os.write(f, (t + "\n").encode()); os.close(f); s.x.set_expanded(True)
-        except OSError: s.st.set_text("Der Server ist noch nicht bereit.")
-    def press(s, k):
-        if s.busy: return
-        if s.on(k): s.stop(k); return
-        if k == "mc" and not os.path.exists(f"{HOME}/minecraft/eula.txt") and not ask(s.w, "Minecraft-Server", "Für den Server gelten die Regeln von Minecraft (EULA). Du findest sie auf minecraft.net/eula. Lies sie durch. Bist du einverstanden?", ok="JA, EINVERSTANDEN"): return
-        s.busy = k; s.st.set_text("Wird vorbereitet …"); s.look(); bg(lambda: s.prepare(k), lambda r: s.ready(k, r))
-    def note(s, t): GLib.idle_add(lambda: s.st.set_text(t) and False)
-    def prepare(s, k):
-        """runs beside the window; returns what still has to be installed (java version) or None"""
-        d = f"{HOME}/{KIND[k][4]}"; os.makedirs(d, exist_ok=True)
-        if port_open("127.0.0.1", KIND[k][3], .5): raise RuntimeError("Ein anderes Programm benutzt diesen Platz schon.")
-        if k == "web" and not os.listdir(d): open(d + "/index.html", "w").write(SITE)
-        if k != "mc": return None
-        get = lambda u, t=30: urllib.request.urlopen(u, timeout=t); jar = d + "/server.jar"; inf = d + "/.version.json"
-        try:
-            m = json.load(get(META)); old = json.load(open(inf)) if os.path.exists(inf) and os.path.exists(jar) else {}; v = old.get("id") or m["latest"]["release"] # a world stays with its version
-            if not old:
-                j = json.load(get(next(x["url"] for x in m["versions"] if x["id"] == v))); q = j["downloads"]["server"]; h = hashlib.sha1(); n = 0
-                with get(q["url"], 60) as r, open(jar + ".teil", "wb") as f:
-                    while True:
-                        b = r.read(1 << 18)
-                        if not b: break
-                        f.write(b); h.update(b); n += len(b); s.note(tr("Minecraft {} wird geladen: ").format(v) + f"{n * 100 // max(1, q['size'])} %")
-                if h.hexdigest() != q["sha1"]: os.unlink(jar + ".teil"); raise RuntimeError("Der Download war kaputt. Versuch es noch einmal.")
-                os.replace(jar + ".teil", jar); old = {"id": v, "java": j.get("javaVersion", {}).get("majorVersion", 21)}; json.dump(old, open(inf, "w"))
-        except (OSError, KeyError, ValueError, StopIteration) as e:
-            if not (os.path.exists(inf) and os.path.exists(jar)): raise RuntimeError("Minecraft ließ sich nicht laden. Prüfe das Internet.") from e
-            old = json.load(open(inf))
-        open(d + "/eula.txt", "w").write("eula=true\n"); p = d + "/server.properties"
-        if not os.path.exists(p): open(p, "w").write("motd=TigerCoreOS Server\nmax-players=10\nonline-mode=true\nserver-port=25565\nenable-rcon=false\nenable-query=false\n")
-        return None if s.java(old["java"]) else old["java"]
-    def java(s, n):
-        for f in sorted(glob.glob("/usr/lib/jvm/*/bin/java")):
-            m = re.search(r"-(\d+)", f.split("/")[4])
-            if m and int(m[1]) >= int(n): return f
-    def ready(s, k, r):
-        if isinstance(r, Exception): s.busy = None; s.st.set_text(str(r)); s.look(); return
-        if r: s.st.set_text("Java wird installiert …"); allowed(s.w, ["pkexec", EXTRA, "java", str(25 if int(r) > 21 else r)], None, lambda x: s.ready(k, None if s.java(r) else RuntimeError(last_line(x, "Das wurde nicht erlaubt.")))); return
-        s.st.set_text("Die Firewall wird geöffnet …"); allowed(s.w, ["pkexec", EXTRA, "auf", str(KIND[k][3])], None, lambda x: s.launch(k, getattr(x, "returncode", 1) == 0))
-    def launch(s, k, fw):
-        d = f"{HOME}/{KIND[k][4]}"; u = f"tiger-server-{k}"; run("systemctl", "--user", "reset-failed", u); c = ["systemd-run", "--user", "--quiet", "--collect", "--unit=" + u, "-p", "TimeoutStopSec=90", "-p", "KillMode=mixed", "-p", "NoNewPrivileges=yes"]
-        if k == "mc": c += ["/usr/libexec/tigercore-mc", d, s.ram.get_active_id() or "2", s.java(json.load(open(d + "/.version.json"))["java"])]
-        else: c += ["--setenv=TIGER_PIN=" + (s.pin() if k == "file" else ""), "/usr/libexec/tigercore-web", "webseite" if k == "web" else "dateien", d, str(KIND[k][3])]
-        r = subprocess.run(c, capture_output=True, text=True); s.busy = None; s.st.set_text("Das hat nicht geklappt: " + r.stderr.strip()[-120:] if r.returncode else ("Der Server startet. Beim ersten Mal baut Minecraft die Welt, das dauert ein paar Minuten." if k == "mc" else "Der Server läuft.") if fw else "Der Server läuft, aber nur auf diesem PC. Die Firewall wurde nicht geöffnet."); k == "mc" and s.x.set_expanded(True); s.look()
-    def stop(s, k):
-        s.busy = k; s.st.set_text("Der Server wird beendet und alles gespeichert …"); s.look()
-        def done(r): s.busy = None; s.st.set_text("Der Server ist aus."); s.look()
-        bg(lambda: (subprocess.run(["systemctl", "--user", "stop", f"tiger-server-{k}"], capture_output=True, timeout=120), subprocess.run(["pkexec", "--disable-internal-agent", EXTRA, "zu", str(KIND[k][3])], capture_output=True, timeout=60)), done)
+        t, i = s.cmd.get_text(), s.cur; s.cmd.set_text(""); bg(lambda: srv.talk(i, t), lambda r: isinstance(r, str) and r and s.st.set_text(r))
+    # ---- on and off
+    def note(s, t, *a): GLib.idle_add(lambda: s.st.set_text(tr(t).format(*a) if a else tr(t)) and False)
+    def fail(s, i, t): s.busy.pop(i, None); s.st.set_text(tr(str(t))); s.paint()
+    def press(s, i):
+        if i in s.busy: return
+        x = srv.ALL[i]
+        if i in s.on:
+            s.busy[i] = 1; s.st.set_text("Der Server wird beendet und alles gespeichert …"); s.paint(); fw = [p for p in x["ports"]]; rest = [k for k in s.on if k != i and set(srv.ALL[k]["ports"]) & set(fw)]
+            def off(): srv.stop(i); rest or not fw or subprocess.run(["pkexec", "--disable-internal-agent", EXTRA, "zu", i], capture_output=True, timeout=60); return srv.running()
+            def done(r): s.on = r if isinstance(r, set) else s.on; s.fail(i, "Der Server ist aus.")
+            bg(off, done); return
+        if x.get("mc") and not srv.state().get("eula") and not os.path.exists(srv.folder("mc") + "/eula.txt"):
+            if not ask(s.w, "Minecraft-Server", "Für den Server gelten die Regeln von Minecraft (EULA). Du findest sie auf minecraft.net/eula. Lies sie durch. Bist du einverstanden?", ok="JA, EINVERSTANDEN"): return
+            srv.keep(eula=1)
+        if x.get("frage") and not srv.ready(i) and not ask(s.w, x["name"], x["frage"], ok="JA, EINVERSTANDEN"): return
+        s.busy[i] = 1; s.st.set_text("Wird vorbereitet …"); s.paint(); s.prep(i)
+    def prep(s, i, had=None):
+        def done(r):
+            if isinstance(r, Exception): s.fail(i, r if isinstance(r, srv.Fehler) else tr("Das hat nicht geklappt: ") + str(r)[-120:]); return
+            if r and r == had: s.fail(i, "Das hat nicht geklappt."); return
+            if r: s.st.set_text("Java wird installiert …" if r.startswith("java") else "Der Baukasten für Server wird installiert. Das passiert nur einmal …"); allowed(s.w, ["pkexec", EXTRA, *r.split()], None, lambda q: s.prep(i, r) if getattr(q, "returncode", 1) == 0 else s.fail(i, last_line(q, "Das wurde nicht erlaubt."))); return
+            s.st.set_text("Die Firewall wird geöffnet …"); more = [k for k in srv.state().get("da", []) if k in srv.ALL] if i == "desk" else [] # the server desktop opens the ports of all own servers, from far away nobody can answer the password question
+            if not any(p[0] != "@" for k in [i, *more] for p in srv.ALL[k]["ports"]): s.start(i, True); return
+            allowed(s.w, ["pkexec", EXTRA, "auf", *dict.fromkeys([i, *more])], None, lambda q: s.start(i, getattr(q, "returncode", 1) == 0))
+        bg(lambda: srv.prepare(i, s.note), done)
+    def start(s, i, fw):
+        def done(r):
+            e, on = r if isinstance(r, tuple) else (str(r), s.on); s.on = on; s.busy.pop(i, None); x = srv.ALL[i]; s.st.set_text(tr("Das hat nicht geklappt: ") + e if e else tr("Der Server läuft, aber nur auf diesem PC. Die Firewall wurde nicht geöffnet.") if not fw else tr("Der Server startet. Beim ersten Mal dauert das ein paar Minuten.") if x.get("gb") or x.get("mc") else tr("Der Server läuft."))
+            if i == "desk" or e: s.paint()
+            else: s.open(i)
+        bg(lambda: (srv.launch(i), srv.running()), done)
+    def renew(s, i):
+        if i in s.busy: return
+        was = i in s.on; s.busy[i] = 1; s.paint()
+        def w():
+            srv.pull(srv.CAT[i]["image"], s.note)
+            if was: srv.stop(i); return srv.launch(i)
+        bg(w, lambda r: s.fail(i, r if r else "Der Server hat jetzt die neue Version."))
+    def remove(s, i):
+        if i in s.busy or not ask(s.w, tr("{} entfernen?").format(srv.CAT[i]["name"]), "Das Programm wird gelöscht. Deine Welten und Dateien bleiben im Ordner TigerServer.", ok="Entfernen", red=True): return
+        s.busy[i] = 1; s.paint(); bg(lambda: srv.remove(i), lambda r: (s.busy.pop(i, None), s.st.set_text("Der Server wurde entfernt."), s.show("Übersicht")))

@@ -14,8 +14,10 @@ Alle Versionen und Updates stehen unter [Releases](https://github.com/LUKII15-hu
 
 ## ✨ Was kann es?
 
-- Glas-Dock, Glas-Leiste und eigene Tiger-Krallen-Animationen
-- App-Store mit vielen Linux-Apps und Firefox
+- Klare, ruhige Oberfläche mit Dock, auf Wunsch auch ganz aus Glas
+- App-Store mit über 260 ausgesuchten Linux-Apps, dazu `.deb`, `.rpm` und `.AppImage` per Doppelklick
+- Tiger-Server: 44 Server zum Anklicken und ein eigener Server-Desktop, den man mit jedem Gerät im Browser öffnet
+- Eigenes Start-Menü für mehrere Systeme auf einem PC
 - TigerSchutz: Antivirus, das neue Downloads prüft
 - Über 170 Sprachen zur Auswahl (die wichtigsten Texte in 11 Sprachen, sonst Englisch)
 - Mehrere Bildschirme, Nachtlicht, sehr viele Einstellungen

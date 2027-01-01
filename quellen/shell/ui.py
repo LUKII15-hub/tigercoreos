@@ -18,6 +18,7 @@ button.red { background-image: linear-gradient(to bottom,#ff6a45,#e8330c); } but
 button.key { font-size: 21px; border-radius: 18px; }
 entry { background-image: none; background-color: rgba(0,0,0,.34); color: #f7ede5; border: 1px solid rgba(255,215,180,.20); border-radius: 19px; padding: 8px 14px; box-shadow: inset 0 2px 5px rgba(0,0,0,.35); caret-color: #ff8a2e; min-height: 24px; } entry:focus { border-color: #ff8a2e; box-shadow: inset 0 2px 5px rgba(0,0,0,.35), 0 0 0 2px rgba(255,130,40,.30); } entry selection, textview text selection { background-color: #ff7a18; color: #150b05; }
 .card { background-color: rgba(255,195,145,.07); background-image: linear-gradient(165deg,rgba(255,215,180,.13),rgba(255,190,140,.03) 60%); border: 1px solid rgba(255,205,165,.17); border-radius: 24px; padding: 18px 20px; box-shadow: inset 0 1px 0 rgba(255,240,225,.16), 0 7px 18px rgba(0,0,0,.24); transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease; } .card:hover { background-color: rgba(255,170,100,.13); border-color: rgba(255,165,90,.48); box-shadow: inset 0 1px 0 rgba(255,240,225,.22), 0 10px 26px rgba(0,0,0,.32); }
+.hero { background-image: radial-gradient(ellipse farthest-corner at 92% 0%,rgba(255,190,110,.55),rgba(255,140,50,0) 58%), linear-gradient(120deg,rgba(255,110,25,.62),rgba(190,45,10,.34) 62%,rgba(90,25,10,.30)); border-color: rgba(255,205,165,.38); border-radius: 28px; padding: 24px 28px; } .hero:hover { background-image: radial-gradient(ellipse farthest-corner at 92% 0%,rgba(255,200,125,.66),rgba(255,140,50,0) 62%), linear-gradient(120deg,rgba(255,120,35,.70),rgba(200,50,12,.40) 62%,rgba(100,30,12,.34)); }
 scale trough { background-color: rgba(0,0,0,.42); background-image: none; border: 1px solid rgba(255,205,165,.14); border-radius: 8px; min-height: 10px; } scale highlight { background-image: linear-gradient(to right,#ff5a0a,#ffb14e); border: none; border-radius: 8px; } scale slider { background-color: #fff; background-image: linear-gradient(to bottom,#fff,#ffd9b4); border: none; border-radius: 50%; min-width: 20px; min-height: 18px; margin: -7px; box-shadow: 0 2px 6px rgba(0,0,0,.45); }
 switch { background-color: rgba(0,0,0,.42); background-image: none; border: 1px solid rgba(255,205,165,.25); border-radius: 16px; } switch:checked { background-image: linear-gradient(to bottom,#ff9b3d,#ff7417); border-color: #0a0503; } switch slider { background-color: #fff; background-image: linear-gradient(to bottom,#fff,#ffe0c4); border: 1px solid #0a0503; border-radius: 50%; min-width: 22px; min-height: 22px; box-shadow: 0 1px 4px rgba(0,0,0,.4); } switch image { color: transparent; }
 progressbar trough { background-color: rgba(0,0,0,.42); background-image: none; border: none; border-radius: 6px; min-height: 9px; } progressbar progress { background-image: linear-gradient(to right,#ff5a0a,#ffc060); border: none; border-radius: 6px; min-height: 9px; }
@@ -53,6 +54,7 @@ SECRET = os.path.exists(SFLAG)
 NEON = {"#ff9b3d": "#2ff3ea", "#ff7417": "#0fb9d8", "#ffb466": "#8dfff8", "#ff8a33": "#25d5ee", "#e0610c": "#0a8fb0", "#ef6f14": "#10a9c8", "#ff9d4a": "#3df5ec", "#ff8a2e": "#12e6e0", "#ff5a0a": "#ff2fa8", "#ffb14e": "#2ff3ea", "#ffc060": "#12e6e0", "#f2590a": "#0fb9d8", "#ffa34a": "#2ff3ea", "#ff6d14": "#0fb9d8", "#ff6410": "#0fb9d8", "#2a1a12": "#0b1a33", "#17100c": "#070d1c", "#0f0b09": "#04070f", "#130e0b": "#060b17", "#241813": "#0a1428", "#352218": "#10203c", "#1c130f": "#070d1c", "rgba(255,140,40,": "rgba(255,47,168,", "rgba(255,95,15,": "rgba(120,60,255,", "rgba(255,130,40,": "rgba(18,230,224,", "rgba(255,205,165,": "rgba(120,235,255,", "rgba(255,205,160,": "rgba(120,235,255,", "rgba(255,215,180,": "rgba(140,240,255,", "rgba(255,190,140,": "rgba(90,200,255,", "rgba(255,170,100,": "rgba(255,60,190,", "rgba(255,195,145,": "rgba(90,200,255,", "rgba(255,190,130,": "rgba(90,220,255,"}
 # ---- look: one colour for everything, dark or light
 LIGHT = False; NAME = ""
+def plain(): return conf("stil", "klar") != "glas" and not SECRET # the quiet standard look; "glas" is the shiny one
 def walls(): return os.path.join(SHARE, "wallpapers")
 def wall_hue(p):
     """strongest colour of a picture as an angle, None for grey pictures"""
@@ -100,11 +102,38 @@ def paint_css(t):
         return m[0] if LIGHT and c == [0, 0, 0] and m.start() > 9 and "shadow" in t[max(0, m.start() - 60):m.start()] else "rgba(%d,%d,%d,%s)" % (*col(*(x / 255 for x in c)), a)
     t = re.sub(r"#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b", hx, t); t = re.sub(r"rgba\(([\d., ]+)\)", ra, t)
     if LIGHT: o = "#%02x%02x%02x" % tuple(round(x * 255) for x in tint(.74, .29, 0)); t += ".card { background-color: rgba(255,255,255,.62); background-image: none; border-color: rgba(90,45,15,.13); box-shadow: 0 4px 14px rgba(90,45,15,.10); } .card:hover { background-color: rgba(255,255,255,.92); box-shadow: 0 7px 20px rgba(90,45,15,.16); } entry { background-color: rgba(255,255,255,.75); box-shadow: none; border-color: rgba(90,45,15,.24); } .orange { color: %s; } .dim { color: #7a675b; } button.flat.on label { color: #2a1408; } switch { background-color: rgba(90,45,15,.20); } scale trough, progressbar trough { background-color: rgba(90,45,15,.16); } menuitem:hover label { color: %s; }" % (o, "#fff" if white else "#1a0b03")
+    if plain(): t += calm_css()
     c = corner(); return t + (".round { border-radius: 0 0 %dpx %dpx; } .round .side { border-radius: 0 0 0 %dpx; }" % (c, c, c) if c else "")
+def calm_css():
+    """quiet look: flat greys, one accent colour, small corners, no light effects"""
+    hx = lambda c: "#%02x%02x%02x" % tuple(round(max(0, min(1, x)) * 255) for x in c); a = tint(.90, .36, .05); acc, hov, act = hx(a), hx([x + .07 for x in a]), hx([x * .84 for x in a]); txa = "#fff" if .3 * a[0] + .6 * a[1] + .1 * a[2] < .66 else "#1c1c1c"; soft = ",".join(str(round(x * 255)) for x in a)
+    bg, side, card, line, fg, dim, btn, bth, fld, orange = ("#fafafa", "#ebebeb", "#ffffff", "#d3d3d3", "#242424", "#666666", "#e4e4e4", "#d8d8d8", "#ffffff", hx([x * .78 for x in a])) if LIGHT else ("#242424", "#2c2c2c", "#303030", "#3f3f3f", "#f2f2f2", "#b4b4b4", "#3d3d3d", "#494949", "#1b1b1b", hx([x + .16 for x in a]))
+    return f"""
+window, .bgd, dialog {{ background-color: {bg}; background-image: none; color: {fg}; }} window.glass {{ background-color: transparent; }} label {{ color: {fg}; }} .dim {{ color: {dim}; }} .orange {{ color: {orange}; font-weight: 500; }} .h1 {{ font-size: 23px; font-weight: 700; letter-spacing: 0; }} .h2 {{ font-size: 14.5px; font-weight: 600; }}
+button, button.red, button.switchtile.on, .step.on {{ background-image: none; background-color: {acc}; border: 1px solid {act}; border-radius: 7px; box-shadow: none; padding: 6px 15px; font-weight: 600; transition: background-color 100ms ease; }} button label {{ color: {txa}; }} button:hover {{ background-image: none; background-color: {hov}; box-shadow: none; }} button:active {{ background-image: none; background-color: {act}; box-shadow: none; }} button:focus {{ box-shadow: 0 0 0 2px rgba({soft},.45); }}
+button:disabled {{ background-image: none; background-color: {btn}; border-color: {line}; }} button:disabled label {{ color: {dim}; }} button.big {{ font-size: 15px; padding: 9px 26px; border-radius: 8px; }} button.red {{ background-color: #c7342b; border-color: #a3271f; }} button.red label {{ color: #fff; }} button.red:hover {{ background-color: #d8443a; }}
+button.gray, combobox button {{ background-image: none; background-color: {btn}; border: 1px solid {line}; box-shadow: none; }} button.gray label {{ color: {fg}; font-weight: 500; }} button.gray:hover, combobox button:hover {{ background-image: none; background-color: {bth}; }} button.key {{ border-radius: 7px; font-size: 19px; }}
+button.flat {{ background-image: none; background-color: transparent; border: none; border-radius: 7px; padding: 6px 10px; }} button.flat label {{ color: {fg}; }} button.flat:hover {{ background-color: rgba(128,128,128,.20); }} button.flat:active {{ background-color: rgba(128,128,128,.32); }} button.flat.on {{ background-image: none; background-color: rgba({soft},.24); box-shadow: none; }} button.flat.on label {{ color: {fg}; font-weight: 600; }} button.tile {{ border-radius: 10px; }} button.round {{ border-radius: 50%; }}
+entry {{ background-color: {fld}; border: 1px solid {line}; border-radius: 7px; box-shadow: none; padding: 6px 11px; color: {fg}; caret-color: {fg}; }} entry:focus {{ border-color: {acc}; box-shadow: 0 0 0 1px {acc}; }}
+.card, .card:hover {{ background-color: {card}; background-image: none; border: 1px solid {line}; border-radius: 10px; padding: 14px 16px; box-shadow: none; }} .hero, .hero:hover {{ background-image: none; background-color: {card}; border-color: {line}; border-radius: 10px; padding: 18px 20px; }}
+.side {{ background-image: none; background-color: {side}; border-right: 1px solid {line}; padding: 10px 8px; }} .tool {{ background-image: none; background-color: {side}; border-bottom: 1px solid {line}; padding: 8px 10px; }}
+switch {{ background-color: {bth}; border: 1px solid {line}; }} switch:checked {{ background-image: none; background-color: {acc}; border-color: {act}; }} switch slider {{ background-image: none; background-color: #fff; border: none; box-shadow: 0 1px 2px rgba(0,0,0,.35); }}
+scale trough, progressbar trough {{ background-color: {bth}; border: none; min-height: 6px; }} scale highlight, progressbar progress {{ background-image: none; background-color: {acc}; min-height: 6px; }} scale slider {{ background-image: none; background-color: #fff; min-width: 17px; min-height: 17px; box-shadow: 0 1px 3px rgba(0,0,0,.45); }} progressbar.bigbar trough, progressbar.bigbar progress {{ min-height: 10px; border-radius: 5px; border: none; box-shadow: none; }}
+scrolledwindow, viewport, iconview, list, treeview, textview, textview text {{ color: {fg}; }} list row {{ border-radius: 7px; }} list row:hover {{ background-color: rgba(128,128,128,.15); }} scrollbar slider {{ background-color: rgba(140,140,140,.55); }} scrollbar slider:hover {{ background-color: rgba(140,140,140,.85); }}
+menu, .context-menu {{ background-color: {card}; background-image: none; border: 1px solid {line}; border-radius: 9px; padding: 5px; }} menuitem {{ color: {fg}; border-radius: 6px; padding: 6px 13px; }} menuitem:hover {{ background-image: none; background-color: {acc}; }} menuitem:hover label {{ color: {txa}; }} tooltip {{ background-color: #1b1b1b; border: 1px solid #444; border-radius: 6px; }} tooltip label {{ color: #f2f2f2; }}
+calendar {{ background-color: transparent; color: {fg}; }} calendar:selected {{ background-image: none; background-color: {acc}; color: {txa}; border-radius: 6px; }} check, radio {{ background-color: {fld}; border: 1px solid {dim}; }} check:checked, radio:checked {{ background-image: none; background-color: {acc}; border-color: {act}; color: {txa}; }} check {{ border-radius: 4px; }}
+.chip {{ background-color: rgba(128,128,128,.28); }} .chip image {{ color: {fg}; }} button.switchtile {{ background-image: none; background-color: {btn}; border: 1px solid {line}; border-radius: 10px; box-shadow: none; }} button.switchtile:hover {{ background-image: none; background-color: {bth}; }} button.switchtile .ts {{ color: {dim}; }} button.switchtile.on {{ background-color: {acc}; border-color: {act}; }} button.switchtile.on label, button.switchtile.on .ts {{ color: {txa}; }} button.switchtile.on .chip {{ background-color: rgba(0,0,0,.25); }} button.switchtile.on .chip image {{ color: #fff; }}
+.step {{ background-color: {btn}; }} .step.on {{ color: {txa}; }} .bar button.flat {{ padding: 1px 10px; border-radius: 6px; }} .pop {{ padding: 16px; }} notebook, notebook stack {{ background-color: {bg}; }}
+"""
+NOUNS = {w.lower(): w for w in "Internet Update Updates Server System Windows Festplatte Ordner Datei Dateien Bild App Apps Antivirus PIN PC USB TigerCoreOS Passwort Spiel Neustart Einstellungen Store RAM WLAN Java Minecraft Desktop ALLES GB ISO OK".split()}
+def quiet(t):
+    """BUTTON TEXT -> Button text in the quiet look"""
+    if not isinstance(t, str) or len(t) < 4 or not t.isupper() or not plain(): return t
+    r = " ".join(NOUNS.get(w.lower().strip("…,."), w.lower()) if not (w.strip("…,.") in ("OK", "PIN", "PC")) else w for w in t.split(" ")); return r[:1].upper() + r[1:]
 def corner():
-    try: return max(0, min(24, int(conf("ecken", "17") or 17)))
-    except ValueError: return 17
-def look_line(): return f"look {shift()} {1 if conf('hell') == '1' else 0} {corner()} {conf('glas', '100') or 100}"
+    try: return max(0, min(24, int(conf("ecken") or (12 if plain() else 17))))
+    except ValueError: return 12
+def look_line(): return f"look {shift()} {1 if conf('hell') == '1' else 0} {corner()} {conf('glas', '100') or 100} {int(plain())}"
 _css = None
 def css_load():
     global _css, LIGHT; LIGHT = conf("hell") == "1" and NAME != "tiger-shell" and not SECRET; scr = Gdk.Screen.get_default(); Gtk.Settings.get_default().set_property("gtk-application-prefer-dark-theme", not LIGHT)
@@ -164,7 +193,7 @@ def date(t, short=False):
     return f"{d}, {t.tm_mday}{dot} {m}"
 def dn(a): return tr(a.get_display_name() or "")
 for _c, _f in ((Gtk.Label, "set_text"), (Gtk.Button, "set_label"), (Gtk.Window, "set_title"), (Gtk.Widget, "set_tooltip_text")):
-    setattr(_c, _f, (lambda o: lambda s, t: o(s, tr(t)))(getattr(_c, _f)))
+    setattr(_c, _f, (lambda o, q: lambda s, t: o(s, q(tr(t))))(getattr(_c, _f), quiet if _f == "set_label" else lambda t: t))
 MARKS = [("Tiger", "#ff7a18"), ("Gold", "#ffc020"), ("Rot", "#f0402c"), ("Pink", "#ff5fa8"), ("Lila", "#a56bff"), ("Blau", "#3d9bff"), ("Türkis", "#22c7c0"), ("Grün", "#58c645"), ("Weiß", "#f2eee9")]
 def mark():
     """colour of selections as (r, g, b) between 0 and 1"""
@@ -192,7 +221,7 @@ def label(t, *c, **k):
     if k.get("ell"): l.set_ellipsize(Pango.EllipsizeMode.END); l.set_max_width_chars(k["ell"])
     return l
 def button(t, fn, *c, **k):
-    b = Gtk.Button(label=tr(t)) if t else Gtk.Button()
+    b = Gtk.Button(label=quiet(tr(t))) if t else Gtk.Button()
     if k.get("icon"): b.set_image(icon(k["icon"], k.get("size", 20))); b.set_always_show_image(True)
     if k.get("tip"): b.set_tooltip_text(k["tip"])
     cls(b, *c); b.connect("clicked", lambda *_: fn()); return b

@@ -112,14 +112,14 @@ class Dock:
         if len(s.items) > s.pin: x = s.cx(s.pin) - s.slot / 2 - 7; c.set_source_rgba(.1, .03, 0, .45); c.rectangle(x, s.H - s.M - s.G + 14, 1.5, s.G - 28); c.fill(); c.set_source_rgba(1, .9, .8, .35); c.rectangle(x + 1.5, s.H - s.M - s.G + 14, 1, s.G - 28); c.fill()
         for i, (a, ws) in enumerate(s.items):
             k = a.get_id() if a else "?"; mv = s.pr and s.pr[2] and s.pr[0] == i; x = s.pr[1] if mv else s.cx(i); q = z * (1.18 if mv else s.sc[i]); t = s.hop.get(k); up = abs(math.sin((time.time() - t) * math.pi * 2)) * 15 * (1 - (time.time() - t)) if t else 0; y = base - q - up
-            g = cairo.RadialGradient(x, 0, 0, x, 0, q * .56); g.add_color_stop_rgba(0, .12, .02, 0, .62); g.add_color_stop_rgba(1, .12, .02, 0, 0); c.save(); c.translate(0, base + 1); c.scale(1, .2); c.set_source(g); c.arc(x, 0, q * .56, 0, 7); c.fill(); c.restore()
+            g = cairo.RadialGradient(x, 0, 0, x, 0, q * .56); g.add_color_stop_rgba(0, .12, .02, 0, 0 if plain() else .62); g.add_color_stop_rgba(1, .12, .02, 0, 0); c.save(); c.translate(0, base + 1); c.scale(1, .2); c.set_source(g); c.arc(x, 0, q * .56, 0, 7); c.fill(); c.restore()
             c.save(); c.translate(x - q / 2, y); c.scale(q / s.BIG, q / s.BIG); c.set_source_surface(s.pics[k], 0, 0); c.get_source().set_filter(cairo.FILTER_GOOD); c.paint(); c.restore()
             if ws:
                 f = any(v["focus"] for v in ws); l = 18 if f else 6; rrect(c, x - l / 2, base + 5, l, 4, 2); c.set_source_rgba(1, .97, .9, 1 if f else .75); c.fill_preserve(); c.set_source_rgba(.2, .05, 0, .55); c.set_line_width(.8); c.stroke()
         i = s.at() if conf("docknames", "1") == "1" else None
         if i is not None:
             a, ws = s.items[i]; l = s.a.create_pango_layout(dn(a) if a else ws[0]["title"][:30]); l.set_font_description(Pango.FontDescription("Noto Sans SemiBold 10")); tw, th = l.get_pixel_size(); W = tw + 24; x = max(2, min(s.wd - W - 2, s.cx(i) - W / 2)); y = s.H - s.M - s.G - 37
-            rrect(c, x, y, W, 27, 11); c.set_source_rgba(.09, .055, .04, .94); c.fill_preserve(); c.set_source_rgba(1, .62, .28, .75); c.set_line_width(1.2); c.stroke(); c.move_to(x + 12, y + (27 - th) / 2); c.set_source_rgb(1, .93, .86); PangoCairo.show_layout(c, l)
+            rrect(c, x, y, W, 27, 6 if plain() else 11); c.set_source_rgba(*((.11, .11, .11, .97) if plain() else (.09, .055, .04, .94))); c.fill_preserve(); c.set_source_rgba(*((1, 1, 1, .12) if plain() else (1, .62, .28, .75))); c.set_line_width(1.2); c.stroke(); c.move_to(x + 12, y + (27 - th) / 2); c.set_source_rgb(1, .93, .86); PangoCairo.show_layout(c, l)
     def press(s, w, e):
         s.mx = e.x; i = s.at()
         if i is None or i >= len(s.items) or e.type != Gdk.EventType.BUTTON_PRESS: return False
@@ -360,11 +360,11 @@ class Widget:
         l = s.a.create_pango_layout(tr(t)); l.set_font_description(Pango.FontDescription(font)); w, h = l.get_pixel_size(); X = (300 - w) / 2 if x is None else x - w / 2; c.move_to(X, y); c.set_source(col) if isinstance(col, cairo.Pattern) else c.set_source_rgba(*col); PangoCairo.show_layout(c, l); return h
     def draw(s, w, c):
         t = time.localtime(); h = t.tm_hour; s.text(c, conf("spruch")[:34] or "Gute Nacht" if conf("spruch") or h < 5 or h > 22 else "Guten Morgen" if h < 11 else "Guten Tag" if h < 18 else "Guten Abend" if (t.tm_mon, t.tm_mday) != (12, 31) else "Guten Rutsch!", "Noto Sans SemiBold 12", 20, (1, .86, .74, .95))
-        g = cairo.LinearGradient(50, 50, 250, 140); [g.add_color_stop_rgb(*q) for q in (((0, .75, 1, .98), (.5, .1, .9, .95), (1, 1, .18, .7)) if SECRET else ((0, *tint(1, .84, .45)), (.5, *tint(1, .56, .15)), (1, *tint(1, .30, .06))))]; tx = clock(t).split(" "); s.text(c, tx[0], "Noto Sans Black 54", 32, g)
+        g = cairo.LinearGradient(50, 50, 250, 140); [g.add_color_stop_rgb(*q) for q in (((0, .75, 1, .98), (.5, .1, .9, .95), (1, 1, .18, .7)) if SECRET else ((0, *tint(1, .84, .45)), (.5, *tint(1, .56, .15)), (1, *tint(1, .30, .06))))]; tx = clock(t).split(" "); s.text(c, tx[0], "Noto Sans Light 54" if plain() else "Noto Sans Black 54", 32, (1, 1, 1, .96) if plain() else g)
         s.text(c, date(t), "Noto Sans Medium 12", 132, (1, .95, .9, .95))
         if conf("widgetvals", "1") != "1": return False
         for i, (n, v) in enumerate(zip(("Prozessor", "RAM", "Speicher"), s.val)):
-            x, y, r = 58 + i * 92, 212, 29; c.new_path(); c.set_line_width(7); c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_source_rgba(1, .85, .7, .15); c.arc(x, y, r, 0, 7); c.stroke(); g = cairo.LinearGradient(x - r, y - r, x + r, y + r); [g.add_color_stop_rgb(*q) for q in (((0, .2, 1, .95), (1, 1, .18, .7)) if SECRET else ((0, *tint(1, .80, .38)), (1, *tint(1, .34, .05))))]; c.set_source(g); c.new_path(); c.arc(x, y, r, -math.pi / 2, -math.pi / 2 + max(.03, v) * 2 * math.pi); c.stroke(); s.text(c, f"{v * 100:.0f}%", "Noto Sans Bold 10", y - 9, (1, .95, .9, 1), x); s.text(c, n, "Noto Sans 9", y + 41, (1, .88, .78, .8), x)
+            x, y, r = 58 + i * 92, 212, 29; c.new_path(); c.set_line_width(4 if plain() else 7); c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_source_rgba(1, .85, .7, .15); c.arc(x, y, r, 0, 7); c.stroke(); g = cairo.LinearGradient(x - r, y - r, x + r, y + r); [g.add_color_stop_rgb(*q) for q in (((0, .2, 1, .95), (1, 1, .18, .7)) if SECRET else ((0, 1, 1, 1), (1, .9, .9, .9)) if plain() else ((0, *tint(1, .80, .38)), (1, *tint(1, .34, .05))))]; c.set_source(g); c.new_path(); c.arc(x, y, r, -math.pi / 2, -math.pi / 2 + max(.03, v) * 2 * math.pi); c.stroke(); s.text(c, f"{v * 100:.0f}%", "Noto Sans Bold 10", y - 9, (1, .95, .9, 1), x); s.text(c, n, "Noto Sans 9", y + 41, (1, .88, .78, .8), x)
 class Upd:
     """small button in the lower right corner; the number shows how many updates wait"""
     def __init__(s, sh):
@@ -391,7 +391,7 @@ class Upd:
         h = s.a.get_allocated_height()
         if s.hot: rrect(c, 3, h / 2 - 12, 34, 24, 9); c.set_source_rgba(1, .65, .35, .24); c.fill()
         c.save(); c.translate(19, h / 2 + .5); c.rotate(s.turn); r = 11.5; k = .62; c.scale(k, k); c.set_line_cap(cairo.LINE_CAP_ROUND)
-        for col, dy, lw in (((.2, .05, 0, .45), 1.6, 4), ((1, .62, .22, 1), 0, 3.9)):
+        for col, dy, lw in (((.2, .05, 0, .45), 1.6, 4), (((.94, .94, .94, 1) if plain() else (1, .62, .22, 1)), 0, 3.9)):
             c.set_source_rgba(*col)
             for a in (0, math.pi):
                 c.save(); c.translate(0, dy); c.rotate(a); c.set_line_width(lw); c.new_path(); c.arc(0, 0, r, math.radians(200), math.radians(325)); c.stroke(); x, y = r * math.cos(math.radians(340)), r * math.sin(math.radians(340)); c.move_to(x + 4.6, y - 5.6); c.line_to(x + 3, y + 4); c.line_to(x - 6, y + .4); c.close_path(); c.fill(); c.restore()

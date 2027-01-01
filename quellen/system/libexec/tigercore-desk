@@ -1,0 +1,169 @@
+#!/usr/bin/python3 -I
+"""The server desktop: a second desktop only for the servers, used with any browser in the home network (Windows, Linux, macOS, phones).
+Login with the PIN; it can start and stop servers that were set up on this PC before and work with files inside ~/TigerServer, nothing else."""
+import collections, hmac, http.server, ipaddress, json, mimetypes, os, re, secrets, shutil, sys, threading, time, urllib.parse
+S = "/usr/share/tigercore"; sys.path.insert(0, S + "/shell"); import srv
+PIN = os.environ.pop("TIGER_PIN", ""); PORT = int(sys.argv[1]); ROOT = os.path.realpath(srv.HOME); KEY = ROOT + "/.desk-key"; LIMIT = 20 * 2**30; BIN = ".papierkorb"; EDIT = 2**20
+os.makedirs(ROOT, exist_ok=True); sess = {}; bad = {}; allbad = collections.deque(maxlen=40); busy = {}; lock = threading.Lock(); cpu = [0, 0, 0.0]
+ICONS = {x["icon"] for x in srv.ALL.values()} | {"folder", "utilities-system-monitor", "text-x-generic", "image-x-generic", "application-x-archive", "user-trash", "tiger-fern", "view-grid"}
+def find_icon(n):
+    for p in (f"/usr/share/icons/hicolor/scalable/apps/{n}.svg", *(f"/usr/share/icons/Papirus/64x64/{k}/{n}.svg" for k in ("apps", "places", "mimetypes", "devices", "categories", "actions", "status"))):
+        if os.path.exists(p): return p
+def watch():
+    while True:
+        try: v = [int(x) for x in open("/proc/stat").readline().split()[1:9]]; i, t = v[3] + v[4], sum(v); d = t - cpu[1]; cpu[2] = 100 * (1 - (i - cpu[0]) / d) if d else 0; cpu[0], cpu[1] = i, t
+        except (OSError, ValueError): pass
+        time.sleep(2)
+def work(i, on):
+    try:
+        if on:
+            srv.check(i)
+            if srv.ALL[i].get("image") and not srv.fresh(i): raise srv.Fehler("Dieser Server muss zuerst am PC geladen werden.")
+            if i == "mc" and not os.path.exists(srv.folder("mc") + "/.version.json"): raise srv.Fehler("Dieser Server muss zuerst am PC eingerichtet werden.")
+            r = srv.launch(i)
+        else: srv.stop(i); r = ""
+    except Exception as e: r = str(e)
+    with lock: busy.pop(i, None); busy.update({"!" + i: (r, time.time())} if r else {}); r or busy.pop("!" + i, None)
+def servers():
+    on = srv.running(); da = set(srv.state().get("da", [])); ip = srv.my_ip(); r = []
+    for i, x in srv.CAT.items():
+        a, u = srv.addr(i, ip); k = i in da; e = busy.get("!" + i); pw = k and ("{pw}" in json.dumps(x.get("env", {})) or i == "file")
+        r.append(dict(id=i, name=x["name"], text=x["text"], art=x["art"], icon=x["icon"], an=i in on, da=k, warte=i in busy, adr=a, link="" if x.get("lokal") else u, lokal=bool(x.get("lokal")), user=x.get("user", "") if k else "", pw=srv.word(i) if pw else "", tipp=x.get("tipp", ""), konto=bool(x.get("konto")), cmd=srv.can_talk(i), dir=os.path.basename(srv.folder(i)), fehler=e[0] if e and time.time() - e[1] < 60 else ""))
+    return r
+class Nein(Exception): pass
+def safe(p, write=False):
+    """path inside ~/TigerServer or an error; hidden files stay hidden"""
+    q = [x for x in p.replace("\\", "/").split("/") if x]
+    if any(x in (".", "..") or x.startswith(".") or "\0" in x for x in q): raise Nein("Das geht nicht.")
+    f = os.path.join(ROOT, *q); r = os.path.realpath(f)
+    if r != ROOT and not r.startswith(ROOT + os.sep): raise Nein("Das geht nicht.")
+    if write and (not q or q[0] == "minecraft" and (q[-1].lower().endswith(".jar") or len(q) > 1 and q[1] in ("libraries", "versions"))): raise Nein("Diese Datei ist geschützt.") # programs that run outside of a container are not changed from far away
+    return f
+class H(http.server.BaseHTTPRequestHandler):
+    server_version = "TigerServer"; sys_version = ""; protocol_version = "HTTP/1.1"; timeout = 60
+    def log_message(s, *a): pass
+    def send(s, code, body=b"", typ="application/json; charset=utf-8", head={}):
+        b = body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode(); s.send_response(code)
+        for k, v in {"Content-Type": typ, "Content-Length": str(len(b)), "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store", **head}.items(): s.send_header(k, v)
+        s.end_headers(); s.command != "HEAD" and s.wfile.write(b)
+    def no(s, code, t): s.close_connection = True; s.send(code, dict(fehler=t), head={"Connection": "close"})
+    def home(s):
+        a = ipaddress.ip_address(s.client_address[0]); return a.is_private or a.is_loopback or a.is_link_local # the internet stays outside even if the router lets it in
+    def who(s):
+        m = re.search(r"(?:^|;\s*)tiger=([\w-]{20,64})", s.headers.get("Cookie", "")); t = m and sess.get(m[1])
+        if t and time.time() - t < 12 * 3600: sess[m[1]] = time.time(); return True
+        return False
+    def body(s, n=EDIT + 4096):
+        l = int(s.headers.get("Content-Length") or 0)
+        if not 0 <= l <= n: raise Nein("Das ist zu groß.")
+        try: d = json.loads(s.rfile.read(l) or b"{}")
+        except ValueError: raise Nein("?")
+        if not isinstance(d, dict): raise Nein("?")
+        return d
+    def login(s):
+        d = s.body(1000); ip = s.client_address[0]; now = time.time(); n, t = bad.get(ip, (0, 0)); k = str(d.get("key", "")); ok = False
+        if k:
+            try: ok = hmac.compare_digest(open(KEY).read().encode(), k.encode()) and now - os.stat(KEY).st_mtime < 120; ok and os.unlink(KEY)
+            except OSError: ok = False
+            if not ok: s.send(403, dict(fehler="")); return
+        else:
+            if n >= 6 and now - t < 60 or len(allbad) == 40 and now - allbad[0] < 3600: s.send(429, dict(fehler="Zu viele Versuche. Warte eine Minute.")); return
+            ok = bool(PIN) and hmac.compare_digest(str(d.get("pin", "")).strip().encode(), PIN.encode())
+        if not ok: bad[ip] = (n + 1 if now - t < 60 else 1, now); allbad.append(now); s.send(403, dict(fehler="Die PIN stimmt nicht.")); return
+        bad.pop(ip, None); c = secrets.token_urlsafe(32); [sess.pop(x) for x, z in list(sess.items()) if now - z > 12 * 3600]; sess[c] = now; s.send(200, dict(ok=1), head={"Set-Cookie": f"tiger={c}; HttpOnly; SameSite=Strict; Path=/"})
+    def run(s, f):
+        try:
+            if not s.home(): s.no(403, "Nur im eigenen Netz."); return
+            f()
+        except Nein as e: s.no(400, str(e))
+        except PermissionError: s.no(403, "Diese Datei gehört dem Server und lässt sich nicht ändern.")
+        except (FileNotFoundError, NotADirectoryError, IsADirectoryError): s.no(404, "Das gibt es nicht mehr.")
+        except (BrokenPipeError, ConnectionError, TimeoutError): s.close_connection = True
+        except (OSError, ValueError, KeyError, TypeError): s.no(500, "Das hat nicht geklappt.")
+    def do_GET(s): s.run(s.get)
+    def do_HEAD(s): s.run(s.get)
+    def do_POST(s): s.run(s.post)
+    def do_PUT(s): s.run(s.put)
+    def get(s):
+        u = urllib.parse.urlsplit(s.path); q = dict(urllib.parse.parse_qsl(u.query)); p = u.path
+        if p == "/": s.send(200, open(S + "/desk.html", "rb").read(), "text/html; charset=utf-8", {"Content-Security-Policy": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; manifest-src 'self'; frame-ancestors 'none'"}); return
+        if p == "/app.json": s.send(200, dict(name="Tiger-Server", short_name="Tiger-Server", display="standalone", start_url="/", background_color="#120c09", theme_color="#120c09", icons=[dict(src="/icon/tiger-server", sizes="any", type="image/svg+xml")]), "application/manifest+json"); return
+        if p.startswith("/icon/"):
+            f = p[6:] in ICONS and find_icon(p[6:])
+            if f: s.send(200, open(f, "rb").read(), "image/svg+xml", {"Cache-Control": "max-age=86400", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'"})
+            else: s.send(404, {})
+            return
+        if p == "/wall":
+            f = S + "/desk.jpg"; s.send(200, open(f, "rb").read(), "image/jpeg", {"Cache-Control": "max-age=86400"}); return
+        if not s.who(): s.no(401, "Bitte anmelden."); return
+        if p == "/api/state":
+            m = {l.split(":")[0]: int(l.split()[1]) * 1024 for l in open("/proc/meminfo")}; d = shutil.disk_usage(ROOT); s.send(200, dict(name=os.uname().nodename, servers=servers(), cpu=round(cpu[2]), ram=[m["MemTotal"] - m["MemAvailable"], m["MemTotal"]], disk=[d.used, d.total], an=int(float(open("/proc/uptime").read().split()[0]))))
+        elif p == "/api/log" and q.get("id") in srv.CAT: s.send(200, dict(text=srv.log(q["id"], 12000)))
+        elif p == "/api/ls":
+            d = safe(q.get("p", "")); r = []
+            for e in sorted(os.scandir(d), key=lambda e: (not e.is_dir(), e.name.lower())):
+                if e.name.startswith(".") or e.is_symlink(): continue
+                try: z = e.stat(); r.append(dict(name=e.name, dir=e.is_dir(), size=z.st_size, zeit=int(z.st_mtime)))
+                except OSError: pass
+            s.send(200, dict(files=r[:3000]))
+        elif p == "/api/text":
+            f = safe(q.get("p", "")); b = open(f, "rb").read(EDIT + 1)
+            if len(b) > EDIT or b"\0" in b: raise Nein("Diese Datei lässt sich hier nicht als Text öffnen.")
+            s.send(200, dict(text=b.decode(errors="strict")))
+        elif p == "/api/file":
+            f = safe(q.get("p", "")); n = os.path.getsize(f); h = open(f, "rb"); pic = q.get("bild") and (mimetypes.guess_type(f)[0] or "") in ("image/png", "image/jpeg", "image/gif", "image/webp"); s.send_response(200)
+            for k, v in {"Content-Type": mimetypes.guess_type(f)[0] if pic else "application/octet-stream", "Content-Length": str(n), "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store", **({} if pic else {"Content-Disposition": "attachment; filename*=UTF-8''" + urllib.parse.quote(os.path.basename(f))})}.items(): s.send_header(k, v)
+            s.end_headers(); s.close_connection = True
+            with h:
+                while s.command == "GET" and n > 0:
+                    b = h.read(min(n, 1 << 18))
+                    if not b: break
+                    s.wfile.write(b); n -= len(b)
+        else: s.no(404, "Das gibt es nicht.")
+    def post(s):
+        if s.headers.get("X-Tiger") != "1": s.no(403, "?"); return # other web pages cannot press buttons here
+        p = s.path
+        if p == "/api/login": s.login(); return
+        if not s.who(): s.no(401, "Bitte anmelden."); return
+        d = s.body(); i = d.get("id")
+        if p == "/api/logout": sess.clear(); s.send(200, {})
+        elif p in ("/api/start", "/api/stop") and i in srv.CAT:
+            on = p.endswith("start")
+            if on and not srv.ready(i): raise Nein("Dieser Server muss zuerst einmal am PC gestartet werden.")
+            with lock: go = i not in busy; busy[i] = 1
+            go and threading.Thread(target=work, args=(i, on), daemon=True).start(); s.send(200, {})
+        elif p == "/api/cmd" and i in srv.CAT and srv.can_talk(i): s.send(200, dict(text=srv.talk(i, str(d.get("text", ""))) if i in srv.running() else "Der Server ist aus."))
+        elif p == "/api/save":
+            f = safe(str(d["p"]), True); t = str(d["text"]).encode()
+            if os.path.isdir(f): raise Nein("Das ist ein Ordner.")
+            with open(f + ".neu", "wb") as o: o.write(t)
+            if os.path.exists(f): shutil.copymode(f, f + ".neu")
+            os.replace(f + ".neu", f); s.send(200, {})
+        elif p == "/api/mkdir": os.mkdir(safe(str(d["p"]), True)); s.send(200, {})
+        elif p == "/api/del":
+            f = safe(str(d["p"]), True); b = ROOT + "/" + BIN; os.makedirs(b, exist_ok=True)
+            if os.path.dirname(f) == ROOT: raise Nein("Ganze Server löschst du am PC.")
+            os.rename(f, f"{b}/{time.strftime('%Y%m%d-%H%M%S')}-{os.path.basename(f)}"); s.send(200, {})
+        else: s.no(404, "Das gibt es nicht.")
+    def put(s):
+        s.close_connection = True; u = urllib.parse.urlsplit(s.path); q = dict(urllib.parse.parse_qsl(u.query))
+        if s.headers.get("X-Tiger") != "1" or u.path != "/api/file": s.no(403, "?"); return
+        if not s.who(): s.no(401, "Bitte anmelden."); return
+        t = safe(q.get("p", ""), True); n = int(s.headers.get("Content-Length") or 0)
+        if not 0 <= n <= LIMIT or n > shutil.disk_usage(ROOT).free - 2**30: raise Nein("Dafür ist nicht genug Platz.")
+        if not os.path.isdir(os.path.dirname(t)): raise Nein("Diesen Ordner gibt es nicht.")
+        a, e = os.path.splitext(t); k = 2
+        while os.path.exists(t): t = f"{a} {k}{e}"; k += 1 # nothing is overwritten
+        part = os.path.join(os.path.dirname(t), f".{secrets.token_hex(6)}.teil")
+        try:
+            with open(part, "wb") as f:
+                while n > 0:
+                    b = s.rfile.read(min(n, 1 << 20))
+                    if not b: raise ConnectionError
+                    f.write(b); n -= len(b)
+            os.rename(part, t); s.send(200, dict(name=os.path.basename(t)))
+        finally:
+            if os.path.exists(part): os.unlink(part)
+threading.Thread(target=watch, daemon=True).start()
+class Web(http.server.ThreadingHTTPServer): daemon_threads = True
+Web(("0.0.0.0", PORT), H).serve_forever()

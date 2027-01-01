@@ -1,0 +1,32 @@
+# start menu of TigerCoreOS
+title-text: ""
+desktop-image: "bild.jpg"
+desktop-image-scale-method: "crop"
+desktop-color: "#0e0b09"
+terminal-font: "Tiger Regular 15"
+terminal-box: "kasten_*.png"
+terminal-left: "10%"
+terminal-top: "10%"
+terminal-width: "80%"
+terminal-height: "80%"
++ image { left = 50%-166 top = 14% file = "logo.png" }
++ boot_menu {
+  left = 50%-290
+  top = 32%
+  width = 580
+  height = 50%
+  item_font = "Tiger Regular 22"
+  item_color = "#dedede"
+  selected_item_color = "#ffffff"
+  icon_width = 40
+  icon_height = 40
+  item_icon_space = 18
+  item_height = 42
+  item_padding = 12
+  item_spacing = 22
+  menu_pixmap_style = "kasten_*.png"
+  selected_item_pixmap_style = "wahl_*.png"
+  scrollbar = false
+}
++ label { left = 0 top = 86% width = 100% align = "center" id = "__timeout__" text = "Startet von allein in %d Sekunden" font = "Tiger Regular 15" color = "#cfcfcf" }
++ label { left = 0 top = 91% width = 100% align = "center" text = "Pfeiltasten: aussuchen     Enter: starten" font = "Tiger Regular 15" color = "#9a9a9a" }

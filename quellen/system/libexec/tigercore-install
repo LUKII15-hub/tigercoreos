@@ -157,6 +157,7 @@ set color_normal=light-gray/black
 set menu_color_normal=light-gray/black
 set menu_color_highlight=black/brown
 """)
+    if w and os.path.exists(T + "/usr/libexec/tigercore-grub"): root("python3", "-I", "/usr/libexec/tigercore-grub", "an", ok=True) # own look of the menu; without it the plain one stays
     write("/boot/efi/EFI/rocky/grub.cfg", f"search --no-floppy --fs-uuid --set=dev {uuid}\nset prefix=($dev)/boot/grub2\nexport $prefix\nconfigfile $prefix/grub.cfg\n")
     open(E + "/rocky/BOOTX64.CSV", "w", encoding="utf-16").write("shimx64.efi,TigerCoreOS,,TigerCoreOS\n"); os.path.exists(E + "/BOOT/fbx64.efi") and os.remove(E + "/BOOT/fbx64.efi")
     for a, z in (("shimx64.efi", "BOOTX64.EFI"), ("grubx64.efi", "grubx64.efi"), ("mmx64.efi", "mmx64.efi")): shutil.copy(f"{E}/rocky/{a}", f"{E}/BOOT/{z}")

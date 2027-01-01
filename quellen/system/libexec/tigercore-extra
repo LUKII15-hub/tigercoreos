@@ -1,14 +1,26 @@
 #!/bin/bash
-# root helper: parts for the remote control and the server, opens and closes the known ports; the last line is the message for the user
+# root helper: parts for the remote control and the servers, opens and closes ports of the servers in server.json; the last line is the message for the user
 export LC_ALL=C; l=/var/log/tigercore-extra.log; : > $l
-inst() { for i in 1 2 3; do dnf -y install "$@" >> $l 2>&1 && { echo Fertig; exit 0; }; sleep 4; done; echo "Laden hat nicht geklappt. Prüfe das Internet."; exit 1; }
+inst() { for i in 1 2 3; do dnf -y install "$@" >> $l 2>&1 && return 0; sleep 4; done; echo "Laden hat nicht geklappt. Prüfe das Internet."; exit 1; }
 case "$1" in
-fern) inst freerdp gtk-vnc2 ;;
-java) case "$2" in 17|21|25) inst java-$2-openjdk-headless ;; *) echo "Diese Java-Version gibt es hier noch nicht."; exit 1 ;; esac ;;
-auf|zu) case "$2" in 25565|8080|8090) ;; *) echo "?"; exit 1 ;; esac
+fern) inst freerdp gtk-vnc2; echo Fertig ;;
+java) case "$2" in 17|21|25) inst java-$2-openjdk-headless; echo Fertig ;; *) echo "Diese Java-Version gibt es hier noch nicht."; exit 1 ;; esac ;;
+podman|deb) n='podman passt'; [ "$1" = deb ] && n+=' distrobox zstd'; rpm -q $n > /dev/null 2>&1 || inst $n
+  u=$(id -nu "${PKEXEC_UID:-x}" 2>/dev/null) && [ "$PKEXEC_UID" -ge 1000 ] || { echo "?"; exit 1; }
+  b=$((524288 + (PKEXEC_UID - 1000) * 65536)) # every user gets his own block of numbers for the containers
+  grep -q "^$u:" /etc/subuid || usermod --add-subuids $b-$((b + 65535)) "$u" >> $l 2>&1 || { echo "Das hat nicht geklappt."; exit 1; }
+  grep -q "^$u:" /etc/subgid || usermod --add-subgids $b-$((b + 65535)) "$u" >> $l 2>&1 || { echo "Das hat nicht geklappt."; exit 1; }
+  echo Fertig ;;
+auf|zu) w=$1; shift; p=$(python3 -I - "$@" <<'P'
+import json, sys
+k = {x["id"]: x["ports"] for x in json.load(open("/usr/share/tigercore/server.json"))}
+if not sys.argv[1:] or any(a not in k for a in sys.argv[1:]): sys.exit(1)
+print(*{p.split(">")[0] for a in sys.argv[1:] for p in k[a] if p[0] != "@"})
+P
+) || { echo "?"; exit 1; }
   systemctl is-active -q firewalld || { echo Fertig; exit 0; }
-  o=--add-port; [ "$1" = zu ] && o=--remove-port
-  firewall-cmd $o=$2/tcp >> $l 2>&1 || [ "$1" = zu ] || { echo "Die Firewall lässt sich nicht öffnen."; exit 1; } # only until the next start of the PC
+  o=--add-port; [ $w = zu ] && o=--remove-port
+  for x in $p; do firewall-cmd $o=$(sed 's/>[0-9]*//' <<< "$x") >> $l 2>&1 || [ $w = zu ] || { echo "Die Firewall lässt sich nicht öffnen."; exit 1; }; done # only until the next start of the PC
   echo Fertig ;;
 *) echo "?"; exit 1 ;;
 esac

@@ -201,7 +201,6 @@ Update-Fenster öffnen|Open update window
 Lizenzen|Licenses
 {}: Das hat nicht geklappt|{}: That didn't work
 Wenig Platz|Low space
-Diese Datei ist für andere Systeme (.deb). Suche das Programm im App-Store oder als .rpm oder .AppImage.|This file is for other systems (.deb). Look for the program in the App Store or as .rpm or .AppImage.
 Achtung: Fremde Programme können Viren enthalten. Mach nur weiter, wenn die Datei von der offiziellen Seite ist.|Careful: unknown programs can contain viruses. Only continue if the file is from the official site.
 TigerCoreOS schaut nach neuen Updates.|TigerCoreOS is looking for new updates.
 Du hast die neueste Version ({}).|You have the newest version ({}).
@@ -651,3 +650,352 @@ Neuer Name|New name
 So heißt der Nutzer überall. Zum Anmelden bleibt es derselbe.|The user is called this everywhere. The login name stays the same.
 JA|YES
 Admin: darf Programme installieren und alles ändern|Admin: may install programs and change everything
+(nur auf diesem PC)|(only on this PC)
+ANMACHEN|SWITCH ON
+ANSEHEN|VIEW
+AUSMACHEN|SWITCH OFF
+Adresse|Address
+Alle Fotos schön sortiert.|All photos nicely sorted.
+Alle schreiben gleichzeitig am selben Text.|Everyone writes the same text together.
+Alles läuft nur in eurem Netz zu Hause. Insgesamt gibt es {} Server zur Auswahl.|Everything runs only in your home network. There are {} servers to choose from.
+Arbeitsspeicher für Minecraft, gilt ab dem nächsten Start|Memory for Minecraft, used from the next start
+Auf jedem Gerät im Browser öffnen:|Open in the browser of any device:
+Auf neue Version bringen|Get the new version
+Aufgaben und Hausaufgaben planen.|Plan tasks and homework.
+Aus|Off
+Baue eigene 3D-Welten und Trickfilme.|Build your own 3D worlds and cartoons.
+Baue eigene Figuren und Blöcke für Minecraft.|Make your own characters and blocks for Minecraft.
+Baue ein riesiges Netz aus Zügen und Flugzeugen.|Build a huge network of trains and planes.
+Bauen, graben, überleben. Passt zu deinem eigenen Minecraft-Server.|Build, dig, survive. Goes with your own Minecraft server.
+Befehl, zum Beispiel: say Hallo|Command, for example: say Hello
+Beim ersten Start steht unten ein Code. Damit wirst du Chef auf dem Server.|The first start shows a code below. It makes you the boss of the server.
+Beim ersten Start steht unten ein Schlüssel (privilege key). Damit wirst du Admin.|The first start shows a privilege key below. It makes you admin.
+Beim ersten Start steht unten ein Schlüssel (token). Damit wirst du Admin.|The first start shows a token below. It makes you admin.
+Beliebte Apps|Popular apps
+Bücher kommen in den Ordner books.|Put books into the folder books.
+Comics, Mangas und Bücher lesen.|Read comics, mangas and books.
+Damit läuft Roblox auf TigerCoreOS.|Runs Roblox on TigerCoreOS.
+Das Programm wird gelöscht. Deine Welten und Dateien bleiben im Ordner TigerServer.|The program is deleted. Your worlds and files stay in the folder TigerServer.
+Das Spiel ließ sich nicht laden. Prüfe das Internet.|The game could not be loaded. Check the internet.
+Das Spiel wird geladen …|Loading the game …
+Das hat nicht geklappt.|That did not work.
+Das hat nicht geklappt: |That did not work: 
+Das neue TeamSpeak.|The new TeamSpeak.
+Dateien und Medien|Files and media
+Dateien vom Handy oder anderen PC holen und schicken.|Get and send files from a phone or another PC.
+Datenbank für eigene Programme und Plugins.|Database for your own programs and plugins.
+Dein eigenes Zuhause für Code.|Your own home for code.
+Deine Musik überall hören.|Hear your music everywhere.
+Deine Scratch-Spiele, nur viel schneller.|Your Scratch games, only much faster.
+Deine Server|Your servers
+Deine eigene Cloud für Dateien, Bilder und Kalender.|Your own cloud for files, pictures and calendars.
+Der Baukasten für Server wird installiert. Das passiert nur einmal …|Installing the server toolkit. This happens only once …
+Der Download war kaputt. Versuch es noch einmal.|The download was broken. Try again.
+Der Klassiker zum Reden.|The classic for talking.
+Der Server hat jetzt die neue Version.|The server now has the new version.
+Der Server ist aus.|The server is off.
+Der Server ist noch nicht bereit.|The server is not ready yet.
+Der Server ließ sich nicht laden. Prüfe das Internet.|The server could not be loaded. Check the internet.
+Der Server läuft, aber nur auf diesem PC. Die Firewall wurde nicht geöffnet.|The server is running, but only on this PC. The firewall was not opened.
+Der Server läuft.|The server is running.
+Der Server startet. Beim ersten Mal dauert das ein paar Minuten.|The server is starting. The first time takes a few minutes.
+Der Server wird beendet und alles gespeichert …|Stopping the server and saving everything …
+Der Server wird geladen …|Loading the server …
+Der Server wird geladen … Teil {}|Loading the server … part {}
+Der Server wurde entfernt.|The server was removed.
+Diagramme und Pläne malen.|Draw diagrams and plans.
+Die Festplatte ist voll.|The disk is full.
+Die Firewall wird geöffnet …|Opening the firewall …
+Die PIN ist neu. Alle müssen sich neu anmelden.|The PIN is new. Everyone has to log in again.
+Die normale Java Edition. Spielt zusammen auf eurer Welt.|The normal Java Edition. Play together in your world.
+Die starke Datenbank für Profis.|The strong database for pros.
+Diesen Server gibt es gerade nicht zum Laden.|This server cannot be loaded right now.
+Eigene Filme und Serien auf Fernseher und Handy.|Your films and series on TV and phone.
+Ein anderer Server oder ein Programm benutzt diesen Platz schon. Beende ihn zuerst.|Another server or program already uses this place. Stop it first.
+Ein zweiter Desktop nur für deine Server. Du kommst von jedem Gerät im WLAN drauf: Windows, Linux, macOS, Android und iPhone.|A second desktop only for your servers. Reach it from any device in the Wi-Fi: Windows, Linux, macOS, Android and iPhone.
+Einer malt, die anderen raten. Geht im Browser.|One draws, the others guess. Works in the browser.
+Fabriken in 3D bauen. Braucht viel RAM.|Build factories in 3D. Needs a lot of RAM.
+Filme kommen in den Ordner media.|Put films into the folder media.
+Fotos kommen in den Ordner originals.|Put photos into the folder originals.
+Freie Klötzchenwelt mit tausenden Mods.|Free block world with thousands of mods.
+Freies Abenteuer in einer Klötzchenwelt.|Free adventure in a block world.
+Für Freunde außerhalb von zu Hause muss am Router der Port geöffnet werden. Dann kann jeder im Internet den Server sehen.|For friends outside your home the port has to be opened in the router. Then everybody on the internet can see the server.
+Für Handy, Konsole und Windows-Version.|For phone, console and the Windows version.
+Für TeamSpeak gelten eigene Regeln (Lizenz). Du findest sie auf teamspeak.com. Bist du einverstanden?|TeamSpeak has its own rules (license). You find them on teamspeak.com. Do you agree?
+Geheimschriften bauen und knacken.|Make and crack secret writing.
+Glasklar reden beim Zocken, ganz ohne Firma.|Crystal clear voice while gaming, no company needed.
+Graben, bauen und Bosse besiegen.|Dig, build and beat bosses.
+Hier öffnen|Open here
+Hol dir den ganzen Sternenhimmel auf den PC.|Get the whole starry sky on your PC.
+Höhlen erkunden und Schätze finden.|Explore caves and find treasures.
+Hörbücher kommen in den Ordner audiobooks.|Put audiobooks into the folder audiobooks.
+Hörbücher und Podcasts.|Audiobooks and podcasts.
+Im Spiel beim Server-Manager die Adresse eingeben und den Server übernehmen.|Enter the address in the game's server manager and claim the server.
+Java Edition mit Mods für Fabric.|Java Edition with Fabric mods.
+Java Edition mit Mods für Quilt.|Java Edition with Quilt mods.
+Java Edition, sehr schnell und mit Plugins.|Java Edition, very fast and with plugins.
+Java wird installiert …|Installing Java …
+Kart-Rennen mit Freunden, auch zu zweit an einem PC.|Kart racing with friends, even two on one PC.
+Launcher und Co|Launchers and more
+Leg gleich nach dem ersten Start dein Konto an. Wer zuerst kommt, wird Chef.|Create your account right after the first start. The first one becomes the boss.
+Läuft|Running
+Male wie ein Profi, mit hunderten Pinseln.|Paint like a pro with hundreds of brushes.
+Mehr|More
+Misst, wie schnell euer WLAN zu Hause ist.|Measures how fast your home Wi-Fi is.
+Mods kommen in den Ordner mods.|Put mods into the folder mods.
+Monster fangen und Basen bauen. Braucht sehr viel RAM.|Catch monsters and build bases. Needs very much RAM.
+Musik kommt in den Ordner music.|Put music into the folder music.
+Name|Name
+Ordner auf allen Geräten gleich halten.|Keep folders the same on all devices.
+PIN|PIN
+Passwort|Password
+Plugins kommen in den Ordner plugins.|Put plugins into the folder plugins.
+Programmiere dein erstes eigenes Spiel.|Program your first own game.
+Programmieren mit Kästchen und Linien.|Program with boxes and lines.
+Schickt Nachrichten an dein Handy.|Sends messages to your phone.
+Schneide Videos mit Effekten und Musik.|Cut videos with effects and music.
+Schnelle Notizen wie ein Tagebuch.|Quick notes like a diary.
+Server entfernen|Remove server
+Server suchen …|Search servers …
+Steuert Lampen, Steckdosen und Sensoren.|Controls lamps, sockets and sensors.
+Suche|Search
+Tipp für dich|Tip for you
+VS Code im Browser, von überall programmieren.|VS Code in the browser, program from anywhere.
+Video|Video
+Was der Server sagt|What the server says
+Webseiten, die rechnen und speichern können.|Websites that can calculate and save.
+Werde DJ mit zwei Plattentellern.|Be a DJ with two turntables.
+Wie Paper, mit noch mehr lustigen Einstellungen.|Like Paper, with even more fun settings.
+Wikinger-Abenteuer für bis zu 10 Freunde.|Viking adventure for up to 10 friends.
+Zeichnen und Skizzen im Browser.|Drawing and sketches in the browser.
+Zeigt, ob deine Server und Seiten laufen.|Shows if your servers and sites are running.
+Zum Mitspielen brauchst du die Game-ID. Sie steht unten in der Anzeige.|To join you need the game ID. It is shown below.
+Zusammen arbeiten|Work together
+Zusammen eine riesige Fabrik bauen.|Build a huge factory together.
+Zustand|State
+Über 80 kleine Helfer für Technik-Fans.|More than 80 little helpers for tech fans.
+2D-Animationen|2D animations
+3D-Modelle für Minecraft|3D models for Minecraft
+3D-Teile aus Code|3D parts from code
+Adressbuch|Address book
+Alle Chats in einem Fenster|All chats in one window
+Alle Spiele an einem Ort|All games in one place
+Alle chemischen Elemente|All chemical elements
+Alte Konsolen in einem Programm|Old consoles in one program
+AppImages einbauen|Integrate AppImages
+Apps fürs Handy|Apps for phones
+Apps verwalten|Manage apps
+Bauteile konstruieren|Design parts
+Besserer Klang und Bass|Better sound and bass
+Bilder kleiner machen|Make pictures smaller
+Bildschirm aufnehmen|Record the screen
+Bildschirmfotos|Screenshots
+Bildschirmfotos bemalen|Draw on screenshots
+Browser|Browser
+Browser mit Werbeblocker|Browser with ad blocker
+Browser von Microsoft|Browser from Microsoft
+Browser zum Anpassen|Browser to customise
+Brüche üben|Practise fractions
+Bunte Kugeln abschießen|Shoot colourful bubbles
+Bunte Lichter am PC|Colourful lights on the PC
+Bunte Zettel|Colourful notes
+Büchersammlung|Book collection
+C und C++|C and C++
+C# und Unity|C# and Unity
+CPU, RAM und Grafik anzeigen|Shows CPU, RAM and graphics
+Chat über Matrix|Chat over Matrix
+Container verwalten|Manage containers
+DJ sein|Be a DJ
+Dateien in der Cloud|Files in the cloud
+Dateien verschlüsseln|Encrypt files
+Datenbanken ansehen|View databases
+Der Klassiker|The classic
+Diesen PC zum Streamen freigeben|Stream from this PC
+Discord mit Extras|Discord with extras
+Doppelte Dateien finden|Find duplicate files
+Duell mit Lichtspuren|Duel with light trails
+E-Books lesen|Read e-books
+Editor für die Tastatur|Editor for the keyboard
+Ein Reich durch die Geschichte führen|Lead an empire through history
+Einfach malen|Simple painting
+Einfacher Videoplayer|Simple video player
+Fallende Blöcke|Falling blocks
+Fallende Blöcke stapeln|Stack falling blocks
+Fantasy-Strategie|Fantasy strategy
+Fernsteuerung für Profis|Remote control for pros
+Figuren für Spiele malen|Draw characters for games
+Filme vom eigenen Server|Films from your own server
+Firefox ohne Sammeln von Daten|Firefox without data collection
+Flieger gegen Hochhäuser|Plane against skyscrapers
+Fotos entwickeln|Develop photos
+Fotos mit der Webcam|Photos with the webcam
+Freizeitpark bauen|Build a theme park
+Für 3D-Drucker|For 3D printers
+Für Bambu-Drucker|For Bambu printers
+Für Teams|For teams
+Game Boy Advance|Game Boy Advance
+GameCube und Wii|GameCube and Wii
+Git ansehen|View Git
+Git mit Bildern|Git with pictures
+Gleiche Steine finden|Find matching tiles
+Grafikkarte testen|Test the graphics card
+Hausaufgaben und Aufgaben|Homework and tasks
+Igel gegen Igel|Hedgehog against hedgehog
+In Dateien reinschauen|Look inside files
+Infos von Liedern ändern|Change song details
+Java|Java
+Kacheln richtig legen|Place tiles correctly
+Kart-Rennen von Fans|Kart racing by fans
+Karten für den Raspberry Pi|Cards for the Raspberry Pi
+Kino auf dem Fernseher|Cinema on the TV
+Kleine Bilder groß und scharf|Small pictures big and sharp
+Kleine Datenbanken|Small databases
+Kleine Elektronik steuern|Control small electronics
+Kleiner Browser|Small browser
+Kleiner Editor|Small editor
+Kleiner Musikplayer|Small music player
+Kunst aus Code|Art from code
+Labyrinth mit Bomben|Maze with bombs
+Landkarte|Map
+Lieder richtig benennen|Name songs correctly
+Länder und Hauptstädte|Countries and capitals
+Malen wie früher|Paint like in the old days
+Mauer mit Ball zerstören|Break the wall with a ball
+Mehr Windows-Spiele in Steam|More Windows games in Steam
+Microsoft Teams|Microsoft Teams
+Minecraft mit mehr FPS|Minecraft with more FPS
+Minecraft-Modpacks|Minecraft modpacks
+Minecraft-Mods mit einem Klick|Minecraft mods with one click
+Minen suchen|Find mines
+Mit Freunden zusammen spielen|Play together with friends
+Mit dem Raumschiff handeln|Trade with a spaceship
+Mit dem Stift schreiben|Write with a pen
+Musik produzieren|Produce music
+Musik verstehen|Understand music
+Müll löschen|Clean up junk
+Netzwerk verstehen|Understand networks
+Noten schreiben|Write sheet music
+Notizen|Notes
+Notizen verbinden|Connect notes
+Ordner vergleichen|Compare folders
+Ordner überall gleich|Same folders everywhere
+PC aus der Ferne steuern|Control a PC from afar
+PDF lesen und markieren|Read and mark PDFs
+PDF-Seiten sortieren|Sort PDF pages
+PHP|PHP
+PSP|PSP
+Passt zum Jellyfin-Server|Goes with the Jellyfin server
+Passt zum Mumble-Server|Goes with the Mumble server
+Passt zum Nextcloud-Server|Goes with the Nextcloud server
+Passwörter auf allen Geräten|Passwords on all devices
+Pinguin rutscht den Berg runter|Penguin slides down the hill
+Pixelbilder und Animationen|Pixel art and animations
+Platz als buntes Bild|Space as a colourful picture
+PlayStation 1|PlayStation 1
+PlayStation 2|PlayStation 2
+PlayStation übers Netz spielen|Play PlayStation over the network
+Podcasts hören|Listen to podcasts
+Programme für Linux|Programs for Linux
+Programmieren mit Schildkröte|Program with a turtle
+Python für Anfänger|Python for beginners
+Quellen für Referate|Sources for papers
+Radio aus aller Welt|Radio from all over the world
+Rasantes Kart-Rennen|Fast kart racing
+Reden beim Zocken|Talk while gaming
+Rennen mit Lichtspuren|Race with light trails
+Roblox Studio|Roblox Studio
+Roblox spielen|Play Roblox
+Ruhiger, schöner Browser|Calm, beautiful browser
+Schlagzeug am PC|Drums on the PC
+Schlange mit Freunden|Snake with friends
+Schneller Editor|Fast editor
+Schnelles Hüpfspiel von Fans|Fast platformer by fans
+Schnittstellen testen|Test interfaces
+Schöner Musikplayer|Beautiful music player
+Schöner Videoplayer|Beautiful video player
+Schützt vor Verfolgung|Protects from tracking
+Scratch in schnell|Scratch but fast
+Sehr schneller Editor|Very fast editor
+Sicher im fremden WLAN|Safe on foreign Wi-Fi
+Sicherungen machen|Make backups
+Siedlung aufbauen|Build a settlement
+Spiele in Lua|Games in Lua
+Spiele ohne Code bauen|Make games without code
+Spiele vom anderen PC streamen|Stream games from another PC
+Spielt alles ab|Plays everything
+Stimme aufnehmen|Record your voice
+Super Nintendo|Super Nintendo
+Tausende kleine Spiele|Thousands of small games
+Termine|Dates
+Tippen lernen|Learn to type
+Ton abspielen|Play sound
+Tonstudio|Recording studio
+USB-Sticks zum Installieren|USB sticks for installing
+VS Code ganz frei|VS Code, completely free
+Verkehr planen|Plan traffic
+Video kürzen|Shorten a video
+Videoanrufe ohne Konto|Video calls without an account
+Videos anschauen|Watch videos
+Videos schneiden für Profis|Cut videos for pros
+Videos schneiden, ganz leicht|Cut videos, very easy
+Videos zusammenfügen|Join videos
+Vokabeln|Vocabulary
+Vokabeln abfragen|Test your vocabulary
+Was braucht so viel Platz?|What needs so much space?
+Was läuft gerade?|What is running?
+Wasserrohre verbinden|Connect water pipes
+Webseiten für Profis|Websites for pros
+Wecker, Stoppuhr und Timer|Alarm, stopwatch and timer
+WhatsApp am PC|WhatsApp on the PC
+Wie wird das Wetter?|What will the weather be?
+Word, Excel und PowerPoint öffnen|Open Word, Excel and PowerPoint
+Wörter raten|Guess words
+ZIP, 7z und RAR|ZIP, 7z and RAR
+Zahlen zusammenschieben|Push numbers together
+Zahlenrätsel|Number puzzle
+Zeichentrick für Profis|Cartoons for pros
+Zeichentrick machen|Make cartoons
+Züge, Busse und Flugzeuge|Trains, buses and planes
+Über 80 Kartenspiele|More than 80 card games
+Übersetzen|Translate
+Server-Desktop|Server desktop
+Ein zweiter Desktop für deine Server. Öffne ihn mit jedem Gerät im Browser.|A second desktop for your servers. Open it with the browser of any device.
+Neues, ruhiges Aussehen|New, calm look
+Klar und schlicht. Das Glas gibt es noch in Einstellungen, Aussehen.|Clear and simple. The glass is still in Settings, Look.
+Server-Desktop und 44 Server|Server desktop and 44 servers
+Über 260 Apps im Store|More than 260 apps in the store
+Mit eigener Minecraft-Ecke, Sober und vielen neuen Spielen.|With its own Minecraft corner, Sober and many new games.
+Eigenes Start-Menü|Own start menu
+Schön mit Bild und Logos. An und aus in Einstellungen, Start-Menü.|With a picture and logos. On and off in Settings, Start menu.
+Dateien mit .deb|Files with .deb
+Doppelklick auf die Datei, dann wird sie installiert.|Double-click the file to install it.
+Start-Menü|Start menu
+Das Menü beim Einschalten vom PC. Hier suchst du aus, welches System startet.|The menu when the PC is switched on. Choose here which system starts.
+Das geht erst, wenn TigerCoreOS installiert ist.|This works once TigerCoreOS is installed.
+Eigenes TigerCore-Menü|Own TigerCore menu
+Mit Bild und Logos. Aus: das einfache Menü mit Text.|With a picture and logos. Off: the simple text menu.
+So lange warten|Wait this long
+Danach startet TigerCoreOS von allein|Then TigerCoreOS starts by itself
+{} Sekunden|{} seconds
+Mein Hintergrund|My wallpaper
+Andere Systeme auf diesem PC im Menü: {}|Other systems of this PC in the menu: {}
+Fertig. Du siehst es beim nächsten Einschalten.|Done. You will see it the next time you switch on.
+Stil|Style
+Klar ist ruhig und schlicht. Glas glänzt.|Clear is calm and simple. Glass shines.
+Klar|Clear
+Ein Programm als .deb.|A program as .deb.
+Diese .deb-Datei ist kaputt. Lade sie noch einmal.|This .deb file is broken. Download it again.
+Der Baukasten für .deb wird installiert. Das passiert nur einmal …|Installing the .deb toolkit. This happens only once …
+Die Umgebung für .deb wird geladen. Das dauert ein paar Minuten, aber nur beim ersten Mal …|Loading the .deb environment. It takes a few minutes, only the first time …
+Die Umgebung startet …|Starting the environment …
+Das Programm wird installiert …|Installing the program …
+Wird entfernt …|Removing …
+Das Programm ist weg.|The program is gone.
+Minecraft mit vielen Extras|Minecraft with many extras
+Schlank und schnell|Slim and fast
+Viele Versionen und Modpacks|Many versions and modpacks
+PvP-Client aus Deutschland|PvP client from Germany
+Modpacks von CurseForge|Modpacks from CurseForge
+Sieht aus wie der alte Launcher|Looks like the old launcher
+Die Handy-Version am PC spielen|Play the phone version on the PC
+Teile deiner Welt löschen oder kopieren|Delete or copy parts of your world
