@@ -529,7 +529,7 @@ class Settings:
     def ch(s, v, t, d, k, opts, df): s.choice(v, t, d, opts, conf(k, df) or df, lambda x: (conf_set(k, x), s.tell("say reload")))
     def sub(s, v, t): l = label(t, "h2"); l.set_margin_top(8); v.pack_start(l, False, False, 0)
     def dock(s, v):
-        s.head(v, "Dock", "Zieh ein Symbol mit der Maus nach links oder rechts, um es zu verschieben."); s.sw(v, "Dock auf allen Bildschirmen", "Jeder Bildschirm bekommt sein eigenes Dock", "dockall", "0"); s.sw(v, "Dock immer anzeigen", "Aus: es versteckt sich, wenn ein Fenster darüber ist", "dockstay"); s.sl(v, "Größe der Dock-Symbole", "Die Symbole unten in der Leiste", "docksize", 34, 50, 46); s.sw(v, "Symbole wachsen", "wenn die Maus im Dock drüber geht", "dockzoom"); s.sw(v, "Symbole hüpfen", "wenn eine App startet", "dockhop"); s.sw(v, "Namen anzeigen", "über dem Symbol unter der Maus", "docknames")
+        s.head(v, "Dock", "Zieh ein Symbol mit der Maus nach links oder rechts, um es zu verschieben."); s.sw(v, "Dock auf allen Bildschirmen", "Jeder Bildschirm bekommt sein eigenes Dock", "dockall", "0"); s.sw(v, "Dock immer anzeigen", "Aus: Es ist weg, wenn ein Fenster darüber liegt. Die Tiger-Taste holt es zurück.", "dockstay"); s.sw(v, "Dock mit der Maus holen", "An: Ein verstecktes Dock kommt, wenn die Maus ganz unten ist", "dockmaus", "0"); s.sl(v, "Größe der Dock-Symbole", "Die Symbole unten in der Leiste", "docksize", 34, 50, 46); s.sw(v, "Symbole wachsen", "wenn die Maus im Dock drüber geht", "dockzoom"); s.sw(v, "Symbole hüpfen", "wenn eine App startet", "dockhop"); s.sw(v, "Namen anzeigen", "über dem Symbol unter der Maus", "docknames")
         s.line(v, "Dock zurücksetzen", "Alle Symbole wie am Anfang", button("Zurücksetzen", lambda: (conf_set("dock", ""), s.tell("say reload")), "gray"))
     def bar(s, v):
         s.head(v, "Leiste und Uhr"); s.sw(v, "Datum in der Leiste", "neben der Uhrzeit", "bardate"); s.sw(v, "Sekunden anzeigen", "in der Leiste oben", "sec", "0"); s.sw(v, "12-Stunden-Uhr", "3:30 PM statt 15:30", "h12", "0"); s.sl(v, "Größe vom Logo", "oben links, gilt nach dem nächsten Anmelden", "logo", 16, 28, 24); s.sub(v, "Uhr auf dem Desktop"); e = Gtk.Entry(text=conf("spruch"), placeholder_text=tr("zum Beispiel: Hallo Chef!"), max_length=34, width_chars=22); e.connect("changed", lambda w: (conf_set("spruch", w.get_text().strip()), s.tell("say reload"))); s.line(v, "Dein Spruch", "statt Guten Tag", e); s.sw(v, "Uhr anzeigen", "Das Glas-Fenster auf dem Desktop", "widget"); s.ch(v, "Platz", "Wo die Uhr steht", "widgetpos", [("rechts", "Rechts"), ("mitte", "Mitte"), ("links", "Links")], "rechts"); s.sw(v, "Prozessor, RAM und Speicher", "die drei Kreise unter der Uhr", "widgetvals")
@@ -642,7 +642,24 @@ class Settings:
         if x:
             try: b = GdkPixbuf.Pixbuf.new_from_file(x); q = min(b.get_width(), b.get_height()); b.new_subpixbuf((b.get_width() - q) // 2, (b.get_height() - q) // 2, q, q).scale_simple(256, 256, GdkPixbuf.InterpType.BILINEAR).savev(os.path.expanduser("~/.config/tiger-profil.png"), "png", [], []); s.tell("say reload"); s.show("users")
             except GLib.Error as e: say("Das Bild geht nicht", e.message)
+    def mypw(s):
+        """own PIN or password: old and new in one window, without another question"""
+        d = Gtk.Dialog(title=tr("PIN oder Passwort ändern"), transient_for=s.w, modal=True, use_header_bar=0); b = d.get_content_area(); b.set_border_width(22); b.set_spacing(12); b.add(label("PIN oder Passwort ändern", "h2")); b.add(label("Damit meldest du dich an und erlaubst Sachen. Nur Zahlen sind auch gut.", "dim", wrap=True, chars=42)); e = [Gtk.Entry(visibility=False) for _ in range(3)]; [b.add(box(True, 4, label(n, "small"), x)) for n, x in zip(("Jetzige PIN oder Passwort", "Neue PIN oder Passwort", "Neue noch einmal"), e)]; why = label("", "orange", wrap=True, chars=42); b.add(why); go_ = button("Ändern", lambda: do()); b.add(go_)
+        def do(*_):
+            o, n, m = [x.get_text() for x in e]
+            if not o: why.set_text("Gib zuerst die jetzige PIN ein."); e[0].grab_focus(); return
+            if len(n) < 4: why.set_text("Die neue braucht mindestens 4 Zeichen."); e[1].grab_focus(); return
+            if n != m: why.set_text("Die beiden neuen sind nicht gleich."); e[2].grab_focus(); return
+            if not go_.get_sensitive(): return
+            go_.set_sensitive(False); why.set_text("Einen Moment …")
+            def done(r):
+                x = ((getattr(r, "stdout", "") or "").strip().splitlines() or ["Das hat nicht geklappt."])[-1]; go_.set_sensitive(True)
+                if getattr(r, "returncode", 1) == 0: d.response(1); say("PIN oder Passwort", x)
+                else: why.set_text(x)
+            bg(lambda: subprocess.run(["pkexec", "/usr/libexec/tigercore-mypw"], input=o + "\n" + n + "\n", capture_output=True, text=True), done)
+        [x.connect("activate", do) for x in e]; d.show_all(); d.run(); d.destroy()
     def pw(s, u):
+        if u == GLib.get_user_name(): s.mypw(); return
         d = Gtk.Dialog(title=tr("Neues Passwort"), transient_for=s.w, modal=True, use_header_bar=0); b = d.get_content_area(); b.set_border_width(22); b.set_spacing(12); b.add(label(f"Neues Passwort für {u}", "h2")); e = [Gtk.Entry(visibility=False, placeholder_text=tr(t)) for t in ("Neues Passwort", "Noch einmal")]; [b.add(x) for x in e]; b.add(button("Ändern", lambda: d.response(1))); e[1].connect("activate", lambda *_: d.response(1)); d.show_all(); r = d.run(); p = [x.get_text() for x in e]; d.destroy()
         if r != 1: return
         if len(p[0]) < 4 or p[0] != p[1]: say("Passwort nicht geändert", "Beide müssen gleich sein und mindestens 4 Zeichen haben."); return

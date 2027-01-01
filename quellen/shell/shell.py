@@ -514,7 +514,7 @@ class Shell:
     def apply(s):
         if (conf("lang") or "de") != tr.lang or os.path.exists(SFLAG) != SECRET: os.execv(sys.executable, [sys.executable, os.path.realpath(__file__)])
         global WMSEND; WMSEND = s.wm.send; [(d.sizes(), d.place()) for d in s.desks]; n = lambda k, d: int(conf(k, str(d)) or d)
-        for l in (f"night {n('night', 0)}", f"slow {n('slow', 100)}", f"side {n('side', 0)}", f"repeat {n('rate', 28)} {n('delay', 450)}", f"dockstay {n('dockstay', 1)}", f"widget {dict(rechts=0, mitte=1, links=2).get(conf('widgetpos'), 0)}"): s.wm.send(l)
+        for l in (f"night {n('night', 0)}", f"slow {n('slow', 100)}", f"side {n('side', 0)}", f"repeat {n('rate', 28)} {n('delay', 450)}", f"dockstay {n('dockstay', 1)} {n('dockmaus', 0)}", f"widget {dict(rechts=0, mitte=1, links=2).get(conf('widgetpos'), 0)}"): s.wm.send(l)
         screens_put(s.wm); s.bar.tick(); s.widget.a.queue_draw()
         [(d.w.set_visible(conf("desk", "1") == "1"), d.a.queue_draw()) for d in s.desks]; css_load(); s.wm.send(look_line()); s.widget.a.queue_draw(); s.wm.send("screens?")
         s.docks_fill(True); s.widget.w.set_visible(conf("widget", "1") == "1"); s.wm.send("anim " + (conf("anim") or "1")); s.wm.send(f"mouse {conf('mspeed') or 0} {conf('mleft') or 0} {conf('mnatural') or 0}"); k = conf("kbd"); k and s.wm.send("kbd " + k)

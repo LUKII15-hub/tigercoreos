@@ -1,0 +1,16 @@
+#!/usr/bin/python3 -I
+"""changes only the own password or PIN: the person types the old one and the new one in one window, no second question.
+Runs as root; who is asking comes from pkexec, never from the input. stdin: two lines, old and new"""
+import fcntl, hmac, os, pwd, subprocess, sys, time, warnings
+warnings.simplefilter("ignore"); import crypt
+def end(t, c=1): print(t); sys.exit(c)
+u = pwd.getpwuid(int(os.environ["PKEXEC_UID"]))
+if not 1000 <= u.pw_uid < 60000: end("Das geht mit diesem Nutzer nicht.")
+old, new = (sys.stdin.read(4096).split("\n") + ["", ""])[:2]
+lock = open("/run/tigercore-mypw.lock", "w"); fcntl.flock(lock, fcntl.LOCK_EX); time.sleep(1.5) # one try after the other, so nobody can guess fast
+h = next((l.split(":")[1] for l in open("/etc/shadow") if l.split(":")[0] == u.pw_name), "!")
+if h.startswith(("!", "*")) or h and not hmac.compare_digest(crypt.crypt(old, h) or "", h): end("Die alte PIN oder das alte Passwort stimmt nicht.")
+if len(new) < 4: end("Das neue braucht mindestens 4 Zeichen.")
+if ":" in u.pw_name or "\r" in new: end("?")
+r = subprocess.run(["chpasswd"], input=f"{u.pw_name}:{new}\n", capture_output=True, text=True)
+end("Fertig! Ab jetzt gilt das Neue.", 0) if r.returncode == 0 else end("Das hat nicht geklappt.")

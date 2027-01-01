@@ -999,3 +999,30 @@ Modpacks von CurseForge|Modpacks from CurseForge
 Sieht aus wie der alte Launcher|Looks like the old launcher
 Die Handy-Version am PC spielen|Play the phone version on the PC
 Teile deiner Welt löschen oder kopieren|Delete or copy parts of your world
+Deine PIN oder dein Passwort, so wie beim Anmelden:|Your PIN or password, the same as for logging in:
+PIN oder Passwort von {}:|PIN or password of {}:
+Das stimmt nicht. Nimm dieselbe PIN oder dasselbe Passwort wie beim Anmelden.|That is not right. Use the same PIN or password as for logging in.
+Gib zuerst deine PIN oder dein Passwort ein.|Enter your PIN or password first.
+Prüfe …|Checking …
+Die Feststelltaste ist an. Alles wird GROSS geschrieben.|Caps Lock is on. Everything is written in CAPITALS.
+PIN oder Passwort ändern|Change PIN or password
+Damit meldest du dich an und erlaubst Sachen. Nur Zahlen sind auch gut.|You use it to log in and to allow things. Only numbers are fine too.
+Jetzige PIN oder Passwort|Current PIN or password
+Neue PIN oder Passwort|New PIN or password
+Neue noch einmal|New one again
+Gib zuerst die jetzige PIN ein.|Enter the current PIN first.
+Die neue braucht mindestens 4 Zeichen.|The new one needs at least 4 characters.
+Die beiden neuen sind nicht gleich.|The two new ones are not the same.
+Die alte PIN oder das alte Passwort stimmt nicht.|The old PIN or password is not right.
+Fertig! Ab jetzt gilt das Neue.|Done! The new one counts from now on.
+Aus: Es ist weg, wenn ein Fenster darüber liegt. Die Tiger-Taste holt es zurück.|Off: It is gone when a window covers it. The Tiger key brings it back.
+Dock mit der Maus holen|Get the dock with the mouse
+An: Ein verstecktes Dock kommt, wenn die Maus ganz unten ist|On: A hidden dock appears when the mouse is at the very bottom
+Erlauben geht jetzt|Allowing works now
+Deine PIN wurde nicht angenommen, auch wenn sie richtig war. Der Fehler ist weg.|Your PIN was not accepted even when it was right. The bug is gone.
+Zahlenfeld zum Anklicken|Number pad to click
+Beim Erlauben. Auch der Nummernblock der Tastatur geht jetzt von Anfang an.|When allowing things. The number block of the keyboard works from the start now too.
+PIN ändern ohne Umweg|Change the PIN directly
+Alte und neue PIN in einem Fenster. Einstellungen, Benutzer, Passwort.|Old and new PIN in one window. Settings, Users, Password.
+Dock bleibt weg|The dock stays away
+Ist „immer anzeigen“ aus, kommt es nicht mehr mit der Maus, nur mit der Tiger-Taste.|With “always show” off it no longer comes with the mouse, only with the Tiger key.

@@ -27,6 +27,7 @@
 #include <wlr/interfaces/wlr_buffer.h>
 #include <wlr/render/allocator.h>
 #include <wlr/render/wlr_renderer.h>
+#include <wlr/interfaces/wlr_keyboard.h>
 #include <wlr/types/wlr_compositor.h>
 #include <wlr/types/wlr_cursor.h>
 #include <wlr/types/wlr_cursor_shape_v1.h>
@@ -115,7 +116,7 @@ static struct {
 		req_cursor, req_sel, req_psel, req_drag, start_drag, req_shape, new_con, layout_change;
 } S;
 
-static int anim_off, m_speed, m_left, m_nat, m_side, m_night, m_rate = 28, m_delay = 450, m_slow = 100; static char main_screen[64]; static int m_dock = 1, m_wpos, m_neon; static bool low; static bool no_input(struct wlr_scene_buffer *b, double *x, double *y); static uint32_t now(void); static void motion(uint32_t t); static void glass(struct view *v); static void shade(struct view *v); static void arrange(void); static void focus_view(struct view *v); static void draw_title(struct view *v); static void tell(const char *fmt, ...);
+static int anim_off, m_speed, m_left, m_nat, m_side, m_night, m_rate = 28, m_delay = 450, m_slow = 100; static char main_screen[64]; static int m_dock = 1, m_dmouse, m_wpos, m_neon; static bool low; static bool no_input(struct wlr_scene_buffer *b, double *x, double *y); static uint32_t now(void); static void motion(uint32_t t); static void glass(struct view *v); static void shade(struct view *v); static void arrange(void); static void focus_view(struct view *v); static void draw_title(struct view *v); static void tell(const char *fmt, ...);
 
 /* ---------- cairo pictures as buffers ---------- */
 struct cbuf { struct wlr_buffer base; cairo_surface_t *s; };
@@ -369,6 +370,7 @@ done:
 	wlr_scene_buffer_set_buffer(v->glass, &b->base); wlr_scene_buffer_set_opacity(v->glass, v->al); wlr_scene_node_set_position(&v->glass->node, -P, dy - P); wlr_buffer_drop(&b->base); }
 
 /* ---------- where things go ---------- */
+static bool menu_open(void) { struct view *o; wl_list_for_each(o, &S.views, link) if (o->shell == SH_MENU && o->mapped) return true; return false; } // the hidden dock comes together with the start menu
 static void arrange(void) {
 	struct view *v;
 	wl_list_for_each(v, &S.views, link) {
@@ -377,7 +379,7 @@ static void arrange(void) {
 		switch (v->shell) {
 		case SH_BAR: x = p.x; y = p.y; if (v->w != p.width) wlr_xdg_toplevel_set_size(v->top, p.width, BAR_H); break;
 		case SH_DOCK: case SH_UPD: { bool dk = v->shell == SH_DOCK; int B = p.y + p.height; x = dk ? p.x + (p.width - v->w) / 2 : p.x + p.width - v->w - 16; ry = dk ? B - v->h : B - v->h - 16;
-			if (dk && !m_dock && !(low && wlr_box_contains_point(&p, S.cur->x, S.cur->y))) { struct view *o; wl_list_for_each(o, &S.views, link) if (normal(o) && !o->minimized && o->y + o->h > B - DOCK_G - DOCK_M && o->x < x + v->w && o->x + o->w > x) { ry = B + 4; break; } }
+			if (dk && !m_dock && !(m_dmouse && low && wlr_box_contains_point(&p, S.cur->x, S.cur->y)) && !menu_open()) { struct view *o; wl_list_for_each(o, &S.views, link) if (normal(o) && !o->minimized && o->y + o->h > B - DOCK_G - DOCK_M && o->x < x + v->w && o->x + o->w > x) { ry = B + 4; break; } }
 			y = ry; break; }
 		case SH_DESK: { int b = v->scr[0] ? 0 : BAR_H; x = p.x; y = p.y + b; if (v->w != p.width || v->h != p.height - b) wlr_xdg_toplevel_set_size(v->top, p.width, p.height - b); break; }
 		case SH_WIDGET: x = m_wpos == 2 ? p.x + 140 : m_wpos == 1 ? p.x + (p.width - v->w) / 2 : p.x + p.width - v->w - 26; y = p.y + BAR_H + 26; break;
@@ -579,16 +581,18 @@ static void k_key(struct wl_listener *l, void *d) {
 	if (!done) wlr_seat_keyboard_notify_key(S.seat, e->time_msec, e->keycode, e->state); }
 static void k_destroy(struct wl_listener *l, void *d) { struct keyboard *k = wl_container_of(l, k, destroy); wl_list_remove(&k->mods.link); wl_list_remove(&k->key.link); wl_list_remove(&k->destroy.link); free(k); }
 struct dev { struct wl_list link; struct wlr_input_device *d; struct wl_listener destroy; }; static struct wl_list devs; static char kbd_layout[24];
+static void numlock(struct wlr_keyboard *k) { // the number block types numbers from the start, otherwise a PIN typed there never arrives
+	if (!k->keymap) return; xkb_mod_index_t i = xkb_keymap_mod_get_index(k->keymap, XKB_MOD_NAME_NUM); if (i != XKB_MOD_INVALID) wlr_keyboard_notify_modifiers(k, k->modifiers.depressed, k->modifiers.latched, k->modifiers.locked | (1u << i), k->modifiers.group); }
 static void dev_apply(struct wlr_input_device *d) {
 	if (d->type == WLR_INPUT_DEVICE_POINTER && wlr_input_device_is_libinput(d)) { struct libinput_device *li = wlr_libinput_get_device_handle(d); if (libinput_device_config_accel_is_available(li)) libinput_device_config_accel_set_speed(li, (m_speed > 100 ? 100 : m_speed) / 100.0); if (libinput_device_config_left_handed_is_available(li)) libinput_device_config_left_handed_set(li, m_left);
 		if (libinput_device_config_scroll_has_natural_scroll(li)) libinput_device_config_scroll_set_natural_scroll_enabled(li, m_nat || libinput_device_config_tap_get_finger_count(li) > 0); }
-	if (d->type == WLR_INPUT_DEVICE_KEYBOARD && kbd_layout[0]) { struct xkb_context *x = xkb_context_new(XKB_CONTEXT_NO_FLAGS); struct xkb_rule_names n = {.layout = kbd_layout}; struct xkb_keymap *m = xkb_keymap_new_from_names(x, &n, XKB_KEYMAP_COMPILE_NO_FLAGS); if (m) wlr_keyboard_set_keymap(wlr_keyboard_from_input_device(d), m); xkb_keymap_unref(m); xkb_context_unref(x); } }
+	if (d->type == WLR_INPUT_DEVICE_KEYBOARD && kbd_layout[0]) { struct xkb_context *x = xkb_context_new(XKB_CONTEXT_NO_FLAGS); struct xkb_rule_names n = {.layout = kbd_layout}; struct xkb_keymap *m = xkb_keymap_new_from_names(x, &n, XKB_KEYMAP_COMPILE_NO_FLAGS); if (m) { wlr_keyboard_set_keymap(wlr_keyboard_from_input_device(d), m); numlock(wlr_keyboard_from_input_device(d)); } xkb_keymap_unref(m); xkb_context_unref(x); } }
 static void devs_apply(void) { struct dev *v; wl_list_for_each(v, &devs, link) dev_apply(v->d); }
 static void dev_destroy(struct wl_listener *l, void *d) { struct dev *v = wl_container_of(l, v, destroy); wl_list_remove(&v->link); wl_list_remove(&v->destroy.link); free(v); }
 static void new_input(struct wl_listener *l, void *d) {
 	struct wlr_input_device *dev = d; static bool ptr;
 	if (dev->type == WLR_INPUT_DEVICE_KEYBOARD) { struct keyboard *k = calloc(1, sizeof *k); k->k = wlr_keyboard_from_input_device(dev); struct xkb_context *x = xkb_context_new(XKB_CONTEXT_NO_FLAGS); struct xkb_keymap *m = xkb_keymap_new_from_names(x, NULL, XKB_KEYMAP_COMPILE_NO_FLAGS);
-		if (m) wlr_keyboard_set_keymap(k->k, m); xkb_keymap_unref(m); xkb_context_unref(x); wlr_keyboard_set_repeat_info(k->k, m_rate, m_delay); k->mods.notify = k_mods; wl_signal_add(&k->k->events.modifiers, &k->mods); k->key.notify = k_key; wl_signal_add(&k->k->events.key, &k->key); k->destroy.notify = k_destroy; wl_signal_add(&dev->events.destroy, &k->destroy); wlr_seat_set_keyboard(S.seat, k->k); }
+		if (m) wlr_keyboard_set_keymap(k->k, m); xkb_keymap_unref(m); xkb_context_unref(x); wlr_keyboard_set_repeat_info(k->k, m_rate, m_delay); k->mods.notify = k_mods; wl_signal_add(&k->k->events.modifiers, &k->mods); k->key.notify = k_key; wl_signal_add(&k->k->events.key, &k->key); k->destroy.notify = k_destroy; wl_signal_add(&dev->events.destroy, &k->destroy); numlock(k->k); wlr_seat_set_keyboard(S.seat, k->k); }
 	else if (dev->type == WLR_INPUT_DEVICE_POINTER) { ptr = true; wlr_cursor_attach_input_device(S.cur, dev); if (wlr_input_device_is_libinput(dev)) { struct libinput_device *li = wlr_libinput_get_device_handle(dev); if (libinput_device_config_tap_get_finger_count(li) > 0) { libinput_device_config_tap_set_enabled(li, LIBINPUT_CONFIG_TAP_ENABLED); if (libinput_device_config_scroll_has_natural_scroll(li)) libinput_device_config_scroll_set_natural_scroll_enabled(li, 1); } } }
 	{ struct dev *v = calloc(1, sizeof *v); v->d = dev; v->destroy.notify = dev_destroy; wl_signal_add(&dev->events.destroy, &v->destroy); wl_list_insert(&devs, &v->link); if (m_speed || m_left || m_nat || kbd_layout[0]) dev_apply(dev); }
 	wlr_seat_set_capabilities(S.seat, WL_SEAT_CAPABILITY_KEYBOARD | (ptr || S.test ? WL_SEAT_CAPABILITY_POINTER : 0)); }
@@ -630,7 +634,7 @@ static void command(int fd, char *s) {
 	else if (!strncmp(s, "place ", 6)) { char n[64]; struct output *o; if (sscanf(s + 6, "%63s %d %d", n, &x, &y) == 3 && (o = screen(n))) { struct wlr_box b; wlr_output_layout_get_box(S.layout, o->o, &b); if (b.x != x || b.y != y) { wlr_output_layout_add(S.layout, o->o, x, y); screens_new(); } } }
 	else if (!strncmp(s, "mode ", 5)) { char n[64]; struct output *o; if (sscanf(s + 5, "%63s %dx%d@%d", n, &x, &y, &id) == 4 && (o = screen(n)) && (o->o->width != x || o->o->height != y || o->o->refresh != id)) { struct wlr_output_mode *m; wl_list_for_each(m, &o->o->modes, link) if (m->width == x && m->height == y && m->refresh == id) { struct wlr_output_state st; wlr_output_state_init(&st); wlr_output_state_set_mode(&st, m); bool ok = wlr_output_commit_state(o->o, &st); wlr_output_state_finish(&st); if (ok) screens_new(); break; } } }
 	else if (sscanf(s, "night %d", &x) == 1) { m_night = x < 0 ? 0 : x > 100 ? 100 : x; night(); }
-	else if (sscanf(s, "dockstay %d", &x) == 1) { if (m_dock != !!x) { m_dock = !!x; arrange(); } }
+	else if (sscanf(s, "dockstay %d %d", &x, &y) == 2) { if (m_dock != !!x || m_dmouse != !!y) { m_dock = !!x; m_dmouse = !!y; arrange(); } }
 	else if (sscanf(s, "widget %d", &x) == 1) { m_wpos = x; arrange(); }
 	else if (sscanf(s, "look %d %d %d %d", &x, &y, &z1, &z2) == 4) { int f = 0; sscanf(s, "look %*d %*d %*d %*d %d", &f); f = !!f; // hue, light, corner, glass
 		if (x != m_hue || y != m_light || z1 != m_corner || z2 != m_glass || f != m_flat) { m_flat = f; m_hue = ((x % 360) + 360) % 360; m_light = y; m_corner = z1 < 0 ? 0 : z1 > 24 ? 24 : z1; m_glass = z2 < 0 ? 0 : z2 > 100 ? 100 : z2; wl_list_for_each(v, &S.views, link) { v->drawn_w = -1; if (v->mapped) { draw_title(v); glass(v); } } } }
@@ -671,6 +675,7 @@ int main(int argc, char **argv) {
 	struct wlr_xdg_decoration_manager_v1 *dm = wlr_xdg_decoration_manager_v1_create(S.dpy); LIS(dm->events.new_toplevel_decoration, new_deco, new_deco); struct wlr_server_decoration_manager *km = wlr_server_decoration_manager_create(S.dpy); wlr_server_decoration_manager_set_default_mode(km, WLR_SERVER_DECORATION_MANAGER_MODE_SERVER); LIS(km->events.new_decoration, new_kdeco, new_kdeco);
 	S.cur = wlr_cursor_create(); wlr_cursor_attach_output_layout(S.cur, S.layout); const char *ct = getenv("XCURSOR_THEME"); S.xcm = wlr_xcursor_manager_create(ct ? ct : "TigerCore", getenv("XCURSOR_SIZE") ? atoi(getenv("XCURSOR_SIZE")) : 32); setenv("XCURSOR_THEME", ct ? ct : "TigerCore", 1); setenv("XCURSOR_SIZE", "32", 0);
 	LIS(S.cur->events.motion, c_motion, c_motion); LIS(S.cur->events.motion_absolute, c_abs, c_abs); LIS(S.cur->events.button, c_button, c_button); LIS(S.cur->events.axis, c_axis, c_axis); LIS(S.cur->events.frame, c_frame, c_frame);
+	char pid[16]; snprintf(pid, sizeof pid, "%d", (int)getpid()); setenv("TIGERWM_PID", pid, 1); // helpers of the session stop together with it
 	S.seat = wlr_seat_create(S.dpy, "seat0"); LIS(S.backend->events.new_input, new_input, new_input); LIS(S.seat->events.request_set_cursor, req_cursor, req_cursor); LIS(S.seat->events.request_set_selection, req_sel, req_sel); LIS(S.seat->events.request_set_primary_selection, req_psel, req_psel); LIS(S.seat->events.request_start_drag, req_drag, req_drag); LIS(S.seat->events.start_drag, start_drag, start_drag);
 	struct wlr_cursor_shape_manager_v1 *cs = wlr_cursor_shape_manager_v1_create(S.dpy, 1); LIS(cs->events.request_set_shape, req_shape, req_shape); S.rel = wlr_relative_pointer_manager_v1_create(S.dpy); S.cons = wlr_pointer_constraints_v1_create(S.dpy); LIS(S.cons->events.new_constraint, new_con, new_con); if (S.test) wlr_seat_set_capabilities(S.seat, WL_SEAT_CAPABILITY_POINTER | WL_SEAT_CAPABILITY_KEYBOARD);
 	if (!S.greeter && (S.xw = wlr_xwayland_create(S.dpy, S.comp, true))) { LIS(S.xw->events.new_surface, new_x11, new_x11); LIS(S.xw->events.ready, xready, xready); setenv("DISPLAY", S.xw->display_name, 1); }
