@@ -1,0 +1,6 @@
+[Unit]
+Description=TigerCoreOS-Update vorbereiten
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/tigercore-update-prepare

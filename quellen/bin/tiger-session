@@ -6,6 +6,8 @@ export XDG_DATA_DIRS="$HOME/.local/share/flatpak/exports/share:/var/lib/flatpak/
 l=$(localectl status 2>/dev/null | sed -n 's/.*X11 Layout: //p'); export XKB_DEFAULT_LAYOUT=${l:-${LAYOUT:-de}}
 v=$(localectl status 2>/dev/null | sed -n 's/.*X11 Variant: //p'); [ -n "$v" ] && export XKB_DEFAULT_VARIANT=$v
 g=$(sed -n 's/^lang=//p' ~/.config/tigercore.ini 2>/dev/null | head -1); case $g in ""|de) ;; *) export LANGUAGE=$g:en;; esac
+c=$(sed -n 's/^maus=//p' ~/.config/tigercore.ini 2>/dev/null | head -1); [ -n "$c" ] && [ -d "/usr/share/icons/$c/cursors" ] && export XCURSOR_THEME=$c; c=$(sed -n 's/^mausgr=//p' ~/.config/tigercore.ini 2>/dev/null | head -1); [[ $c =~ ^[0-9]{2}$ ]] && export XCURSOR_SIZE=$c
+grep -q '^wallpaper=.*Ultimate' ~/.config/tigercore.ini 2>/dev/null && export TIGER_GOLD=1
 xdg-user-dirs-update 2>/dev/null; mkdir -p ~/.cache
 [ -n "$DBUS_SESSION_BUS_ADDRESS" ] || exec dbus-run-session -- "$0"
 # who draws the picture: the graphics card when the driver of NVIDIA runs (or 3D was switched on in the settings), otherwise the processor, as the login screen does.

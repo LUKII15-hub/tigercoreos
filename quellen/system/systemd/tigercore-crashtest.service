@@ -1,0 +1,17 @@
+[Unit]
+Description=TigerCoreOS Crashtest
+DefaultDependencies=no
+After=systemd-journald.service
+
+[Service]
+Type=simple
+ExecStartPre=-/usr/bin/plymouth quit
+ExecStartPre=-/usr/bin/chvt 9
+ExecStartPre=-/usr/bin/systemctl stop sddm.service
+ExecStart=/usr/libexec/tigercore-crash --crashtest
+Environment=TERM=linux PYTHONIOENCODING=utf-8 LANG=C.UTF-8
+StandardInput=tty-force
+StandardOutput=tty
+StandardError=journal
+TTYPath=/dev/tty9
+TTYReset=yes

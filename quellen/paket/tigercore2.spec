@@ -24,6 +24,7 @@ cd %{buildroot}; find . \( -type f -o -type l \) -printf '"/%%P"\n' | sed 's#^"/
 ln -sfn ../usr/lib/tigercore/os-release /etc/os-release
 ln -sfn ../usr/lib/tigercore/system-release /etc/system-release
 %post
+if [ -f /boot/grub2/themes/tiger/theme.txt ]; then cp -f /usr/share/tigercore/grub/theme.txt /usr/share/tigercore/grub/leer_c.png /boot/grub2/themes/tiger/ || :; fi
 /usr/libexec/tigercore-grub status >/dev/null 2>&1 || :
 if grep -qs "menuentry 'Windows'" /boot/grub2/custom.cfg && ! grep -qs LOCAL /etc/adjtime; then timedatectl set-local-rtc 1 >/dev/null 2>&1 || :; fi
 ln -sfn ../usr/lib/tigercore/os-release /etc/os-release

@@ -88,7 +88,7 @@ struct view {
 	double oy, al, oy0, oy1, al0, al1; uint32_t t0, dur; bool an, leaving;
 	int x, y, w, h; // content geometry (without decoration)
 	struct wlr_box saved;
-	int ix; bool mapped, ssd, maximized, minimized, fullscreen, snapped, placed;
+	unsigned pics; int ix; bool mapped, ssd, maximized, minimized, fullscreen, snapped, placed;
 	int hover, drawn_w, drawn_hover; bool drawn_active, drawn_max; char *drawn_title;
 	struct wl_listener map, unmap, commit, destroy, req_move, req_resize, req_max, req_full, req_min, set_title, assoc, dissoc, req_conf, req_act, set_or;
 };
@@ -399,14 +399,22 @@ static void draw_bg(struct output *o) {
 	wlr_scene_buffer_set_buffer(o->bg, &b->base); wlr_output_effective_resolution(o->o, &ew, &eh); wlr_scene_buffer_set_dest_size(o->bg, ew, eh); wlr_buffer_drop(&b->base); }
 /* start and end screen: same picture as the boot film (mark and name on dark ground), so that the eye sees one long picture */
 static struct wlr_scene_tree *spl; static double spl_a; static int spl_dir; static struct wl_event_source *spl_t; static uint32_t spl_0; static bool spl_done;
+static struct wlr_scene_buffer *gold_b[8]; static int gold_n; static struct wl_event_source *gold_t; static uint32_t gold_0;
+static bool gold(void) { static int g = -1; if (g < 0) g = getenv("TIGER_GOLD") && !S.greeter; return g; }
+static void gold_frame(void) { static cairo_surface_t *pic[2]; if (!pic[0]) { pic[0] = cairo_image_surface_create_from_png("/usr/share/plymouth/themes/tigercore/mark.png"); pic[1] = cairo_image_surface_create_from_png("/usr/share/plymouth/themes/tigercore/word.png"); }
+	int W = 760, H = 340; double t = (now() - gold_0) / 1000.0, ph = fmod(t, 1.9) / 1.15 * 1.7 - .35; struct cbuf *b = cbuf_new(W, H); cairo_t *c = cairo_create(b->s); cairo_pattern_t *g = cairo_pattern_create_radial(W / 2, 100, 10, W / 2, 100, 210); double k = .20 + .06 * sin(t * 3); cairo_pattern_add_color_stop_rgba(g, 0, 1, .74, .24, k); cairo_pattern_add_color_stop_rgba(g, 1, 1, .6, .1, 0); cairo_set_source(c, g); cairo_paint(c); cairo_pattern_destroy(g);
+	for (int i = 0; i < 2; i++) { if (cairo_surface_status(pic[i]) != CAIRO_STATUS_SUCCESS) continue; int iw = cairo_image_surface_get_width(pic[i]); double x = i ? W / 2 - iw / 2 : W / 2 - 100, y = i ? 220 : 0; g = cairo_pattern_create_linear(0, 0, W, H * .55); cairo_pattern_add_color_stop_rgb(g, 0, .86, .62, .17); cairo_pattern_add_color_stop_rgb(g, 1, .93, .72, .28); for (int q = -1; q <= 1; q++) { double o = ph + q * .09; if (o > 0 && o < 1) cairo_pattern_add_color_stop_rgb(g, o, q ? .93 : 1, q ? .70 : .97, q ? .26 : .80); } cairo_set_source(c, g); cairo_mask_surface(c, pic[i], x, y); cairo_pattern_destroy(g); }
+	cairo_destroy(c); cairo_surface_flush(b->s); for (int i = 0; i < gold_n; i++) if (gold_b[i]) wlr_scene_buffer_set_buffer(gold_b[i], &b->base); wlr_buffer_drop(&b->base); }
+static int gold_tick(void *d) { if (!spl || !gold_n) return 0; gold_frame(); wl_event_source_timer_update(gold_t, 33); return 0; }
 static void spl_alpha(struct wlr_scene_buffer *b, int x, int y, void *d) { wlr_scene_buffer_set_opacity(b, spl_a); }
 static void spl_draw(void) {
-	if (spl) { wlr_scene_node_destroy(&spl->node); spl = NULL; } struct output *o; int n = 0; wl_list_for_each(o, &S.outputs, link) if (o->o->width > 0) n++; if (!n) return; spl = wlr_scene_tree_create(&S.scene->tree);
+	if (spl) { wlr_scene_node_destroy(&spl->node); spl = NULL; } gold_n = 0; struct output *o; int n = 0; wl_list_for_each(o, &S.outputs, link) if (o->o->width > 0) n++; if (!n) return; spl = wlr_scene_tree_create(&S.scene->tree);
 	wl_list_for_each(o, &S.outputs, link) { int w = o->o->width, h = o->o->height, ew, eh; if (w <= 0) continue; struct cbuf *b = cbuf_new(w, h); cairo_t *c = cairo_create(b->s); cairo_set_source_rgb(c, .051, .043, .039); cairo_paint(c);
-		const char *f[2] = {"/usr/share/plymouth/themes/tigercore/mark.png", "/usr/share/plymouth/themes/tigercore/word.png"}; for (int i = 0; i < 2; i++) { cairo_surface_t *s = cairo_image_surface_create_from_png(f[i]); if (cairo_surface_status(s) == CAIRO_STATUS_SUCCESS) { int iw = cairo_image_surface_get_width(s); cairo_set_source_surface(c, s, i ? w / 2 - iw / 2 : w / 2 - 100, i ? h / 2 + 30 : h / 2 - 190); cairo_paint(c); } cairo_surface_destroy(s); }
-		cairo_destroy(c); cairo_surface_flush(b->s); struct wlr_box p; wlr_output_layout_get_box(S.layout, o->o, &p); struct wlr_scene_buffer *q = wlr_scene_buffer_create(spl, &b->base); q->point_accepts_input = no_input; wlr_output_effective_resolution(o->o, &ew, &eh); wlr_scene_buffer_set_dest_size(q, ew, eh); wlr_scene_node_set_position(&q->node, p.x, p.y); wlr_buffer_drop(&b->base); }
+		const char *f[2] = {"/usr/share/plymouth/themes/tigercore/mark.png", "/usr/share/plymouth/themes/tigercore/word.png"}; for (int i = 0; i < 2 && !gold(); i++) { cairo_surface_t *s = cairo_image_surface_create_from_png(f[i]); if (cairo_surface_status(s) == CAIRO_STATUS_SUCCESS) { int iw = cairo_image_surface_get_width(s); cairo_set_source_surface(c, s, i ? w / 2 - iw / 2 : w / 2 - 100, i ? h / 2 + 30 : h / 2 - 190); cairo_paint(c); } cairo_surface_destroy(s); }
+		cairo_destroy(c); cairo_surface_flush(b->s); struct wlr_box p; wlr_output_layout_get_box(S.layout, o->o, &p); struct wlr_scene_buffer *q = wlr_scene_buffer_create(spl, &b->base); q->point_accepts_input = no_input; wlr_output_effective_resolution(o->o, &ew, &eh); wlr_scene_buffer_set_dest_size(q, ew, eh); wlr_scene_node_set_position(&q->node, p.x, p.y); wlr_buffer_drop(&b->base); if (gold() && gold_n < 8) { q = gold_b[gold_n++] = wlr_scene_buffer_create(spl, NULL); q->point_accepts_input = no_input; wlr_scene_node_set_position(&q->node, p.x + ew / 2 - 380, p.y + eh / 2 - 190); } }
+	if (gold()) { if (!gold_0) gold_0 = now(); gold_frame(); if (!gold_t) gold_t = wl_event_loop_add_timer(S.loop, gold_tick, NULL); wl_event_source_timer_update(gold_t, 33); }
 	wlr_scene_node_raise_to_top(&spl->node); wlr_scene_node_for_each_buffer(&spl->node, spl_alpha, NULL); }
-static int spl_tick(void *d) { double f = (now() - spl_0) / (spl_dir > 0 ? 220.0 : 480.0); if (f > 1) f = 1; if (f < 0) f = 0; spl_a = spl_dir > 0 ? f : 1 - f; if (spl) wlr_scene_node_for_each_buffer(&spl->node, spl_alpha, NULL); if (f < 1) wl_event_source_timer_update(spl_t, 16); else if (spl_dir < 0 && spl) { wlr_scene_node_destroy(&spl->node); spl = NULL; } return 0; }
+static int spl_tick(void *d) { double f = (now() - spl_0) / (spl_dir > 0 ? 220.0 : 480.0); if (f > 1) f = 1; if (f < 0) f = 0; spl_a = spl_dir > 0 ? f : 1 - f; if (spl) wlr_scene_node_for_each_buffer(&spl->node, spl_alpha, NULL); if (f < 1) wl_event_source_timer_update(spl_t, 16); else if (spl_dir < 0 && spl) { gold_n = 0; wlr_scene_node_destroy(&spl->node); spl = NULL; } return 0; }
 static void spl_go(int dir, int wait) { if (dir < 0 && spl_done) return; if (dir < 0) spl_done = true; else { spl_a = 0; spl_draw(); } spl_dir = dir; spl_0 = now() + wait; if (!spl_t) spl_t = wl_event_loop_add_timer(S.loop, spl_tick, NULL); wl_event_source_timer_update(spl_t, wait > 0 ? wait : 1); }
 static void place_bgs(void) { struct output *o; wl_list_for_each(o, &S.outputs, link) { struct wlr_box b; wlr_output_layout_get_box(S.layout, o->o, &b); wlr_scene_node_set_position(&o->bg->node, b.x, b.y); } }
 
@@ -427,7 +435,7 @@ static void on_map(struct wl_listener *l, void *d) {
 	if (v->kind == K_X11) { v->content = wlr_scene_subsurface_tree_create(v->tree, v->x11->surface); v->content->node.data = v; v->x = v->x11->x; v->y = v->x11->y; v->ssd = !v->x11->override_redirect && !(v->x11->decorations & (WLR_XWAYLAND_SURFACE_DECORATIONS_NO_TITLE | WLR_XWAYLAND_SURFACE_DECORATIONS_NO_BORDER)); }
 	sync_size(v); wlr_scene_node_set_enabled(&v->tree->node, true);
 	if (v->kind == K_X11 && v->x11->override_redirect) { wlr_scene_node_reparent(&v->tree->node, S.layer[L_OVER]); v_place(v); if (wlr_xwayland_or_surface_wants_focus(v->x11)) wlr_seat_keyboard_notify_enter(S.seat, v->x11->surface, NULL, 0, NULL); return; }
-	if (v->shell == SH_DOCK) spl_go(-1, 250);
+	if (v->shell == SH_DOCK) spl_go(-1, gold() && gold_0 && now() - gold_0 < 1500 ? 1700 - (int)(now() - gold_0) : 250);
 	if (v->shell) { v->ssd = false; wlr_scene_node_reparent(&v->tree->node, S.layer[v->shell == SH_WIDGET || v->shell == SH_DESK ? L_BG : v->shell == SH_BAR || v->shell == SH_DOCK || v->shell == SH_UPD ? L_PANEL : L_OVER]); arrange();
 		if (v->shell == SH_BAR) anim(v, -BAR_H, 0, 1, 1, 420); else if (v->shell == SH_DOCK || v->shell == SH_UPD) anim(v, 120, 0, 1, 1, 620); else if (v->shell == SH_WIDGET || v->shell == SH_DESK) anim(v, v->shell == SH_DESK ? 0 : 24, 0, 0, 1, 700); else if (v->shell != SH_FULL) anim(v, v->shell == SH_TOAST ? -50 : -34, 0, 0, 1, 230); if (v->shell == SH_MENU || v->shell == SH_QUICK || v->shell == SH_FULL) focus_view(v); return; }
 	if (S.greeter) { v->ssd = false; set_full(v, true); focus_view(v); spl_go(-1, 350); return; }
@@ -441,7 +449,7 @@ static void on_unmap(struct wl_listener *l, void *d) {
 	if (S.focus == v) { S.focus = NULL; struct view *n = next_view(); if (n) focus_view(n); else wlr_seat_keyboard_notify_clear_focus(S.seat); }
 	v->fullscreen = v->maximized = v->minimized = v->snapped = false; arrange(); tell("changed"); if (!S.act) { wlr_cursor_set_xcursor(S.cur, S.xcm, "default"); motion(now()); } }
 static void on_commit(struct wl_listener *l, void *d) {
-	struct view *v = wl_container_of(l, v, commit);
+	struct view *v = wl_container_of(l, v, commit); v->pics++;
 	if (v->kind == K_XDG && v->top->base->initial_commit) { wlr_xdg_toplevel_set_wm_capabilities(v->top, WLR_XDG_TOPLEVEL_WM_CAPABILITIES_MAXIMIZE | WLR_XDG_TOPLEVEL_WM_CAPABILITIES_MINIMIZE | WLR_XDG_TOPLEVEL_WM_CAPABILITIES_FULLSCREEN); struct wlr_box p = primary(); if (S.greeter) wlr_xdg_toplevel_set_size(v->top, p.width, p.height); else wlr_xdg_toplevel_set_size(v->top, 0, 0); return; }
 	if (!v->mapped || v->kind != K_XDG) return; if (v->al < 1) alpha(v); int ow = v->w, oh = v->h; sync_size(v); if (ow == v->w && oh == v->h) return;
 	if (S.act == ACT_RESIZE && S.grab == v) { if (S.edges & WLR_EDGE_LEFT) v->x = S.gbox.x + S.gbox.width - v->w; if (S.edges & WLR_EDGE_TOP) v->y = S.gbox.y + S.gbox.height - v->h; }
@@ -474,7 +482,7 @@ static void x_conf(struct wl_listener *l, void *d) { struct view *v = wl_contain
 	else if (v->maximized || v->fullscreen || v->snapped) wlr_xwayland_surface_configure(v->x11, v->x, v->y, v->w, v->h); else v_resize(v, e->x, e->y < BAR_H + th(v) ? BAR_H + th(v) : e->y, e->width, e->height); }
 static void x_act(struct wl_listener *l, void *d) { struct view *v = wl_container_of(l, v, req_act); if (normal(v)) focus_view(v); }
 static void x_or(struct wl_listener *l, void *d) {}
-static void x_commit(struct wl_listener *l, void *d) { struct view *v = wl_container_of(l, v, commit); if (v->mapped && (v->w != v->x11->width || v->h != v->x11->height)) { sync_size(v); v_place(v); } }
+static void x_commit(struct wl_listener *l, void *d) { struct view *v = wl_container_of(l, v, commit); v->pics++; if (v->mapped && (v->w != v->x11->width || v->h != v->x11->height)) { sync_size(v); v_place(v); } }
 static void x_assoc(struct wl_listener *l, void *d) { struct view *v = wl_container_of(l, v, assoc); ON(v->x11->surface->events.map, map, on_map); ON(v->x11->surface->events.unmap, unmap, on_unmap); ON(v->x11->surface->events.commit, commit, x_commit); }
 static void x_dissoc(struct wl_listener *l, void *d) { struct view *v = wl_container_of(l, v, dissoc); wl_list_remove(&v->map.link); wl_list_remove(&v->unmap.link); wl_list_remove(&v->commit.link); }
 static void new_x11(struct wl_listener *l, void *d) {
@@ -569,7 +577,7 @@ static bool shortcut(xkb_keysym_t k, uint32_t m) {
 	if (m & WLR_MODIFIER_ALT) { if (k == XKB_KEY_Tab) { cycle(1); return true; } if (k == XKB_KEY_ISO_Left_Tab) { cycle(-1); return true; } if (k == XKB_KEY_F4) { if (f) v_close(f); return true; } }
 	if ((m & WLR_MODIFIER_CTRL) && (m & WLR_MODIFIER_SHIFT) && k == XKB_KEY_Escape) { spawn("tiger-center"); return true; }
 	if (m & WLR_MODIFIER_LOGO) switch (k) { case XKB_KEY_Up: if (f) set_max(f, true); return true; case XKB_KEY_Down: if (f) { if (f->maximized || f->snapped) set_max(f, false); else set_min(f, true); } return true; case XKB_KEY_Left: if (f) snap(f, -1); return true; case XKB_KEY_Right: if (f) snap(f, 1); return true;
-		case XKB_KEY_e: spawn("tiger-files"); return true; case XKB_KEY_t: spawn("tiger-terminal"); return true; case XKB_KEY_i: spawn("tiger-settings"); return true; case XKB_KEY_d: { struct view *v; bool any = false; wl_list_for_each(v, &S.views, link) if (normal(v) && !v->minimized) any = true; wl_list_for_each(v, &S.views, link) if (normal(v)) { if (v->minimized != any) show(v, !any); v->minimized = any; } focus_view(NULL); if (!any) focus_view(next_view()); arrange(); tell("changed"); return true; } }
+		case XKB_KEY_e: spawn("tiger-files"); return true; case XKB_KEY_space: tell("menu"); return true; case XKB_KEY_g: tell("hud"); return true; case XKB_KEY_t: spawn("tiger-terminal"); return true; case XKB_KEY_i: spawn("tiger-settings"); return true; case XKB_KEY_d: { struct view *v; bool any = false; wl_list_for_each(v, &S.views, link) if (normal(v) && !v->minimized) any = true; wl_list_for_each(v, &S.views, link) if (normal(v)) { if (v->minimized != any) show(v, !any); v->minimized = any; } focus_view(NULL); if (!any) focus_view(next_view()); arrange(); tell("changed"); return true; } }
 	if (k == XKB_KEY_F11 && f && !strncmp(v_app(f), "tiger-", 6)) { set_full(f, !f->fullscreen); return true; }
 	switch (k) { case XKB_KEY_Print: spawn("tiger-shot --save"); return true; case XKB_KEY_XF86AudioRaiseVolume: spawn("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"); tell("volume"); return true; case XKB_KEY_XF86AudioLowerVolume: spawn("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"); tell("volume"); return true; case XKB_KEY_XF86AudioMute: spawn("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"); tell("volume"); return true; case XKB_KEY_XF86MonBrightnessUp: spawn("tiger-licht +8"); return true; case XKB_KEY_XF86MonBrightnessDown: spawn("tiger-licht -8"); return true; }
 	return false; }
@@ -618,6 +626,21 @@ static void new_output(struct wl_listener *l, void *d) {
 	struct output *o = calloc(1, sizeof *o); o->o = w; o->bg = wlr_scene_buffer_create(S.layer[L_BG], NULL); wlr_scene_node_lower_to_bottom(&o->bg->node); o->frame.notify = o_frame; wl_signal_add(&w->events.frame, &o->frame); o->state.notify = o_state; wl_signal_add(&w->events.request_state, &o->state); o->destroy.notify = o_destroy; wl_signal_add(&w->events.destroy, &o->destroy); wl_list_insert(&S.outputs, &o->link);
 	struct wlr_output_layout_output *lo = wlr_output_layout_add_auto(S.layout, w); struct wlr_scene_output *so = wlr_scene_output_create(S.scene, w); wlr_scene_output_layout_add_output(S.sol, lo, so); wlr_xcursor_manager_load(S.xcm, sc); draw_bg(o); place_bgs(); arrange(); night(); tell("screens"); if (!spl_done && !(S.test && !getenv("TIGER_SPLASH"))) { spl_a = 1; spl_draw(); if (!spl_t) { spl_t = wl_event_loop_add_timer(S.loop, spl_tick, NULL); spl_dir = -1; spl_0 = now() + 30000; wl_event_source_timer_update(spl_t, 30000); } } } // after 30 s at the latest the view is free, whatever happens
 
+/* game mode: pictures per second of the window in front, counted here, so it works for every game */
+static struct { struct wlr_scene_buffer *b; struct wl_event_source *t; bool on, show; char txt[160]; int id; unsigned n; uint32_t at; } hud;
+static void hud_draw(int fps) {
+	char t[200]; snprintf(t, sizeof t, "%d FPS%s%s", fps, hud.txt[0] ? "   " : "", hud.txt); struct wlr_box p = S.focus ? screen_at(S.focus->x + S.focus->w / 2.0, S.focus->y + S.focus->h / 2.0) : primary();
+	cairo_surface_t *m = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 1, 1); cairo_t *c = cairo_create(m); cairo_select_font_face(c, "Noto Sans", 0, CAIRO_FONT_WEIGHT_BOLD); cairo_set_font_size(c, 15 * m_sc); cairo_text_extents_t e; cairo_text_extents(c, t, &e); cairo_destroy(c); cairo_surface_destroy(m);
+	int w = (int)e.x_advance + 24 * m_sc, h = 28 * m_sc; struct cbuf *b = cbuf_new(w, h); c = cairo_create(b->s); rr(c, 0, 0, w, h, 8 * m_sc); cairo_set_source_rgba(c, .04, .04, .04, .72); cairo_fill(c); cairo_select_font_face(c, "Noto Sans", 0, CAIRO_FONT_WEIGHT_BOLD); cairo_set_font_size(c, 15 * m_sc); if (fps >= 50) cairo_set_source_rgb(c, .55, .95, .45); else if (fps >= 25) cairo_set_source_rgb(c, 1, .78, .25); else cairo_set_source_rgb(c, 1, .38, .28); cairo_move_to(c, 12 * m_sc, 19.5 * m_sc); cairo_show_text(c, t); cairo_destroy(c); cairo_surface_flush(b->s);
+	if (!hud.b) { hud.b = wlr_scene_buffer_create(S.layer[L_OVER], NULL); hud.b->point_accepts_input = no_input; } wlr_scene_buffer_set_buffer(hud.b, &b->base); wlr_scene_buffer_set_dest_size(hud.b, w / m_sc, h / m_sc); wlr_buffer_drop(&b->base); int top = S.focus && S.focus->fullscreen ? 10 : BAR_H + TITLE_H + 12; wlr_scene_node_set_position(&hud.b->node, p.x + 10, p.y + top); wlr_scene_node_set_enabled(&hud.b->node, true); wlr_scene_node_raise_to_top(&hud.b->node); }
+static int hud_tick(void *d) { if (!hud.on) { if (hud.b) wlr_scene_node_set_enabled(&hud.b->node, false); return 0; } uint32_t t = now(); int fps = -1; if (S.focus && S.focus->id == hud.id && t > hud.at) fps = (int)lround((S.focus->pics - hud.n) * 1000.0 / (t - hud.at)); if (S.focus) { hud.id = S.focus->id; hud.n = S.focus->pics; hud.at = t; }
+	if (fps >= 0) { tell("fps %d", fps); if (hud.show) hud_draw(fps); else if (hud.b) wlr_scene_node_set_enabled(&hud.b->node, false); } wl_event_source_timer_update(hud.t, 1000); return 0; }
+/* another mouse pointer without logging in again */
+static void pointer_look(const char *name, int size) {
+	struct wlr_xcursor_manager *n = wlr_xcursor_manager_create(name, size); if (!n) return; struct output *o; if (!wlr_xcursor_manager_load(n, 1)) { wlr_xcursor_manager_destroy(n); return; } wl_list_for_each(o, &S.outputs, link) wlr_xcursor_manager_load(n, o->o->scale);
+	struct wlr_xcursor_manager *old = S.xcm; S.xcm = n; char z[12]; snprintf(z, sizeof z, "%d", size); setenv("XCURSOR_THEME", name, 1); setenv("XCURSOR_SIZE", z, 1); if (!(S.focus && S.act != ACT_NONE)) wlr_cursor_set_xcursor(S.cur, S.xcm, "default"); if (S.xw) { struct wlr_xcursor *c = wlr_xcursor_manager_get_xcursor(S.xcm, "default", 1); if (c) { struct wlr_xcursor_image *i = c->images[0]; wlr_xwayland_set_cursor(S.xw, i->buffer, i->width * 4, i->width, i->height, i->hotspot_x, i->hotspot_y); } }
+	wlr_xcursor_manager_destroy(old); }
+
 /* ---------- talk to the shell: one line per message ---------- */
 static void send_line(int fd, const char *s) { if (write(fd, s, strlen(s)) < 0) {} }
 static void tell(const char *fmt, ...) { char b[256]; va_list a; va_start(a, fmt); int n = vsnprintf(b, sizeof b - 1, fmt, a); va_end(a); b[n] = '\n'; b[n + 1] = 0; struct client *c; wl_list_for_each(c, &S.clients, link) send(c->fd, b, n + 1, MSG_NOSIGNAL | MSG_DONTWAIT); }
@@ -645,6 +668,8 @@ static void command(int fd, char *s) {
 	else if (sscanf(s, "repeat %d %d", &x, &y) == 2) { m_rate = x < 1 ? 1 : x > 90 ? 90 : x; m_delay = y < 120 ? 120 : y > 1500 ? 1500 : y; struct wlr_keyboard *k = wlr_seat_get_keyboard(S.seat); if (k) wlr_keyboard_set_repeat_info(k, m_rate, m_delay); }
 	else if (!strcmp(s, "ende")) { spl_go(1, 0); wl_event_source_timer_update(wl_event_loop_add_timer(S.loop, spl_back, NULL), 25000); }
 	else if (!strcmp(s, "say reload")) tell("reload");
+	else if (!strncmp(s, "hud ", 4)) { int a = 0, b = 0, n = 0; sscanf(s + 4, "%d %d %n", &a, &b, &n); hud.show = b; snprintf(hud.txt, sizeof hud.txt, "%s", n ? s + 4 + n : ""); if (!hud.t) hud.t = wl_event_loop_add_timer(S.loop, hud_tick, NULL); if (!!a != hud.on) { hud.on = a; hud.id = 0; wl_event_source_timer_update(hud.t, 1); } }
+	else if (!strncmp(s, "cursor ", 7)) { char n[64]; if (sscanf(s + 7, "%63s %d", n, &x) == 2 && x >= 16 && x <= 128) pointer_look(n, x); }
 	else if (sscanf(s, "dock %d %d", &id, &x) == 2) { if ((v = by_id(id))) v->ix = x; }
 	else if (sscanf(s, "from %d", &x) == 1) { from_x = x; from_t = now(); }
 	else if (sscanf(s, "anim %d", &x) == 1) anim_off = !x;
@@ -662,6 +687,12 @@ static void req_sel(struct wl_listener *l, void *d) { struct wlr_seat_request_se
 static void req_psel(struct wl_listener *l, void *d) { struct wlr_seat_request_set_primary_selection_event *e = d; wlr_seat_set_primary_selection(S.seat, e->source, e->serial); }
 static void req_drag(struct wl_listener *l, void *d) { struct wlr_seat_request_start_drag_event *e = d; if (wlr_seat_validate_pointer_grab_serial(S.seat, e->origin, e->serial)) wlr_seat_start_pointer_drag(S.seat, e->drag, e->serial); else wlr_data_source_destroy(e->drag->source); }
 static void start_drag(struct wl_listener *l, void *d) { struct wlr_drag *g = d; if (g->icon) wlr_scene_drag_icon_create(S.layer[L_OVER], g->icon); }
+/* leaving (login screen -> desktop, logging out): first a dark picture, then the screens off, and only then the picture memory may go.
+   Otherwise the screen goes on showing memory that belongs to somebody else already: white stripes for a moment */
+static void dark(void) {
+	struct wlr_box b; struct output *o; wlr_output_layout_get_box(S.layout, NULL, &b); if (wl_list_empty(&S.outputs) || b.width <= 0) return; float c[4] = {.051, .043, .039, 1}; struct wlr_scene_rect *r = wlr_scene_rect_create(&S.scene->tree, b.width, b.height, c); wlr_scene_node_set_position(&r->node, b.x, b.y); wlr_scene_node_raise_to_top(&r->node); wlr_cursor_unset_image(S.cur);
+	wl_list_for_each(o, &S.outputs, link) wlr_output_schedule_frame(o->o); for (uint32_t t = now(); now() - t < 70;) { wl_event_loop_dispatch(S.loop, 10); wl_display_flush_clients(S.dpy); }
+	wl_list_for_each(o, &S.outputs, link) { wl_list_remove(&o->frame.link); wl_list_init(&o->frame.link); for (int i = 0; i < 12; i++) { struct wlr_output_state st; wlr_output_state_init(&st); wlr_output_state_set_enabled(&st, false); bool ok = wlr_output_commit_state(o->o, &st); wlr_output_state_finish(&st); if (ok) break; wl_event_loop_dispatch(S.loop, 16); } } }
 static int on_term(int sig, void *d) { wl_display_terminate(S.dpy); return 0; }
 #define LIS(sig, f, fn) do { S.f.notify = fn; wl_signal_add(&(sig), &S.f); } while (0)
 int main(int argc, char **argv) {
@@ -681,4 +712,4 @@ int main(int argc, char **argv) {
 	struct wlr_cursor_shape_manager_v1 *cs = wlr_cursor_shape_manager_v1_create(S.dpy, 1); LIS(cs->events.request_set_shape, req_shape, req_shape); S.rel = wlr_relative_pointer_manager_v1_create(S.dpy); S.cons = wlr_pointer_constraints_v1_create(S.dpy); LIS(S.cons->events.new_constraint, new_con, new_con); if (S.test) wlr_seat_set_capabilities(S.seat, WL_SEAT_CAPABILITY_POINTER | WL_SEAT_CAPABILITY_KEYBOARD);
 	if (!S.greeter && (S.xw = wlr_xwayland_create(S.dpy, S.comp, true))) { LIS(S.xw->events.new_surface, new_x11, new_x11); LIS(S.xw->events.ready, xready, xready); setenv("DISPLAY", S.xw->display_name, 1); }
 	const char *sock = wl_display_add_socket_auto(S.dpy); if (!sock || !wlr_backend_start(S.backend)) { fprintf(stderr, "tigerwm: Failed to start\n"); return 1; } setenv("WAYLAND_DISPLAY", sock, 1); wlr_cursor_set_xcursor(S.cur, S.xcm, "default"); if (!S.greeter) open_socket(); if (start) spawn(start);
-	wl_display_run(S.dpy); wl_display_destroy_clients(S.dpy); return 0; }
+	wl_display_run(S.dpy); dark(); wl_display_destroy_clients(S.dpy); return 0; }

@@ -18,6 +18,9 @@ Alle Versionen und Updates stehen unter [Releases](https://github.com/LUKII15-hu
 - App-Store mit über 260 ausgesuchten Linux-Apps, dazu `.deb`, `.rpm` und `.AppImage` per Doppelklick
 - Tiger-Server: 44 Server zum Anklicken und ein eigener Server-Desktop, den man mit jedem Gerät im Browser öffnet
 - **Gaming**: NVIDIA-Treiber und schnelles Minecraft mit einem Klick
+- **Game-Modus** von allein, mit Anzeige für FPS und Temperatur
+- **Zeitmaschine**: sichert vor jedem Update, mit einem Klick geht es zurück
+- **Super-Suche** für Apps, Dateien, Einstellungen und Rechnen, dazu zehn Maus-Styles
 - **Programmieren**: Python, C++, Java, Node.js, Rust und mehr mit einem Klick
 - Eigenes Start-Menü für mehrere Systeme auf einem PC
 - TigerSchutz: Antivirus, das neue Downloads prüft
@@ -64,6 +67,9 @@ My own operating system with its own desktop, made by **LUKII**.
 - Glass dock, glass bar and unique tiger claw animations
 - App store with many Linux apps, and Firefox
 - TigerShield: antivirus that checks new downloads
+- Automatic game mode with FPS and temperature display
+- Time machine: saves the system before every update, one click brings it back
+- Search for apps, files, settings and sums, ten mouse pointer styles
 - More than 170 languages to choose from (main texts in 11 languages, otherwise English)
 - Several displays, night light, lots of settings
 - Updates arrive by themselves: click the icon, restart once, done

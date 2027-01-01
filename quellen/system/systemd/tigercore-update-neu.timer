@@ -1,0 +1,10 @@
+[Unit]
+Description=Schaut jede Minute nach einem neuen Update
+ConditionKernelCommandLine=!rd.live.image
+ConditionVirtualization=vmware
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+AccuracySec=5s
+[Install]
+WantedBy=timers.target

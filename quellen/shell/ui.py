@@ -209,7 +209,7 @@ def mark_css():
     _mp = Gtk.CssProvider(); _mp.load_from_data(f"entry selection, textview text selection, label selection, selection {{ background-color: rgb({a}); color: {fg}; }} iconview:selected, list row:selected {{ background-color: rgba({a},.45); color: #fff; border-radius: 16px; }} rubberband, .rubberband, iconview rubberband {{ background-color: rgba({a},.22); border: 1.5px solid rgb({a}); border-radius: 6px; }}".encode()); Gtk.StyleContext.add_provider_for_screen(scr, _mp, 850)
 def init(name):
     GLib.set_prgname(name); GLib.set_application_name("TigerCoreOS")
-    global NAME; NAME = name; s = Gtk.Settings.get_default(); s.set_property("gtk-theme-name", "Adwaita"); s.set_property("gtk-icon-theme-name", "TigerIcons"); s.set_property("gtk-font-name", "Noto Sans 11"); s.set_property("gtk-cursor-theme-name", "TigerCore"); s.set_property("gtk-cursor-theme-size", 32); s.set_property("gtk-double-click-time", int(conf("dbl", "400") or 400)); s.set_property("gtk-cursor-blink", conf("blink", "1") == "1"); s.set_property("gtk-overlay-scrolling", conf("bigscroll") != "1"); s.set_property("gtk-enable-animations", conf("anim", "1") != "0")
+    global NAME; NAME = name; s = Gtk.Settings.get_default(); s.set_property("gtk-theme-name", "Adwaita"); s.set_property("gtk-icon-theme-name", "TigerIcons"); s.set_property("gtk-font-name", "Noto Sans 11"); s.set_property("gtk-cursor-theme-name", pointer()[0]); s.set_property("gtk-cursor-theme-size", pointer()[1]); s.set_property("gtk-double-click-time", int(conf("dbl", "400") or 400)); s.set_property("gtk-cursor-blink", conf("blink", "1") == "1"); s.set_property("gtk-overlay-scrolling", conf("bigscroll") != "1"); s.set_property("gtk-enable-animations", conf("anim", "1") != "0")
     try: s.set_property("gtk-xft-dpi", int(96 * 1024 * max(.7, min(1.6, float(conf("text") or 1)))) if name != "tiger-shell" else 96 * 1024)
     except ValueError: pass
     css_load(); last = [look_line() + conf("mark")]
@@ -281,6 +281,20 @@ class WM:
             elif l == "changed": s.send("list")
             else: s.on and s.on(l)
         return True
+PAGES = (("look", "Aussehen", "preferences-desktop-wallpaper", "hintergrund bild farbe markieren sperrbildschirm wallpaper"), ("desk", "Desktop", "user-desktop", "symbole apps uhr"), ("dock", "Dock", "view-grid", "symbole verstecken hüpfen"), ("bar", "Leiste und Uhr", "preferences-system-time", "datum sekunden widget"), ("windows", "Fenster", "preferences-system-windows", "animation knöpfe tempo"), ("text", "Schrift", "preferences-desktop-font", "groß fett schriftart scroll"), ("night", "Nachtlicht", "weather-clear-night", "augen warm blau"), ("gaming", "Gaming", "applications-games", "spiele nvidia treiber fps minecraft grafik 3d schnell labymod fps ruckelt langsam"), ("code", "Programmieren", "applications-development", "python java c++ git projekt code"), ("grub", "Start-Menü", "drive-harddisk", "grub boot windows mint starten auswahl"), ("lang", "Sprache", "preferences-desktop-locale", "language deutsch english"), ("users", "Benutzer", "system-users", "passwort pin konto"), ("internet", "Internet", "network-wireless", "wlan wifi"), ("sound", "Ton", "audio-volume-high", "lautstärke mikrofon"), ("screen", "Bildschirme", "video-display", "monitor auflösung zweiter helligkeit"), ("mouse", "Maus", "input-mouse", "zeiger schnell turbo klick style aussehen größe cursor"), ("keys", "Tastatur", "input-keyboard", "tasten kürzel"), ("notes", "Nachrichten", "preferences-system-notifications", "stören"), ("start", "Autostart", "system-run", "apps starten"), ("defs", "Standard-Apps", "preferences-desktop-default-applications", "browser öffnen"), ("power", "Energie", "battery", "akku leistung gaming"), ("disk", "Speicher", "drive-harddisk", "platz aufräumen"), ("time", "Uhrzeit", "preferences-system-time", "zeitzone"), ("schutz", "Schutz", "security-high", "virus antivirus firewall"), ("secret", "Geheim-Modus", "dialog-password", "pin rechner secret"), ("update", "Updates", "system-software-update", "version"), ("punkte", "Zeitmaschine", "document-revert", "zurück sicherung backup wiederherstellen kaputt"), ("about", "Über", SHARE + "/badge.png", "name pc prozessor"))
+POINTERS = (("TigerCore", "Tiger"), ("TigerCore-Nacht", "Nacht"), ("TigerCore-Weiss", "Weiß"), ("TigerCore-Gold", "Gold"), ("TigerCore-Neon", "Neon"), ("TigerCore-Eis", "Eis"), ("TigerCore-Lava", "Lava"), ("TigerCore-Kralle", "Kralle"), ("TigerCore-Pixel", "Pixel"), ("TigerCore-Schwert", "Schwert"))
+def pointer():
+    """(name, size) of the chosen mouse pointer"""
+    n = conf("maus") or "TigerCore"; z = conf("mausgr"); return n if os.path.isdir(f"/usr/share/icons/{n}/cursors") else "TigerCore", int(z) if z.isdigit() and 16 <= int(z) <= 96 else 32
+def pointer_env():
+    """for all programs started from now on: our own, those of others and Flatpaks"""
+    n, z = pointer(); os.environ["XCURSOR_THEME"], os.environ["XCURSOR_SIZE"] = n, str(z); d = os.path.expanduser("~/.icons/default"); f = d + "/index.theme"; t = f"[Icon Theme]\nInherits={n}\n"
+    try:
+        if not os.path.exists(f) or open(f).read() != t: os.makedirs(d, exist_ok=True); open(f, "w").write(t)
+        src = Gio.SettingsSchemaSource.get_default().lookup("org.gnome.desktop.interface", True)
+        if src: g = Gio.Settings.new("org.gnome.desktop.interface"); g.set_string("cursor-theme", n); g.set_int("cursor-size", z)
+    except (OSError, GLib.Error): pass
+    return f"cursor {n} {z}"
 HIDE = {"liveinst.desktop", *([] if "rd.live.image" in open("/proc/cmdline").read() else ["tiger-setup.desktop"]), "org.gnome.Software.desktop", "org.pulseaudio.pavucontrol.desktop", "nm-connection-editor.desktop", "org.freedesktop.Xwayland.desktop"}
 ALIAS = {"anaconda": "liveinst"}
 SAPPS = ["tiger-meteor.desktop", "tiger-code.desktop", "tiger-malen.desktop", "tiger-hacker.desktop", "tiger-regen.desktop"]

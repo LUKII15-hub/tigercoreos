@@ -1,0 +1,8 @@
+[Unit]
+Description=Nach TigerCoreOS-Updates suchen
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/tigercore-update-check
+Nice=15

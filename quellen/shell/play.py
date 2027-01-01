@@ -2,6 +2,7 @@
 import hashlib, shutil, urllib.request
 from apps import *
 from ui import *
+import spiel
 K = os.path.expanduser("~/.config/tigercore-3d"); NV = "/usr/libexec/tigercore-nvidia"; PRISM = "org.prismlauncher.PrismLauncher"; PACK = "https://api.modrinth.com/v2/project/fabulously-optimized/version?include_changelog=false&featured=true"
 def touch(f): os.makedirs(os.path.dirname(f), exist_ok=True); open(f, "w").close()
 def drop(*f): [os.path.exists(x) and os.unlink(x) for x in f]
@@ -46,6 +47,14 @@ def gaming(s, v):
         b.set_sensitive(False); st.set_text("Wird vorbereitet …"); drop(K + "-aus", K + "-ok")
         def done(c, t): say("NVIDIA-Treiber", t or "Das wurde nicht erlaubt."); refresh()
         stream(["pkexec", NV, "an" if on else "aus"], st.set_text, done)
+    ok = bool(turbo); why = "Deine Grafikkarte malt die Spiele. So soll es sein!" if ok else "Der Treiber ist eingebaut. Starte den PC neu, dann geht es los." if d.get("an") and not drv else "Spiele malt gerade der Prozessor. Das ist sehr langsam, in Minecraft oft nur 5 bis 20 FPS. Klick unten auf Einbauen und starte danach neu." if d.get("passt") or spiel.nvidia_asleep() else "Spiele malt gerade der Prozessor. Das ist langsam. Schalte unten „Grafikkarte benutzen“ ein und melde dich neu an."
+    v.pack_start(cls(box(False, 14, icon("emblem-default" if ok else "dialog-warning", 40), box(True, 2, label("Volle Kraft" if ok else "Deine Grafikkarte schläft", "h2"), label(why, "dim", "small", wrap=True, chars=60))), "card"), False, False, 0)
+    if turbo == "nvidia":
+        def packs(r):
+            if isinstance(r, Exception) or not r or s.page != "gaming": return
+            def get(): gb.set_sensitive(False); st.set_text("Wird geladen …"); bg(spiel.gl_get, lambda r: (say("Gaming", "Fertig. Starte das Spiel neu." if r is True else "Das Laden hat nicht geklappt. Prüfe das Internet."), refresh()))
+            gb = button("HOLEN", get); s.line(v, "Grafik für Apps aus dem Store fehlt", "Ohne dieses Teil laufen Spiele aus dem App-Store weiter langsam.", gb); v.show_all()
+        bg(spiel.gl_packs, packs)
     b = button("Entfernen" if d.get("an") else "EINBAUEN", lambda: nvgo(not d.get("an")), *(["gray"] if d.get("an") else [])); what = "NVIDIA-Treiber läuft. Volle Kraft!" if drv else "Eingebaut. Starte den PC neu, dann läuft er." if d.get("an") else "Gerade läuft nur ein langsamer Ersatz-Treiber. Der echte macht Spiele viel schneller." if d.get("passt") else "Der Treiber ist im System schon drin."
     if d.get("passt") or d.get("an"): s.line(v, card, what, b)
     else: s.line(v, card, what, label(""))
@@ -56,12 +65,15 @@ def gaming(s, v):
         else: drop(K); touch(K + "-aus")
         say("3D-Grafik", "Gilt, wenn du dich ab- und wieder anmeldest.")
     s.switch(v, "Grafikkarte benutzen", "Bild und Spiele kommen von der Grafikkarte. Klappt es nicht, schaltet es von allein zurück.", bool(turbo), three)
+    s.sub(v, "Game-Modus"); s.sw(v, "Game-Modus von allein", "Beim Spielen: voller Takt, keine Nachrichten, kein Nachtlicht. Danach ist alles wie vorher.", "gamemodus"); s.sw(v, "FPS und Temperatur zeigen", "Oben links im Spiel. Schnell an und aus: Tiger + G. Gezählt wird, was der Bildschirm zeigt.", "fpshud", "0")
     p = run("tiger-tempo", "get"); s.switch(v, "Voller Prozessor", "Immer schnellster Takt. Braucht etwas mehr Strom.", p == "performance", lambda on: go(["tiger-tempo", "set", "performance" if on else "balanced"]))
     def mc():
         m.set_sensitive(False); st.set_text("Einen Moment …")
         def done(r): m.set_sensitive(True); st.set_text(tr("Das hat nicht geklappt: ") + str(r) if isinstance(r, Exception) else tr("Der Launcher fragt jetzt, ob er Minecraft {} dazunehmen soll. Klick auf OK.").format(r))
         bg(lambda: minecraft(lambda t: GLib.idle_add(lambda: st.set_text(t) and False)), done)
     m = button("EINRICHTEN", mc); s.line(v, "Schnelles Minecraft", "Mit Sodium und anderen Mods für mehr FPS. Dein Minecraft-Konto brauchst du trotzdem.", m)
+    def tune(f, t): n = f(); say("Minecraft", tr(t).format(n) if n else "Nichts geändert. Starte Minecraft einmal, dann gibt es die Einstellungen.")
+    s.line(v, "Minecraft und LabyMod schnell einstellen", "Weniger Sichtweite, VSync aus, schnelle Grafik. Mach Minecraft vorher zu.", box(False, 6, button("SCHNELL", lambda: tune(spiel.mc_fast, "Fertig, {} Mal eingestellt. Viel Spaß!")), button("Zurück", lambda: tune(spiel.mc_back, "Wieder wie vorher ({} Mal)."), "gray")))
     s.sub(v, "So holst du die meisten FPS")
     for t in ("Sichtweite auf 6 bis 8 Chunks stellen. Das bringt am meisten.", "VSync aus und „Max. Bildrate“ auf Unbegrenzt.", "Vollbild mit F11, andere Programme zu.", "Wichtig: Mehr Bilder, als dein Bildschirm pro Sekunde zeigt, kann man nicht sehen. 144 ruckelfreie sind besser als 1000 mit Aussetzern."): v.pack_start(label("•  " + tr(t), "dim", wrap=True, chars=76), False, False, 0)
     s.line(v, "Mehr Spiele", "Steam, Sober, Heroic und viele andere", button("App-Store", lambda: go("tiger-store"), "gray"))

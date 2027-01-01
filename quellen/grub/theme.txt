@@ -4,11 +4,11 @@ desktop-image: "bild.jpg"
 desktop-image-scale-method: "crop"
 desktop-color: "#0e0b09"
 terminal-font: "Tiger Regular 15"
-terminal-box: "kasten_*.png"
-terminal-left: "10%"
-terminal-top: "10%"
-terminal-width: "80%"
-terminal-height: "80%"
+terminal-box: "leer_*.png"
+terminal-left: "0"
+terminal-top: "0"
+terminal-width: "100%"
+terminal-height: "100%"
 + image { left = 50%-166 top = 14% file = "logo.png" }
 + boot_menu {
   left = 50%-290

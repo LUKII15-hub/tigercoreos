@@ -2,6 +2,7 @@
 """TigerCoreOS shell: bar, dock, start menu, quick panel, messages."""
 import json, os, shutil, sys, time, math, cairo; sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 from ui import *
+import spiel
 gi.require_version("PangoCairo", "1.0"); from gi.repository import PangoCairo
 LIVE = "rd.live.image" in open("/proc/cmdline").read()
 PINS = ["tiger-files.desktop", "firefox.desktop", "org.mozilla.firefox.desktop", "tiger-store.desktop", "tiger-terminal.desktop", "tiger-editor.desktop", "tiger-snake.desktop", "tiger-schutz.desktop", "tiger-settings.desktop"]
@@ -398,9 +399,21 @@ class Upd:
         c.restore()
         if s.n:
             t = str(min(s.n, 99)); l = s.a.create_pango_layout(tr(t)); l.set_font_description(Pango.FontDescription("Noto Sans Bold 8")); tw, th = l.get_pixel_size(); W = max(16, tw + 8); y = h / 2 - 14; c.new_path(); rrect(c, 41 - W, y, W, 16, 8); c.set_source_rgb(.91, .13, .05); c.fill_preserve(); c.set_source_rgb(.05, .02, .01); c.set_line_width(1.3); c.stroke(); c.move_to(41 - W / 2 - tw / 2, y + 8 - th / 2); c.set_source_rgb(1, 1, 1); PangoCairo.show_layout(c, l)
+def rechne(t):
+    """a sum like 12*(3+4) or 15% von 80; None when it is none"""
+    import ast, operator as o; t = t.strip().lower().replace(",", ".").replace("x", "*").replace("×", "*").replace("÷", "/").replace(":", "/").replace("^", "**").replace("% von", "/100*").replace("%", "/100").lstrip("=")
+    if not t or len(t) > 60 or not any(c.isdigit() for c in t) or not any(c in "+-*/" for c in t[1:]) or not set(t) <= set("0123456789.+-*/() "): return None
+    ops = {ast.Add: o.add, ast.Sub: o.sub, ast.Mult: o.mul, ast.Div: o.truediv, ast.FloorDiv: o.floordiv, ast.Pow: lambda a, b: a ** b if abs(b) <= 64 and abs(a) < 1e6 else 1 / 0}
+    def e(n):
+        if isinstance(n, ast.Expression): return e(n.body)
+        if isinstance(n, ast.Constant): return n.value
+        if isinstance(n, ast.UnaryOp): return -e(n.operand) if isinstance(n.op, ast.USub) else e(n.operand)
+        return ops[type(n.op)](e(n.left), e(n.right))
+    try: z = e(ast.parse(t, mode="eval")); return (str(int(z)) if z == int(z) and abs(z) < 1e15 else f"{z:.8g}").replace(".", ",")
+    except (SyntaxError, KeyError, ZeroDivisionError, OverflowError, ValueError, TypeError, AttributeError): return None
 class Menu:
     def __init__(s, sh):
-        s.sh = sh; s.w = shell_window("tiger:menu"); v = cls(box(True, 14), "pop"); v.set_size_request(640, 580); s.w.add(v); s.q = Gtk.Entry(placeholder_text=tr("Apps suchen …")); s.q.connect("changed", lambda *_: s.fill()); s.q.connect("activate", lambda *_: s.first()); v.pack_start(s.q, False, False, 0)
+        s.sh = sh; s.w = shell_window("tiger:menu"); v = cls(box(True, 14), "pop"); v.set_size_request(640, 580); s.w.add(v); s.q = Gtk.Entry(placeholder_text=tr("Apps, Dateien und Einstellungen suchen oder rechnen …")); s.files = []; s.ft = 0; s.more = box(True, 2); s.q.connect("changed", lambda *_: s.fill()); s.q.connect("activate", lambda *_: s.first()); v.pack_start(s.q, False, False, 0); v.pack_start(s.more, False, False, 0); s.more.set_no_show_all(True)
         s.f = Gtk.FlowBox(max_children_per_line=5, min_children_per_line=5, homogeneous=True, selection_mode=Gtk.SelectionMode.NONE, valign=Gtk.Align.START, row_spacing=4, column_spacing=4); v.pack_start(scroll(s.f), True, True, 0)
         h = box(False, 8); h.pack_start(face_pic(38), False, False, 0); h.pack_start(label("Gast" if LIVE else GLib.get_real_name() if GLib.get_real_name() not in ("", "Unknown") else GLib.get_user_name(), "h2", ell=20), False, False, 0)
         for t, i, f in (("Ausschalten", "system-shutdown-symbolic", "poweroff"), ("Neu starten", "system-reboot-symbolic", "reboot"), ("Abmelden", "system-log-out-symbolic", "logout")): h.pack_end(button("", lambda f=f, t=t: s.power(f, t), "gray", icon=i, size=18, tip=t), False, False, 0)
@@ -417,14 +430,44 @@ class Menu:
             n = dn(a); txt = " ".join([n, a.get_display_name() or "", a.get_description() or "", " ".join(a.get_keywords() or [])]).lower()
             if q and q not in txt: continue
             s.hits.append(a); b = cls(Gtk.Button(), "flat", "tile"); l = label(n, "small", x=.5); l.set_ellipsize(Pango.EllipsizeMode.END); l.set_max_width_chars(11); l.set_lines(2); l.set_line_wrap(True); l.set_justify(Gtk.Justification.CENTER); b.add(box(True, 6, icon(a.get_icon() or "application-x-executable", 56), l)); b.set_tooltip_text(a.get_description() or n); b.connect("button-press-event", lambda w, e, a=a: s.right(e, a)); b.connect("clicked", lambda *_, a=a: s.start(a)); s.f.add(b)
-        s.hits.sort(key=lambda a: not dn(a).lower().startswith(q)); s.f.show_all()
+        s.hits.sort(key=lambda a: not dn(a).lower().startswith(q)); s.f.show_all(); s.extra(q)
+    def extra(s, q):
+        """everything that is no app: sums, settings, files, internet"""
+        for c in s.more.get_children(): s.more.remove(c); c.destroy()
+        s.top = []
+        if not q: s.more.hide(); return
+        rows = []; z = rechne(q)
+        if z: rows.append(("accessories-calculator", f"{q.strip()} = {z}", "Enter kopiert das Ergebnis", lambda: (Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(z, -1), Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).store(), say("Kopiert", z))))
+        if len(q) > 1:
+            rows += [(i, tr(n), "Einstellungen", lambda k=k: go(["tiger-settings", k])) for k, n, i, w in PAGES if q in f"{n} {tr(n)} {w}".lower()][:3]
+            rows += [("folder" if d else "text-x-generic", n, p.replace(os.path.expanduser("~"), "~"), lambda p=p, n=n, d=d: go(["tiger-files", p + "/" + n]) if d else go(["xdg-open", p + "/" + n])) for n, p, d in sorted((f for f in s.files if q in f[0].lower()), key=lambda f: (not f[0].lower().startswith(q), len(f[1]), f[0]))[:4]]
+            if not z: rows.append(("web-browser", tr("Im Internet suchen: {}").format(s.q.get_text()), "", lambda t=s.q.get_text(): go(["xdg-open", "https://duckduckgo.com/?q=" + GLib.uri_escape_string(t, None, True)])))
+        for i, t, u, f in rows[:8]:
+            b = cls(Gtk.Button(), "flat"); h = box(False, 12, icon(i, 26), label(t, ell=44)); l = label(u, "dim", "small", ell=30); h.pack_end(l, False, False, 0); b.add(h); run_ = lambda *_, f=f: (s.sh.hide(), f()); b.connect("clicked", run_); s.top.append(run_); s.more.pack_start(b, False, False, 0)
+        s.first_row = bool(z); s.more.set_no_show_all(False); s.more.show_all(); s.more.set_no_show_all(True)
+    def scan(s):
+        """names of the own files, read in the background and kept for a minute"""
+        if time.time() - s.ft < 60: return
+        s.ft = time.time(); import threading
+        def w():
+            r = []; h = os.path.expanduser("~"); t0 = time.time()
+            for d, ds, fs in os.walk(h):
+                ds[:] = [x for x in ds if x[0] != "." and x not in ("node_modules", "__pycache__")]
+                if d.count("/") - h.count("/") >= 6: ds[:] = []
+                r += [(x, d, True) for x in ds] + [(x, d, False) for x in fs if x[0] != "."]
+                if len(r) > 60000 or time.time() - t0 > 15: break
+            GLib.idle_add(lambda: setattr(s, "files", r) or (s.q.get_text() and s.extra(s.q.get_text().lower())) and False)
+        threading.Thread(target=w, daemon=True).start()
     def right(s, e, a):
         if e.button != 3: return False
         k = a.get_id(); on = k in pins()
         popup(s, [("Öffnen", lambda: s.start(a)), ("Auf den Desktop", lambda: s.sh.desk.add(a)), ("Aus dem Dock nehmen" if on else "Im Dock behalten", lambda: s.sh.dock.pinned(k, not on))], e); return True
-    def first(s): s.hits and s.start(s.hits[0])
+    def first(s):
+        q = s.q.get_text().lower()
+        if getattr(s, "top", None) and (s.first_row or not s.hits or not any(q in dn(a).lower() for a in s.hits[:1])): s.top[0]()
+        elif s.hits: s.start(s.hits[0])
     def start(s, a): s.sh.hide(); s.sh.dock.start(a)
-    def open(s): s.q.set_text(""); s.fill(); s.w.show_all(); s.q.grab_focus()
+    def open(s): s.q.set_text(""); s.scan(); s.fill(); s.w.show_all(); s.q.grab_focus()
 class Quick:
     """control panel: round switches, sliders, calendar"""
     def __init__(s, sh):
@@ -443,6 +486,7 @@ class Quick:
         v, m = volume(); k = cls(box(True, 10), "card"); s.v.pack_start(k, False, False, 0); k.pack_start(s.slide("audio-volume-muted-symbolic" if m else "audio-volume-high-symbolic", None if v is None else v * 100, lambda x: (go(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "0"]), go(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", f"{x:.0f}%"])), "Lautstärke"), False, False, 0); li = run("tiger-licht")
         if li.isdigit(): k.pack_start(s.slide("display-brightness-symbolic", int(li), lambda x: go(["tiger-licht", f"{max(5, x):.0f}"]), "Helligkeit"), False, False, 0)
         s.v.pack_start(Gtk.Calendar(), False, False, 0); s.w.show_all(); s.w.resize(1, 1)
+SPIELT = lambda: False # true while a game is in front
 class Notes:
     XML = """<node><interface name="org.freedesktop.Notifications"><method name="Notify"><arg type="s" direction="in"/><arg type="u" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="as" direction="in"/><arg type="a{sv}" direction="in"/><arg type="i" direction="in"/><arg type="u" direction="out"/></method><method name="CloseNotification"><arg type="u" direction="in"/></method><method name="GetCapabilities"><arg type="as" direction="out"/></method><method name="GetServerInformation"><arg type="s" direction="out"/><arg type="s" direction="out"/><arg type="s" direction="out"/><arg type="s" direction="out"/></method><signal name="NotificationClosed"><arg type="u"/><arg type="u"/></signal><signal name="ActionInvoked"><arg type="u"/><arg type="s"/></signal></interface></node>"""
     def __init__(s):
@@ -457,7 +501,7 @@ class Notes:
     def emit(s, n, a): s.con and s.con.emit_signal(None, "/org/freedesktop/Notifications", "org.freedesktop.Notifications", n, a)
     def show(s, nid, app, ic, t, b, act, to):
         if nid in s.cards: s.v.remove(s.cards.pop(nid))
-        if conf("dnd") == "1" and app != "TigerCoreOS": return
+        if (conf("dnd") == "1" or SPIELT()) and app != "TigerCoreOS": return
         import re; b = re.sub(r"<[^>]+>", "", b); f = cls(Gtk.EventBox(), "toast"); f.set_size_request(340, -1); v = box(True, 4, label(t, "h2", wrap=True, chars=32))
         if b: v.pack_start(label(b[:300], "dim", wrap=True, chars=36), False, False, 0)
         if len(act) > 1:
@@ -511,14 +555,14 @@ class Shell:
                 except TypeError: pass
         if os.environ.get("TIGER_TURBO") and not os.path.exists(os.path.expanduser("~/.config/tigercore-3d-ok")): GLib.timeout_add(2500, lambda: go([sys.executable, SHARE + "/shell/start.py", "tiger-3d"]) or False)
         if conf("tempo") != "fertig" and battery()[0] is None: conf_set("tempo", "fertig"); go(["tiger-tempo", "set", "performance"]) # a PC with a plug does not have to save; only once, later the choice of the user counts
-        s.guard = Guard(); s.slide = 0; GLib.timeout_add_seconds(30, s.wallslide)
+        global SPIELT; s.spiel = spiel.Spiel(s); SPIELT = lambda: s.spiel.on and s.spiel.front; s.guard = Guard(); s.slide = 0; GLib.timeout_add_seconds(30, s.wallslide)
         Gio.AppInfoMonitor.get().connect("changed", lambda *_: s.docks_fill(True))
     def apply(s):
         if (conf("lang") or "de") != tr.lang or os.path.exists(SFLAG) != SECRET: os.execv(sys.executable, [sys.executable, os.path.realpath(__file__)])
         global WMSEND; WMSEND = s.wm.send; [(d.sizes(), d.place()) for d in s.desks]; n = lambda k, d: int(conf(k, str(d)) or d)
         for l in (f"night {n('night', 0)}", f"slow {n('slow', 100)}", f"side {n('side', 0)}", f"repeat {n('rate', 28)} {n('delay', 450)}", f"dockstay {n('dockstay', 1)} {n('dockmaus', 0)}", f"widget {dict(rechts=0, mitte=1, links=2).get(conf('widgetpos'), 0)}"): s.wm.send(l)
         screens_put(s.wm); s.bar.tick(); s.widget.a.queue_draw()
-        [(d.w.set_visible(conf("desk", "1") == "1"), d.a.queue_draw()) for d in s.desks]; css_load(); s.wm.send(look_line()); s.widget.a.queue_draw(); s.wm.send("screens?")
+        [(d.w.set_visible(conf("desk", "1") == "1"), d.a.queue_draw()) for d in s.desks]; css_load(); s.wm.send(look_line()); s.widget.a.queue_draw(); s.wm.send("screens?"); s.wm.send(pointer_env()); t = Gtk.Settings.get_default(); t.set_property("gtk-cursor-theme-name", pointer()[0]); t.set_property("gtk-cursor-theme-size", pointer()[1]); hasattr(s, "spiel") and (s.spiel.on and s.wm.send("night 0"), s.spiel.windows(s.wm.wins))
         s.docks_fill(True); s.widget.w.set_visible(conf("widget", "1") == "1"); s.wm.send("anim " + (conf("anim") or "1")); s.wm.send(f"mouse {conf('mspeed') or 0} {conf('mleft') or 0} {conf('mnatural') or 0}"); k = conf("kbd"); k and s.wm.send("kbd " + k)
     def docks_fill(s, new=False):
         for d in s.docks:
@@ -546,7 +590,7 @@ class Shell:
         s.hide()
         if was is not p: s.open = p; p.open()
     def event(s, e):
-        if e == "windows": s.docks_fill(); f = next((w for w in s.wm.wins if w["focus"]), None); a = f and app_for(f["app"]); s.bar.name.set_text((dn(a) if a else f["title"]) if f else "TigerCoreOS")
+        if e == "windows": hasattr(s, "spiel") and s.spiel.windows(s.wm.wins); s.docks_fill(); f = next((w for w in s.wm.wins if w["focus"]), None); a = f and app_for(f["app"]); s.bar.name.set_text((dn(a) if a else f["title"]) if f else "TigerCoreOS")
         elif e == "reload": s.apply()
         elif e == "screens": screens_put(s.wm); s.wm.send("screens?")
         elif e.startswith("screen\t"):
@@ -554,6 +598,8 @@ class Shell:
             if len(f) > 7: s.got.append(dict(n=f[1], x=int(f[3]), y=int(f[4]), w=int(f[5]), h=int(f[6]), main=f[7] == "1"))
         elif e == "screens.": s.screens()
         elif e == "menu": s.toggle("menu")
+        elif e.startswith("fps "): hasattr(s, "spiel") and s.spiel.fps(int(e[4:]))
+        elif e == "hud": conf_set("fpshud", "0" if conf("fpshud", "0") == "1" else "1"); s.spiel.hud(); s.spiel.tick()
         elif e == "click": s.hide()
         elif e == "volume": GLib.timeout_add(150, lambda: s.bar.status() and False)
         elif e == "gone": Gtk.main_quit()

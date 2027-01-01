@@ -1076,3 +1076,60 @@ Fertig! Es liegt in Projekte. Starten im Terminal: {}|Done! It is in Projekte. S
 Anlegen|Create
 Programme dafür|Programs for it
 VS Code, PyCharm, Godot, Unity und mehr|VS Code, PyCharm, Godot, Unity and more
+Zeitmaschine|Time machine
+Maus-Style|Pointer style
+Größe der Maus|Pointer size
+Sofort sichtbar. Offene Apps übernehmen es beim nächsten Öffnen.|Visible at once. Open apps take it over the next time they start.
+Normal|Normal
+Bewegung|Movement
+Nacht|Night
+Eis|Ice
+Lava|Lava
+Kralle|Claw
+Schwert|Sword
+Super-Suche|Super search
+Tiger + Leertaste|Tiger + Space
+FPS-Anzeige im Spiel|FPS display in games
+Vor jedem Update merkt sich TigerCoreOS, wie alles war. Geht etwas kaputt, gehst du einfach zurück.|Before every update TigerCoreOS remembers how everything was. If something breaks, you simply go back.
+Jetzt sichern|Save now
+SICHERN|SAVE
+Dauert etwa eine halbe Minute und braucht fast keinen Platz.|Takes about half a minute and needs hardly any space.
+Deine Sicherungspunkte|Your restore points
+Zurück zu diesem Stand?|Go back to this point?
+ZURÜCK|GO BACK
+Diesen Punkt löschen?|Delete this point?
+Danach kannst du nicht mehr dorthin zurück.|You cannot go back to it afterwards.
+Noch keiner da. Beim nächsten Update kommt der erste von allein.|None yet. The first one comes by itself with the next update.
+Von dir gesichert|Saved by you
+Vor dem Update|Before the update
+Vor dem NVIDIA-Treiber|Before the NVIDIA driver
+Vor dem Zurückgehen|Before going back
+Der PC startet neu und holt das System von damals zurück. Das dauert etwa eine Minute. Deine Dateien, Spiele, Apps aus dem Store und dein Passwort bleiben.|The PC restarts and brings back the system from that time. This takes about a minute. Your files, games, apps from the store and your password stay.
+Kommt der Desktop gar nicht mehr? Dann nimm beim Einschalten im Start-Menü „Zeitmaschine“. Es bleiben immer die letzten drei Punkte.|Desktop does not start any more? Choose “Zeitmaschine” in the start menu when switching on. The last three points are always kept.
+Volle Kraft|Full power
+Deine Grafikkarte schläft|Your graphics card is asleep
+Deine Grafikkarte malt die Spiele. So soll es sein!|Your graphics card draws the games. That is how it should be!
+Der Treiber ist eingebaut. Starte den PC neu, dann geht es los.|The driver is installed. Restart the PC and off you go.
+Spiele malt gerade der Prozessor. Das ist sehr langsam, in Minecraft oft nur 5 bis 20 FPS. Klick unten auf Einbauen und starte danach neu.|Games are drawn by the processor right now. That is very slow, often only 5 to 20 FPS in Minecraft. Click Install below and restart afterwards.
+Spiele malt gerade der Prozessor. Das ist langsam. Schalte unten „Grafikkarte benutzen“ ein und melde dich neu an.|Games are drawn by the processor right now. That is slow. Switch on “Use graphics card” below and log in again.
+Game-Modus|Game mode
+Game-Modus von allein|Automatic game mode
+Beim Spielen: voller Takt, keine Nachrichten, kein Nachtlicht. Danach ist alles wie vorher.|While playing: full speed, no notifications, no night light. Afterwards everything is as before.
+FPS und Temperatur zeigen|Show FPS and temperature
+Oben links im Spiel. Schnell an und aus: Tiger + G. Gezählt wird, was der Bildschirm zeigt.|Top left in the game. Quickly on and off: Tiger + G. It counts what the screen shows.
+Minecraft und LabyMod schnell einstellen|Set up Minecraft and LabyMod for speed
+Weniger Sichtweite, VSync aus, schnelle Grafik. Mach Minecraft vorher zu.|Less render distance, VSync off, fast graphics. Close Minecraft first.
+SCHNELL|FAST
+Fertig, {} Mal eingestellt. Viel Spaß!|Done, {} files set. Have fun!
+Nichts geändert. Starte Minecraft einmal, dann gibt es die Einstellungen.|Nothing changed. Start Minecraft once, then the settings exist.
+Wieder wie vorher ({} Mal).|Back to before ({} files).
+Zeig mir, wie|Show me how
+Spiele laufen gerade auf dem Prozessor und sind sehr langsam. Mit dem NVIDIA-Treiber werden sie viel schneller.|Games run on the processor right now and are very slow. With the NVIDIA driver they get much faster.
+Apps, Dateien und Einstellungen suchen oder rechnen …|Search apps, files and settings or calculate …
+Im Internet suchen: {}|Search the internet: {}
+Enter kopiert das Ergebnis|Enter copies the result
+Kopiert|Copied
+Grafik für Apps aus dem Store fehlt|Graphics part for store apps is missing
+Ohne dieses Teil laufen Spiele aus dem App-Store weiter langsam.|Without it games from the app store stay slow.
+Grafik für Spiele ist da|Graphics for games is ready
+Apps aus dem Store benutzen jetzt deine Grafikkarte. Starte offene Spiele neu.|Store apps now use your graphics card. Restart open games.

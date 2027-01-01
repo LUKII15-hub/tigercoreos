@@ -1,0 +1,11 @@
+[Unit]
+Description=Letzten Kernel-Absturz auswerten
+After=systemd-pstore.service local-fs.target
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/tigercore-panic-check
+
+[Install]
+WantedBy=multi-user.target

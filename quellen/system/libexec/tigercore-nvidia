@@ -5,7 +5,7 @@ an:  driver of branch 580 from NVIDIA's own package source (last branch for GTX 
 aus: everything back. pflege: at every start, keeps the emergency entry alive after kernel updates. The last line of the output is for the user, lines with "# " are progress"""
 import glob, json, os, re, shutil, subprocess, sys
 LOG = "/var/log/tigercore-nvidia.log"; MARK = "/etc/tigercore/nvidia"; REPO = "/etc/yum.repos.d/cuda-rhel10.repo"; BLS = "/boot/loader/entries"; CMD = "/etc/kernel/cmdline"; NOTE = "/var/lib/tigercore/grafik.json"
-ARGS = ["nouveau.modeset=0", "rd.driver.blacklist=nouveau", "modprobe.blacklist=nouveau", "nvidia-drm.modeset=1"]; BAD = "nvidia,nvidia_drm,nvidia_modeset,nvidia_uvm,nouveau"
+ARGS = ["nouveau.modeset=0", "rd.driver.blacklist=nouveau", "modprobe.blacklist=nouveau", "nvidia-drm.modeset=1", "nvidia-drm.fbdev=1"]; BAD = "nvidia,nvidia_drm,nvidia_modeset,nvidia_uvm,nouveau"
 URL = "https://developer.download.nvidia.com/compute/cuda/repos/rhel10/x86_64"
 class Fehler(Exception): pass
 def sh(*c, ok=False):
@@ -31,7 +31,7 @@ def options(on):
     def fix(l): w = [x for x in l.split() if x not in ARGS]; return " ".join(w + (ARGS if on else []))
     if os.path.exists(CMD): put(CMD, fix(open(CMD).read()) + "\n")
     for f in glob.glob(BLS + "/*.conf"):
-        if f.endswith("-0-einfach.conf"): continue
+        if f.endswith(("-0-einfach.conf", "-0-punkt.conf")): continue
         t = open(f).read(); put(f, re.sub(r"^options (.*)$", lambda m: "options " + fix(m[1]), t, flags=re.M))
     try: t = open("/etc/default/grub").read(); put("/etc/default/grub", re.sub(r'^GRUB_CMDLINE_LINUX="(.*)"$', lambda m: f'GRUB_CMDLINE_LINUX="{fix(m[1])}"', t, flags=re.M))
     except OSError: pass
@@ -55,7 +55,7 @@ def an():
     if c[0] < 0x1340: raise Fehler("Diese Karte ist zu alt für den neuen Treiber.")
     if secure(): raise Fehler("Secure Boot ist an. Schalte es im BIOS aus, sonst darf der Treiber nicht starten.")
     if shutil.disk_usage("/").free < 5 * 2**30: raise Fehler("Dafür müssen 5 GB frei sein.")
-    open(LOG, "w").close(); step("Werkzeuge werden geladen"); sh("dnf", "-y", "install", "kernel", "kernel-devel-matched", "kernel-headers", "dkms", "gcc", "make", "python3-dnf-plugin-versionlock", "python3-dnf-plugins-core", "libglvnd-glx", "libglvnd-egl", "libglvnd-gles", "egl-wayland", "egl-gbm")
+    open(LOG, "w").close(); step("Ein Sicherungspunkt wird gemacht"); sh("/usr/libexec/tigercore-punkt", "neu", "Vor dem NVIDIA-Treiber", ok=True); step("Werkzeuge werden geladen"); sh("dnf", "-y", "install", "kernel", "kernel-devel-matched", "kernel-headers", "dkms", "gcc", "make", "python3-dnf-plugin-versionlock", "python3-dnf-plugins-core", "libglvnd-glx", "libglvnd-egl", "libglvnd-gles", "egl-wayland", "egl-gbm")
     step("Die Quelle von NVIDIA wird eingetragen"); sh("dnf", "config-manager", "--add-repo", URL + "/cuda-rhel10.repo")
     try:
         sh("dnf", "-y", "versionlock", "add", "*nvidia*580*", ok=True); step("Der Treiber wird geladen und für deinen PC gebaut. Das dauert ein paar Minuten"); mod = "kmod-nvidia-latest-dkms" if c[0] < 0x1e00 else "kmod-nvidia-open-dkms"; sh("dnf", "-y", "install", "nvidia-driver", mod)

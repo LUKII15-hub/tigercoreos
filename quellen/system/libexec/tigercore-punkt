@@ -1,0 +1,95 @@
+#!/usr/bin/python3 -I
+"""Zeitmaschine, root helper: liste | neu [TEXT] | weg ID | zurueck ID | start
+A point is a copy of /usr, /etc and /boot (without the EFI part) in /.tiger/punkte. The file system shares the data (reflink), so it takes seconds and hardly any space.
+Going back: the chosen point is noted, the PC restarts, and "start" (early at boot) changes the folders against fresh copies of the point. What was there before becomes a point too.
+Accounts, passwords, WLAN and everything in /home stay as they are. The last line of the output is for the user."""
+import ctypes, glob, json, os, re, shutil, subprocess, sys, time
+B = "/.tiger/punkte"; V = "/var/lib/tigercore"; WISH = V + "/punkt-zurueck"; LIST = V + "/punkte.json"; BLS = "/boot/loader/entries"; MAX = 3
+KEEP = ("passwd", "shadow", "group", "gshadow", "passwd-", "shadow-", "group-", "gshadow-", "subuid", "subgid", "machine-id", "hostname", "hosts", "localtime", "adjtime", "fstab", "locale.conf", "vconsole.conf", "NetworkManager/system-connections", "sudoers", "sudoers.d", "tigercore/keyboard", "sddm.conf.d", "X11/xorg.conf.d")
+class Fehler(Exception): pass
+def sh(*c, ok=False):
+    r = subprocess.run(c, capture_output=True, text=True, errors="replace")
+    if r.returncode and not ok: raise Fehler((r.stderr or r.stdout).strip().splitlines()[-1][:160] if (r.stderr or r.stdout).strip() else "Das hat nicht geklappt.")
+    return r.stdout
+def put(p, t):
+    with open(p + ".neu", "w") as f: f.write(t); f.flush(); os.fsync(f.fileno())
+    os.chmod(p + ".neu", 0o644); os.replace(p + ".neu", p)
+def version(d="/usr"):
+    try: return re.search(r'^BUILD_ID="?([\d.]+)', open(d + "/lib/tigercore/os-release").read(), re.M)[1]
+    except (OSError, TypeError): return "?"
+def points():
+    r = []
+    for f in sorted(glob.glob(B + "/*/punkt.json"), reverse=True):
+        try: r.append({**json.load(open(f)), "id": os.path.basename(os.path.dirname(f))})
+        except (OSError, ValueError): pass
+    return r
+def liste(): os.makedirs(V, exist_ok=True); put(LIST, json.dumps(points())); return points()
+def weg(i):
+    d = os.path.join(B, i)
+    if not re.fullmatch(r"[\w-]+", i) or not os.path.isdir(d): raise Fehler("Diesen Punkt gibt es nicht mehr.")
+    try: os.unlink(d + "/punkt.json") # half deleted points must never be offered
+    except OSError: pass
+    shutil.rmtree(d, ignore_errors=True)
+def copy(src, dst): sh("cp", "-ax", "--reflink=always", src, dst)
+def entry(on):
+    """start menu: straight back to the last point, also when the desktop does not come up any more"""
+    for f in glob.glob(BLS + "/*-0-punkt.conf"): os.unlink(f)
+    if not on: return
+    src = next((f for f in sorted(glob.glob(BLS + "/*.conf"), key=lambda p: [int(x) for x in re.findall(r"\d+", os.path.basename(p).split("-", 1)[-1])], reverse=True) if "-0-" not in os.path.basename(f) and "rescue" not in f), None)
+    if not src: return
+    t = open(src).read(); t = re.sub(r"^title .*$", "title TigerCoreOS 27 (Zeitmaschine: letzter Sicherungspunkt)", t, flags=re.M); t = re.sub(r"^version .*$", "version 0-punkt", t, flags=re.M); t = re.sub(r"^options (.*)$", lambda m: "options " + m[1] + " nomodeset tiger.punkt", t, flags=re.M); t = re.sub(r"^id .*\n", "", t, flags=re.M); f = f"{BLS}/{os.path.basename(src).split('-')[0]}-0-punkt.conf"; put(f, t); sh("restorecon", f, ok=True)
+def neu(text, art="punkt"):
+    if os.path.exists("/run/initramfs/live"): raise Fehler("Das geht erst, wenn TigerCoreOS installiert ist.")
+    if shutil.disk_usage("/").free < 2 * 2**30: raise Fehler("Dafür müssen 2 GB frei sein.")
+    os.makedirs(B, mode=0o700, exist_ok=True); os.chmod("/.tiger", 0o700)
+    for d in glob.glob(B + "/*"): os.path.exists(d + "/punkt.json") or shutil.rmtree(d, ignore_errors=True) # remains of an interrupted one
+    i = time.strftime("%Y%m%d-%H%M%S"); d = f"{B}/{i}"; os.makedirs(d)
+    try:
+        for x in ("usr", "etc", "boot"): copy("/" + x, d + "/" + x)
+    except Fehler as e: shutil.rmtree(d, ignore_errors=True); raise Fehler("Diese Festplatte kann keine schnellen Sicherungspunkte." if "reflink" in str(e) or "not supported" in str(e).lower() else str(e))
+    sh("sync", "-f", d, ok=True); put(d + "/punkt.json", json.dumps(dict(zeit=int(time.time()), text=text[:60], version=version(), art=art)))
+    for p in points()[MAX:]: weg(p["id"])
+    entry(True); return i
+def swap(a, b):
+    """exchange two folders in one step (renameat2 with RENAME_EXCHANGE)"""
+    if ctypes.CDLL(None, use_errno=True).renameat2(-100, a.encode(), -100, b.encode(), 2): raise OSError(ctypes.get_errno(), f"{a} <-> {b}")
+def msg(t): subprocess.run(["plymouth", "display-message", "--text=" + t], capture_output=True); print(t, flush=True)
+def start():
+    """early at boot, nothing else runs yet"""
+    cmd = "tiger.punkt" in open("/proc/cmdline").read().split(); ps = points(); i = None
+    try: i, n = open(WISH).read().split()
+    except (OSError, ValueError): n = "0"
+    try: os.unlink(WISH)
+    except OSError: pass
+    if int(n) > 2: return # never an endless loop
+    if not i and cmd: i = next((p["id"] for p in ps if p["art"] != "vorher"), None)
+    p = next((p for p in ps if p["id"] == i), None)
+    if not p: return
+    put(WISH, f"{i} {int(n) + 1}\n"); msg("Zeitmaschine: Der alte Stand wird geholt"); new = time.strftime("%Y%m%d-%H%M%S") + "-vorher"; w = f"{B}/{new}"; shutil.rmtree(w, ignore_errors=True); os.makedirs(w)
+    was = version()
+    for x in ("usr", "etc", "boot"): copy(f"{B}/{i}/{x}", f"{w}/{x}")
+    for k in KEEP:
+        a, b = "/etc/" + k, f"{w}/etc/{k}"
+        if os.path.lexists(a): shutil.rmtree(b) if os.path.isdir(b) and not os.path.islink(b) else os.path.lexists(b) and os.unlink(b); os.makedirs(os.path.dirname(b), exist_ok=True); sh("cp", "-a", a, b)
+    sh("sync", "-f", w, ok=True)
+    for x in os.listdir(w + "/boot"): # the EFI part is mounted in there and stays
+        if x == "efi": continue
+        a, b = "/boot/" + x, f"{w}/boot/{x}"
+        if os.path.lexists(a): swap(a, b)
+        else: sh("cp", "-a", b, a)
+    swap("/etc", w + "/etc"); swap("/usr", w + "/usr"); os.unlink(WISH); put(w + "/punkt.json", json.dumps(dict(zeit=int(time.time()), text="Vor dem Zurückgehen", version=was, art="vorher")))
+    put(V + "/punkt-fertig", p["version"] + "\n"); liste(); entry(True); os.sync(); msg("Fertig. Der PC startet neu"); subprocess.run(["systemctl", "reboot", "--force"])
+try:
+    a = sys.argv[1:] or ["liste"]
+    if a[0] == "neu": neu(" ".join(a[1:]) or "Von dir gesichert"); print("Sicherungspunkt ist fertig.")
+    elif a[0] == "weg": weg(a[1]); points() or entry(False); print("Gelöscht.")
+    elif a[0] == "zurueck":
+        if a[1] not in [p["id"] for p in points()]: raise Fehler("Diesen Punkt gibt es nicht mehr.")
+        put(WISH, a[1] + " 0\n"); print("Der PC startet jetzt neu.")
+    elif a[0] == "start": start()
+    elif a[0] != "liste": raise Fehler("?")
+    liste()
+except (Fehler, OSError, IndexError) as e:
+    try: liste()
+    except OSError: pass
+    print(e if isinstance(e, Fehler) else f"Das hat nicht geklappt ({e})."); sys.exit(1)

@@ -1,0 +1,10 @@
+[Unit]
+ConditionKernelCommandLine=!rd.live.image
+Description=Regelmäßig nach Updates suchen
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=30min
+
+[Install]
+WantedBy=timers.target
