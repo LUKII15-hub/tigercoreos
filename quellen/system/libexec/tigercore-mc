@@ -1,0 +1,18 @@
+#!/usr/bin/python3
+"""runs the Minecraft server: passes on commands from the file .befehl and stops it properly so that the world is saved"""
+import os, signal, subprocess, sys, threading
+d, ram, java = sys.argv[1:4]; os.chdir(d); f = ".befehl"
+try: os.unlink(f)
+except OSError: pass
+os.mkfifo(f, 0o600); p = subprocess.Popen([java, f"-Xms1G", f"-Xmx{int(ram)}G", "-jar", "server.jar", "nogui"], stdin=subprocess.PIPE, text=True)
+def put(t):
+    try: p.stdin.write(t.strip() + "\n"); p.stdin.flush()
+    except OSError: pass
+def read():
+    while True:
+        with open(f) as h:
+            for l in h: put(l)
+signal.signal(signal.SIGTERM, lambda *_: put("stop")); threading.Thread(target=read, daemon=True).start(); c = p.wait()
+try: os.unlink(f)
+except OSError: pass
+sys.exit(c)

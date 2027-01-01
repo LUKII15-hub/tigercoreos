@@ -1,17 +1,21 @@
 #!/bin/bash
 # root: are there system updates? writes update-available (number), update-list (package, version) and check-state
-d=/var/lib/tigercore; mkdir -p $d; put() { cat > $d/.$1.neu; chmod 644 $d/.$1.neu; mv $d/.$1.neu $d/$1; }
-echo suche | put check-state; /usr/libexec/tigercore-medium
-out=$(LC_ALL=C dnf -q check-update --refresh 2>$d/.err); rc=$?
-if [ $rc -eq 100 ]; then
-  list=$(awk '/^Obsoleting/{exit} NF==3{sub(/\.[^.]*$/,"",$1); sub(/^[0-9]+:/,"",$2); sub(/-[^-]*$/,"",$2); print $1 "\t" $2}' <<<"$out")
-  sec=$(LC_ALL=C dnf -q updateinfo list --updates --security 2>/dev/null | awk '{sub(/\.[^.]*$/,"",$NF); sub(/-[^-]*-[^-]*$/,"",$NF); print $NF}' | sort -u)
-  list=$(awk -F'\t' 'NR==FNR{s[$1]=1;next} {print $0 (($1 in s)?"\tS":"")}' <(printf '%s\n' "$sec") <(printf '%s\n' "$list"))
-  put update-list <<<"$list"; grep -c . <<<"$list" | put update-available; echo ok | put check-state
-elif [ $rc -eq 0 ]; then rm -f $d/update-available $d/update-list; echo ok | put check-state
-elif grep -qiE 'resolve|connect|timeout|timed out|mirror|download|curl' $d/.err; then echo "fehler Keine Verbindung zum Update-Server. Prüfe das Internet." | put check-state
-else echo "fehler $(tail -n1 $d/.err | cut -c1-160)" | put check-state; fi
-rm -f $d/.err
-# fetch in the background right away, so that "JETZT UPDATEN" has almost nothing left to do
-if [ $rc -eq 100 ] && ! grep -q rd.live.image /proc/cmdline; then LC_ALL=C pkcon -y -p --only-download update >/dev/null 2>&1; fi
+# first only TigerCoreOS itself (own memory, takes seconds, nobody else can block it), then everything else
+d=/var/lib/tigercore; mkdir -p $d; put() { cat > $d/.$1.neu; chmod 644 $d/.$1.neu; mv $d/.$1.neu $d/$1; }; export LC_ALL=C
+own=(--setopt=cachedir=/var/cache/tigercore-dnf --repo=tigercore-online --repo=tigercore-medium --repo=tigercore-ordner)
+list() { awk '/^Obsoleting/{exit} NF==3{sub(/\.[^.]*$/,"",$1); sub(/^[0-9]+:/,"",$2); sub(/-[^-]*$/,"",$2); print $1 "\t" $2}'; }
+show() { [ -n "$1" ] && { put update-list <<<"$1"; grep -c . <<<"$1" | put update-available; } || rm -f $d/update-available $d/update-list; }
+echo suche | put check-state; timeout 100 /usr/libexec/tigercore-medium
+a=$(timeout 90 dnf -q "${own[@]}" check-update --refresh 2>$d/.err); r1=$?; mine=""
+if [ $r1 -eq 100 ]; then mine=$(list <<<"$a"); show "$mine"; echo ok | put check-state; fi # the window shows it right away
+b=$(timeout 420 dnf -q check-update 2>$d/.err2); r2=$?
+if [ $r2 -eq 100 ]; then
+  sec=$(timeout 90 dnf -q updateinfo list --updates --security 2>/dev/null | awk '{sub(/\.[^.]*$/,"",$NF); sub(/-[^-]*-[^-]*$/,"",$NF); print $NF}' | sort -u)
+  all=$(printf '%s\n%s\n' "$mine" "$(list <<<"$b")" | grep . | awk -F'\t' '!s[$1]++')
+  show "$(awk -F'\t' 'NR==FNR{s[$1]=1;next} {print $0 (($1 in s)?"\tS":"")}' <(printf '%s\n' "$sec") <(printf '%s\n' "$all"))"; echo ok | put check-state
+elif [ $r1 -eq 100 ]; then :
+elif [ $r1 -eq 0 ] || [ $r2 -eq 0 ]; then show ""; echo ok | put check-state
+else echo "fehler Keine Verbindung zum Update-Server. Prüfe das Internet." | put check-state; cat $d/.err $d/.err2 | tail -n 5 > $d/check-fehler; fi
+# fetch in the background right away, so that "JETZT UPDATEN" has almost nothing left to do; as a job of its own, so that searching again is never blocked
+if [ $r2 -eq 100 ] && ! grep -q rd.live.image /proc/cmdline; then systemd-run --quiet --collect --unit=tigercore-update-laden -p Nice=15 pkcon -y -p --only-download update >/dev/null 2>&1; fi
 exit 0

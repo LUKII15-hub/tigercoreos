@@ -1,0 +1,14 @@
+#!/bin/bash
+# root helper: parts for the remote control and the server, opens and closes the known ports; the last line is the message for the user
+export LC_ALL=C; l=/var/log/tigercore-extra.log; : > $l
+inst() { for i in 1 2 3; do dnf -y install "$@" >> $l 2>&1 && { echo Fertig; exit 0; }; sleep 4; done; echo "Laden hat nicht geklappt. Prüfe das Internet."; exit 1; }
+case "$1" in
+fern) inst freerdp gtk-vnc2 ;;
+java) case "$2" in 17|21|25) inst java-$2-openjdk-headless ;; *) echo "Diese Java-Version gibt es hier noch nicht."; exit 1 ;; esac ;;
+auf|zu) case "$2" in 25565|8080|8090) ;; *) echo "?"; exit 1 ;; esac
+  systemctl is-active -q firewalld || { echo Fertig; exit 0; }
+  o=--add-port; [ "$1" = zu ] && o=--remove-port
+  firewall-cmd $o=$2/tcp >> $l 2>&1 || [ "$1" = zu ] || { echo "Die Firewall lässt sich nicht öffnen."; exit 1; } # only until the next start of the PC
+  echo Fertig ;;
+*) echo "?"; exit 1 ;;
+esac

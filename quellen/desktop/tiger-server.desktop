@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Tiger-Server
+Comment=Mach deinen PC zum Server
+Exec=tiger-server
+Icon=tiger-server
+Categories=Network;
+StartupWMClass=tiger-server
+Keywords=server;minecraft;webseite;teilen;hosting;

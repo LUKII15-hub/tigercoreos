@@ -580,3 +580,39 @@ Auf diesem PC wurde keine WLAN-Karte erkannt. Mit Kabel geht es von allein.|No W
 Noch einmal suchen|Search again
 sudo apt geht jetzt|sudo apt works now
 Befehle von Mint und Ubuntu klappen im Terminal. Dock-Symbole kannst du jetzt verschieben.|Commands from Mint and Ubuntu work in the terminal. Dock icons can be moved now.
+Fernsteuerung|Remote control
+Bediene einen anderen PC von hier aus: Name eingeben, verbinden, fertig.|Use another PC from here: enter its name, connect, done.
+Mach deinen PC zum Minecraft-Server, zur Webseite oder zum Datei-Server.|Turn your PC into a Minecraft server, a website or a file server.
+Suche nach Updates repariert|Update search repaired
+TigerCoreOS wird jetzt zuerst gesucht. Das dauert nur ein paar Sekunden.|TigerCoreOS is searched first now. It takes only a few seconds.
+Dock und Symbole auf allen Bildschirmen|Dock and icons on all screens
+Einstellungen, Bildschirme. Symbole kannst du einfach hinüberziehen.|Settings, Screens. Just drag icons over.
+Befehle von Mint und Ubuntu klappen im Terminal.|Commands from Mint and Ubuntu work in the terminal.
+Bediene einen anderen PC von hier aus. Er muss an sein und im selben Netz.|Use another PC from here. It has to be on and in the same network.
+Name vom PC|Name of the PC
+oder die Adresse, 192.168…|or the address, 192.168…
+Benutzer|User
+bei VNC oft leer|often empty with VNC
+Passwort|Password
+vom anderen PC|of the other PC
+VERBINDEN|CONNECT
+PCs suchen|Find PCs
+So erlaubst du es am anderen PC|How to allow it on the other PC
+Verbinde dich nur mit PCs, die dir gehören oder bei denen du es darfst.|Only connect to PCs that are yours or that you may use.
+Verbindung beendet.|Disconnected.
+Der PC wird gesucht …|Looking for the PC …
+Such dir aus, was dein PC für euch sein soll. Alles läuft nur in eurem Netz zu Hause.|Choose what your PC should be. Everything runs only in your home network.
+Spielt zusammen auf eurer eigenen Welt (Java Edition).|Play together in your own world (Java Edition).
+Webseite|Website
+Zeigt deine eigene Webseite im Heimnetz.|Shows your own website in the home network.
+Dateien teilen|Share files
+Dateien vom Handy oder anderen PC holen und schicken, mit PIN.|Get and send files from a phone or another PC, with a PIN.
+STOPPEN|STOP
+WARTET …|WAITING …
+Ordner öffnen|Open folder
+Ansehen|View
+Neue PIN|New PIN
+Was der Minecraft-Server sagt|What the Minecraft server says
+Der Server ist aus.|The server is off.
+Der Server läuft.|The server is running.
+Läuft! Adresse: |Running! Address: 

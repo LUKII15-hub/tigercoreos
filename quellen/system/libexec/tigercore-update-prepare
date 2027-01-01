@@ -8,7 +8,7 @@ run() { # pkcon with progress; keeps the last lines for the error text
 # our own packages are safe to install while the PC runs; one restart afterwards makes them active
 own=$(cut -f1 $d/update-list 2>/dev/null | grep '^tigercore' | sort -u); rest=$(cut -f1 $d/update-list 2>/dev/null | grep -vc '^tigercore')
 if [ -n "$own" ]; then
-  LC_ALL=C dnf -y upgrade $own >> $d/.log 2>&1 || { st "fehler $(grep -E '^(Error|  -|  Problem)' $d/.log | tail -n 1 | cut -c1-160)"; exit 1; }
+  st laden 30; LC_ALL=C timeout 600 dnf -y --setopt=cachedir=/var/cache/tigercore-dnf --repo=tigercore-online --repo=tigercore-medium --repo=tigercore-ordner upgrade $own >> $d/.log 2>&1 || LC_ALL=C dnf -y upgrade $own >> $d/.log 2>&1 || { st "fehler $(grep -E '^(Error|  -|  Problem)' $d/.log | tail -n 1 | cut -c1-160)"; exit 1; }
   if [ "$rest" -eq 0 ]; then rm -f $d/update-available $d/update-list /var/lib/PackageKit/prepared-update; st fertig; [ "$1" = --auto ] && [ -z "$(loginctl list-sessions --no-legend | awk '$2>=1000')" ] && systemctl reboot; exit 0; fi
 fi
  [ -n "$(find $d/check-state -mmin -60 2>/dev/null)" ] || LC_ALL=C pkcon refresh force -p >> $d/.log 2>&1 # searched a moment ago: no second search
@@ -17,6 +17,8 @@ run -y -p --only-download update; rc=$?
 [ $rc -eq 5 ] && grep -q '^prepared_ids=.' /var/lib/PackageKit/prepared-update 2>/dev/null && rc=0
 if [ $rc -eq 5 ]; then rm -f $d/update-available $d/update-list; st nichts; exit 0; fi
 if [ $rc -eq 0 ]; then LC_ALL=C pkcon offline-trigger >> $d/.log 2>&1; rc=$?; fi
+# TigerCoreOS itself is in already; the rest comes with the next search
+if [ $rc -ne 0 ] && [ -n "$own" ]; then grep -v "^tigercore" $d/update-list > $d/.l; mv $d/.l $d/update-list; grep -c . $d/update-list > $d/update-available; st fertig; exit 0; fi
 if [ $rc -ne 0 ] && grep -qiE 'resolve|connect|timeout|timed out|mirror|Cannot download' $d/.log; then st "fehler Keine Verbindung zum Update-Server. Prüfe das Internet."; exit 1; fi
 if [ $rc -ne 0 ]; then st "fehler $(grep -vE '^(Percentage|Status|$)' $d/.log | tail -n 1 | cut -c1-160)"; exit 1; fi
 grep -q "^prepared_ids=." /var/lib/PackageKit/prepared-update 2>/dev/null || { rm -f $d/update-available $d/update-list; st nichts; exit 0; } # nothing lies ready: do not ask for a restart

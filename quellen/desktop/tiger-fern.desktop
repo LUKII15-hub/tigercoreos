@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Fernsteuerung
+Comment=Einen anderen PC von hier aus bedienen
+Exec=tiger-fern
+Icon=tiger-fern
+Categories=Network;RemoteAccess;
+StartupWMClass=tiger-fern
+Keywords=remote;desktop;rdp;vnc;fern;verbinden;

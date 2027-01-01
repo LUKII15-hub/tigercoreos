@@ -1067,7 +1067,7 @@ class Update:
         elif s.mode == "suche" and s.fresh("check-state") and ck != "suche": s.set("fehler", ck[7:] or "unbekannt") if ck.startswith("fehler") else s.set(("live" if s.live else "da") if s.up else "aktuell")
         elif s.mode == "suche" and time.time() - s.t0 > 240: s.set("fehler", "Die Suche dauert zu lange. Prüfe das Internet.")
         return True
-T = {"tiger-geheim": Geheim, "tiger-meteor": lambda a: Geheim(["spiel"]), "tiger-regen": lambda a: Geheim(["regen"]), "tiger-code": Code, "tiger-malen": Malen, "tiger-hacker": Hacker, "tiger-hallo": Hallo, "tiger-schutz": Schutz, "tiger-feuerwerk": Firework, "tiger-setup": Setup, "tiger-update": Update, "tiger-files": Files, "tiger-editor": Editor, "tiger-calc": Calc, "tiger-terminal": Term, "tiger-snake": Snake, "tiger-settings": Settings, "tiger-install": Install, "tiger-welcome": Welcome, "tiger-store": Store}
+T = {"tiger-geheim": Geheim, "tiger-meteor": lambda a: Geheim(["spiel"]), "tiger-regen": lambda a: Geheim(["regen"]), "tiger-code": Code, "tiger-malen": Malen, "tiger-hacker": Hacker, "tiger-hallo": Hallo, "tiger-schutz": Schutz, "tiger-feuerwerk": Firework, "tiger-setup": Setup, "tiger-update": Update, "tiger-files": Files, "tiger-editor": Editor, "tiger-calc": Calc, "tiger-terminal": Term, "tiger-snake": Snake, "tiger-settings": Settings, "tiger-install": Install, "tiger-welcome": Welcome, "tiger-store": Store, "tiger-fern": lambda a: __import__("netz").Fern(a), "tiger-server": lambda a: __import__("netz").Server(a)}
 if __name__ == "__main__":
     n = os.path.basename(sys.argv[0]); a = sys.argv[1:]
     if n not in T and a: n, a = a[0], a[1:]
