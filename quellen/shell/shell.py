@@ -32,7 +32,7 @@ def clock(t, sec=False):
 class Bar:
     def __init__(s, sh):
         s.w = shell_window("tiger:bar"); s.w.set_default_size(1280, 30); s.w.set_resizable(True); b = cls(Gtk.Box(), "bar"); s.w.add(b); l = box(False, 4); b.pack_start(l, False, False, 8)
-        l.pack_start(button("", lambda: sh.toggle("menu"), "flat", icon=SHARE + "/mark.png", size=24, tip="Startmenü"), False, False, 0); s.name = label("TigerCoreOS", "clock", ell=50); l.pack_start(s.name, False, False, 6)
+        l.pack_start(button("", lambda: sh.toggle("menu"), "flat", icon=SHARE + "/mark.png", size=max(16, min(28, int(conf("logo", "24") or 24))), tip="Startmenü"), False, False, 0); s.name = label("TigerCoreOS", "clock", ell=50); l.pack_start(s.name, False, False, 6)
         s.clock = cls(Gtk.Button(label=""), "flat", "clock"); s.clock.connect("clicked", lambda *_: sh.toggle("quick")); b.set_center_widget(s.clock)
         r = cls(Gtk.Button(), "flat"); r.connect("clicked", lambda *_: sh.toggle("quick")); s.icons = box(False, 10); r.add(s.icons); b.pack_end(r, False, False, 8); s.upd = Upd(sh); b.pack_end(s.upd.a, False, False, 0); s.i = {k: icon(n, 16) for k, n in (("net", "network-offline-symbolic"), ("vol", "audio-volume-muted-symbolic"), ("bat", "battery-symbolic"))}
         for k in ("net", "vol", "bat"): s.icons.pack_start(s.i[k], False, False, 0)
@@ -359,12 +359,12 @@ class Widget:
     def text(s, c, t, font, y, col, x=None):
         l = s.a.create_pango_layout(tr(t)); l.set_font_description(Pango.FontDescription(font)); w, h = l.get_pixel_size(); X = (300 - w) / 2 if x is None else x - w / 2; c.move_to(X, y); c.set_source(col) if isinstance(col, cairo.Pattern) else c.set_source_rgba(*col); PangoCairo.show_layout(c, l); return h
     def draw(s, w, c):
-        t = time.localtime(); h = t.tm_hour; s.text(c, "Gute Nacht" if h < 5 or h > 22 else "Guten Morgen" if h < 11 else "Guten Tag" if h < 18 else "Guten Abend" if (t.tm_mon, t.tm_mday) != (12, 31) else "Guten Rutsch!", "Noto Sans SemiBold 12", 20, (1, .86, .74, .95))
-        g = cairo.LinearGradient(50, 50, 250, 140); [g.add_color_stop_rgb(*q) for q in (((0, .75, 1, .98), (.5, .1, .9, .95), (1, 1, .18, .7)) if SECRET else ((0, 1, .84, .45), (.5, 1, .56, .15), (1, 1, .30, .06)))]; tx = clock(t).split(" "); s.text(c, tx[0], "Noto Sans Black 54", 32, g)
+        t = time.localtime(); h = t.tm_hour; s.text(c, conf("spruch")[:34] or "Gute Nacht" if conf("spruch") or h < 5 or h > 22 else "Guten Morgen" if h < 11 else "Guten Tag" if h < 18 else "Guten Abend" if (t.tm_mon, t.tm_mday) != (12, 31) else "Guten Rutsch!", "Noto Sans SemiBold 12", 20, (1, .86, .74, .95))
+        g = cairo.LinearGradient(50, 50, 250, 140); [g.add_color_stop_rgb(*q) for q in (((0, .75, 1, .98), (.5, .1, .9, .95), (1, 1, .18, .7)) if SECRET else ((0, *tint(1, .84, .45)), (.5, *tint(1, .56, .15)), (1, *tint(1, .30, .06))))]; tx = clock(t).split(" "); s.text(c, tx[0], "Noto Sans Black 54", 32, g)
         s.text(c, date(t), "Noto Sans Medium 12", 132, (1, .95, .9, .95))
         if conf("widgetvals", "1") != "1": return False
         for i, (n, v) in enumerate(zip(("Prozessor", "RAM", "Speicher"), s.val)):
-            x, y, r = 58 + i * 92, 212, 29; c.new_path(); c.set_line_width(7); c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_source_rgba(1, .85, .7, .15); c.arc(x, y, r, 0, 7); c.stroke(); g = cairo.LinearGradient(x - r, y - r, x + r, y + r); [g.add_color_stop_rgb(*q) for q in (((0, .2, 1, .95), (1, 1, .18, .7)) if SECRET else ((0, 1, .80, .38), (1, 1, .34, .05)))]; c.set_source(g); c.new_path(); c.arc(x, y, r, -math.pi / 2, -math.pi / 2 + max(.03, v) * 2 * math.pi); c.stroke(); s.text(c, f"{v * 100:.0f}%", "Noto Sans Bold 10", y - 9, (1, .95, .9, 1), x); s.text(c, n, "Noto Sans 9", y + 41, (1, .88, .78, .8), x)
+            x, y, r = 58 + i * 92, 212, 29; c.new_path(); c.set_line_width(7); c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_source_rgba(1, .85, .7, .15); c.arc(x, y, r, 0, 7); c.stroke(); g = cairo.LinearGradient(x - r, y - r, x + r, y + r); [g.add_color_stop_rgb(*q) for q in (((0, .2, 1, .95), (1, 1, .18, .7)) if SECRET else ((0, *tint(1, .80, .38)), (1, *tint(1, .34, .05))))]; c.set_source(g); c.new_path(); c.arc(x, y, r, -math.pi / 2, -math.pi / 2 + max(.03, v) * 2 * math.pi); c.stroke(); s.text(c, f"{v * 100:.0f}%", "Noto Sans Bold 10", y - 9, (1, .95, .9, 1), x); s.text(c, n, "Noto Sans 9", y + 41, (1, .88, .78, .8), x)
 class Upd:
     """small button in the lower right corner; the number shows how many updates wait"""
     def __init__(s, sh):
@@ -402,7 +402,7 @@ class Menu:
     def __init__(s, sh):
         s.sh = sh; s.w = shell_window("tiger:menu"); v = cls(box(True, 14), "pop"); v.set_size_request(640, 580); s.w.add(v); s.q = Gtk.Entry(placeholder_text=tr("Apps suchen …")); s.q.connect("changed", lambda *_: s.fill()); s.q.connect("activate", lambda *_: s.first()); v.pack_start(s.q, False, False, 0)
         s.f = Gtk.FlowBox(max_children_per_line=5, min_children_per_line=5, homogeneous=True, selection_mode=Gtk.SelectionMode.NONE, valign=Gtk.Align.START, row_spacing=4, column_spacing=4); v.pack_start(scroll(s.f), True, True, 0)
-        h = box(False, 8); h.pack_start(icon("avatar-default-symbolic", 22), False, False, 0); h.pack_start(label("Gast" if LIVE else GLib.get_real_name() if GLib.get_real_name() not in ("", "Unknown") else GLib.get_user_name(), "h2", ell=20), False, False, 0)
+        h = box(False, 8); h.pack_start(face_pic(38), False, False, 0); h.pack_start(label("Gast" if LIVE else GLib.get_real_name() if GLib.get_real_name() not in ("", "Unknown") else GLib.get_user_name(), "h2", ell=20), False, False, 0)
         for t, i, f in (("Ausschalten", "system-shutdown-symbolic", "poweroff"), ("Neu starten", "system-reboot-symbolic", "reboot"), ("Abmelden", "system-log-out-symbolic", "logout")): h.pack_end(button("", lambda f=f, t=t: s.power(f, t), "gray", icon=i, size=18, tip=t), False, False, 0)
         v.pack_start(h, False, False, 0); s.w.connect("key-press-event", lambda w, e: sh.hide() or True if e.keyval == Gdk.KEY_Escape else False); s.pages = v
     def power(s, f, t):
@@ -516,7 +516,7 @@ class Shell:
         global WMSEND; WMSEND = s.wm.send; [(d.sizes(), d.place()) for d in s.desks]; n = lambda k, d: int(conf(k, str(d)) or d)
         for l in (f"night {n('night', 0)}", f"slow {n('slow', 100)}", f"side {n('side', 0)}", f"repeat {n('rate', 28)} {n('delay', 450)}", f"dockstay {n('dockstay', 1)}", f"widget {dict(rechts=0, mitte=1, links=2).get(conf('widgetpos'), 0)}"): s.wm.send(l)
         screens_put(s.wm); s.bar.tick(); s.widget.a.queue_draw()
-        [(d.w.set_visible(conf("desk", "1") == "1"), d.a.queue_draw()) for d in s.desks]; mark_css(); s.wm.send("screens?")
+        [(d.w.set_visible(conf("desk", "1") == "1"), d.a.queue_draw()) for d in s.desks]; css_load(); s.wm.send(look_line()); s.widget.a.queue_draw(); s.wm.send("screens?")
         s.docks_fill(True); s.widget.w.set_visible(conf("widget", "1") == "1"); s.wm.send("anim " + (conf("anim") or "1")); s.wm.send(f"mouse {conf('mspeed') or 0} {conf('mleft') or 0} {conf('mnatural') or 0}"); k = conf("kbd"); k and s.wm.send("kbd " + k)
     def docks_fill(s, new=False):
         for d in s.docks:

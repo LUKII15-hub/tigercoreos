@@ -16,6 +16,17 @@ if do == "add":
 if do == "passwd":
     if not real(u): end("Diesen Nutzer gibt es nicht.")
     run("chpasswd", inp=f"{u}:{j['password']}\n"); end("Das Passwort ist geändert.", 0)
+if do == "role":
+    import grp
+    if not real(u): end("Diesen Nutzer gibt es nicht.")
+    ad = [n for n in grp.getgrnam("wheel").gr_mem if real(n)]
+    if j.get("admin"): run("gpasswd", "-a", u, "wheel"); end("Ist jetzt Admin. Es gilt nach dem nächsten Anmelden.", 0)
+    if [n for n in ad if n != u] == []: end("Das geht nicht: Mindestens ein Nutzer muss Admin bleiben.")
+    run("gpasswd", "-d", u, "wheel"); end("Ist jetzt ein normaler Nutzer. Es gilt nach dem nächsten Anmelden.", 0)
+if do == "name":
+    if not real(u): end("Diesen Nutzer gibt es nicht.")
+    if not j["name"].strip() or len(j["name"]) > 40 or re.search(r"[:,\n]", j["name"]): end("Dieser Name geht nicht.")
+    run("usermod", "-c", j["name"].strip(), u); end("Der Name ist geändert.", 0)
 if do == "del":
     if not real(u): end("Diesen Nutzer gibt es nicht.")
     if me.isdigit() and pwd.getpwuid(int(me)).pw_name == u: end("Dich selbst kannst du nicht löschen.")

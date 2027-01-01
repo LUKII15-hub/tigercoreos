@@ -104,7 +104,7 @@ class Server:
             if k == "file": put(o, button("Neue PIN", lambda: (conf_set("serverpin", ""), s.pin(), s.stop("file") if s.on("file") else s.look()), "gray"))
             if k == "mc":
                 m = int(open("/proc/meminfo").readline().split()[1]) // 2**20; s.ram = Gtk.ComboBoxText(); [s.ram.append(str(x), f"{x} GB RAM") for x in (2, 3, 4, 6, 8, 12) if x <= max(2, m * 2 // 3)]; s.ram.set_active_id(conf("mcram", "4")) or s.ram.set_active(0); s.ram.connect("changed", lambda w: conf_set("mcram", w.get_active_id())); s.cmd = Gtk.Entry(placeholder_text=tr("Befehl, zum Beispiel: say Hallo")); s.cmd.connect("activate", lambda *_: s.send()); put(o, s.ram); o.pack_start(s.cmd, True, True, 0)
-        put(v, s.st); s.log = Gtk.TextView(editable=False, monospace=True, cursor_visible=False, left_margin=12, top_margin=8, wrap_mode=2); s.ls = scroll(s.log); s.ls.set_size_request(-1, 170); x = Gtk.Expander(label=tr("Was der Minecraft-Server sagt")); x.add(s.ls); s.x = x; put(v, x, label("Für Freunde außerhalb von zu Hause müsste man am Router etwas öffnen. Mach das nur mit deinen Eltern.", "dim", "small", wrap=True, chars=86)); s.w.show_all(); s.busy = None; s.look(); GLib.timeout_add(2000, s.look)
+        put(v, s.st); s.log = Gtk.TextView(editable=False, monospace=True, cursor_visible=False, left_margin=12, top_margin=8, wrap_mode=2); s.ls = scroll(s.log); s.ls.set_size_request(-1, 170); x = Gtk.Expander(label=tr("Was der Minecraft-Server sagt")); x.add(s.ls); s.x = x; put(v, x, label("Für Freunde außerhalb von zu Hause muss am Router der Port geöffnet werden. Dann kann jeder im Internet den Server sehen.", "dim", "small", wrap=True, chars=86)); s.w.show_all(); s.busy = None; s.look(); GLib.timeout_add(2000, s.look)
     def on(s, k): return run("systemctl", "--user", "is-active", f"tiger-server-{k}") in ("active", "activating", "deactivating")
     def pin(s):
         p = conf("serverpin")
@@ -130,7 +130,7 @@ class Server:
     def press(s, k):
         if s.busy: return
         if s.on(k): s.stop(k); return
-        if k == "mc" and not os.path.exists(f"{HOME}/minecraft/eula.txt") and not ask(s.w, "Minecraft-Server", "Für den Server gelten die Regeln von Minecraft (EULA). Du findest sie auf minecraft.net/eula. Lies sie mit deinen Eltern. Seid ihr einverstanden?", ok="JA, WIR SIND EINVERSTANDEN"): return
+        if k == "mc" and not os.path.exists(f"{HOME}/minecraft/eula.txt") and not ask(s.w, "Minecraft-Server", "Für den Server gelten die Regeln von Minecraft (EULA). Du findest sie auf minecraft.net/eula. Lies sie durch. Bist du einverstanden?", ok="JA, EINVERSTANDEN"): return
         s.busy = k; s.st.set_text("Wird vorbereitet …"); s.look(); bg(lambda: s.prepare(k), lambda r: s.ready(k, r))
     def note(s, t): GLib.idle_add(lambda: s.st.set_text(t) and False)
     def prepare(s, k):

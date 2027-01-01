@@ -616,3 +616,38 @@ Was der Minecraft-Server sagt|What the Minecraft server says
 Der Server ist aus.|The server is off.
 Der Server läuft.|The server is running.
 Läuft! Adresse: |Running! Address: 
+Ganz neues Aussehen|Completely new look
+Farben passend zum Hintergrund, runde Fenster und schönere Karten.|Colours matching the wallpaper, round windows and nicer cards.
+Fertige Looks|Ready-made looks
+Ozean, Galaxie, Vulkan, Dschungel, Gold und mehr. Ein Klick in Einstellungen, Aussehen.|Ocean, Galaxy, Volcano, Jungle, Gold and more. One click in Settings, Appearance.
+Heller Modus|Light mode
+Helle Fenster statt dunkle. Auch Ecken, Glas und Farbe kannst du einstellen.|Light windows instead of dark ones. You can also set corners, glass and colour.
+Admin oder normaler Nutzer|Admin or normal user
+In Einstellungen, Benutzer umschalten. Dazu Profilbild und Name ändern.|Switch in Settings, Users. Also change picture and name.
+Dein eigener Spruch|Your own greeting
+Auf der Uhr steht, was du willst. Einstellungen, Leiste und Uhr.|The clock says what you want. Settings, Bar and clock.
+Ein Klick auf einen Look ändert Bild und Farben zusammen.|One click on a look changes picture and colours together.
+Ozean|Ocean
+Galaxie|Galaxy
+Vulkan|Volcano
+Dschungel|Jungle
+Wolke|Cloud
+Sommer|Summer
+Farbe von TigerCoreOS|Colour of TigerCoreOS
+Passend zum Bild|Match the picture
+Helle Fenster statt dunkle|Light windows instead of dark ones
+Runde Ecken|Round corners
+Ganz links sind Fenster eckig|Far left: square windows
+Tiger-Glas|Tiger glass
+Links klar, rechts kräftig|Left clear, right strong
+Dein Profilbild|Your picture
+Es steht im Startmenü|Shown in the start menu
+Größe vom Logo|Size of the logo
+oben links, gilt nach dem nächsten Anmelden|top left, after the next login
+Dein Spruch|Your greeting
+statt Guten Tag|instead of Good day
+zum Beispiel: Hallo Chef!|for example: Hello boss!
+Neuer Name|New name
+So heißt der Nutzer überall. Zum Anmelden bleibt es derselbe.|The user is called this everywhere. The login name stays the same.
+JA|YES
+Admin: darf Programme installieren und alles ändern|Admin: may install programs and change everything

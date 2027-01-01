@@ -30,7 +30,7 @@ Alle Versionen und Updates stehen unter [Releases](https://github.com/LUKII15-hu
 
 **Auf einem echten PC, neben Windows oder Linux Mint:**
 
-1. ⚠️ **Zuerst alle wichtigen Dateien sichern.** Kinder: bitte nur zusammen mit den Eltern.
+1. ⚠️ **Zuerst alle wichtigen Dateien sichern.**
 2. In Windows mit der Datenträgerverwaltung mindestens 40 GB freien Platz machen („Volume verkleinern“). Ist BitLocker an, vorher den Wiederherstellungsschlüssel sichern und BitLocker ausschalten.
 3. Die ISO mit [Rufus](https://rufus.ie) im **DD-Modus** auf einen USB-Stick schreiben. Der Stick wird dabei gelöscht.
 4. Vom Stick starten und TigerCoreOS erst einmal ausprobieren: Gehen Bild, Ton, Maus und Internet?

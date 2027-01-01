@@ -82,6 +82,7 @@ struct view {
 	struct wlr_scene_tree *tree, *content;
 	struct wlr_scene_buffer *title;
 	struct wlr_scene_rect *line[3];
+	struct wlr_scene_buffer *cor[2]; int ck;
 	struct wlr_scene_buffer *glass, *sh[8]; int rx, ry, gk[5]; // glass plate, shadow, resting place
 	double oy, al, oy0, oy1, al0, al1; uint32_t t0, dur; bool an, leaving;
 	int x, y, w, h; // content geometry (without decoration)
@@ -279,30 +280,48 @@ static void focus_view(struct view *v) {
 static void rr(cairo_t *c, double x, double y, double w, double h, double r) {
 	cairo_new_sub_path(c); cairo_arc(c, x + w - r, y + r, r, -M_PI / 2, 0); cairo_arc(c, x + w - r, y + h - r, r, 0, M_PI / 2); cairo_arc(c, x + r, y + h - r, r, M_PI / 2, M_PI); cairo_arc(c, x + r, y + r, r, M_PI, 1.5 * M_PI); cairo_close_path(c); }
 static double bx(struct view *v, int i) { return m_side ? 10 + (i == 1 ? 0 : i == 3 ? 1 : 2) * 30 : v->w + 1 - 10 - i * 30 + 1; } // left edge of button i (1 close, 2 large, 3 small)
+static bool no_input(struct wlr_scene_buffer *b, double *x, double *y) { return false; }
+static int m_hue, m_light, m_corner = 17, m_glass = 100; // look: turn all warm colours, light window bars, round corners, strength of the glass
+static void hue_rot(double *q) { // same turn as in ui.py
+	if (!m_hue || m_neon) return; double mx = fmax(q[0], fmax(q[1], q[2])), mn = fmin(q[0], fmin(q[1], q[2])), d = mx - mn, h, l = (mx + mn) / 2, s; if (d < .004) return;
+	s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx == q[0] ? fmod((q[1] - q[2]) / d + 6, 6) : mx == q[1] ? (q[2] - q[0]) / d + 2 : (q[0] - q[1]) / d + 4; h = fmod(h * 60 + m_hue + 720, 360);
+	double k = fmax(0, 1 - fabs(h - 132) / 62); if (s > .5) l *= 1 - .14 * k; s *= 1 - .30 * k;
+	double C = (1 - fabs(2 * l - 1)) * s, X = C * (1 - fabs(fmod(h / 60, 2) - 1)), m = l - C / 2, r = 0, g = 0, b = 0; if (h < 60) r = C, g = X; else if (h < 120) r = X, g = C; else if (h < 180) g = C, b = X; else if (h < 240) g = X, b = C; else if (h < 300) r = X, b = C; else r = C, b = X; q[0] = r + m; q[1] = g + m; q[2] = b + m; }
+static void tstop(cairo_pattern_t *p, double o, double r, double g, double b) { double q[3] = {r, g, b}; hue_rot(q); cairo_pattern_add_color_stop_rgb(p, o, q[0], q[1], q[2]); }
+static void tsrc(cairo_t *c, double r, double g, double b) { double q[3] = {r, g, b}; hue_rot(q); cairo_set_source_rgb(c, q[0], q[1], q[2]); }
+static void stop(cairo_pattern_t *p, double o, double r, double g, double b, double a) { double q[3] = {r, g, b}; hue_rot(q); cairo_pattern_add_color_stop_rgba(p, o, q[0], q[1], q[2], a); }
+static bool rounded(struct view *v) { // our own programs leave their lower corners free
+	if (v->kind != K_XDG || v->maximized || v->fullscreen || !m_corner || !v->top->app_id || strncmp(v->top->app_id, "tiger-", 6)) return false; struct wlr_surface *s = v->top->base->surface; return !pixman_region32_contains_point(&s->opaque_region, 0, s->current.height - 1, NULL); }
+static void corners(struct view *v, int r, float *lc) { // the curved pieces of the frame
+	if (!r) { for (int i = 0; i < 2; i++) if (v->cor[i]) wlr_scene_node_set_enabled(&v->cor[i]->node, false); return; }
+	int key = r * 2 + (S.focus == v) + m_hue * 64 + m_light * 40000 + m_neon * 80000; for (int i = 0; i < 2; i++) { if (!v->cor[i]) { v->cor[i] = wlr_scene_buffer_create(v->tree, NULL); v->cor[i]->point_accepts_input = no_input; v->ck = -1; }
+		wlr_scene_node_set_enabled(&v->cor[i]->node, true); wlr_scene_node_set_position(&v->cor[i]->node, i ? v->w - r : -1, TITLE_H + v->h - r); if (v->ck == key) continue;
+		struct cbuf *b = cbuf_new((r + 1) * 2, (r + 1) * 2); cairo_t *c = cairo_create(b->s); cairo_scale(c, 2, 2); cairo_set_source_rgb(c, lc[0], lc[1], lc[2]); cairo_set_line_width(c, 1); if (i) cairo_arc(c, 0, 0, r + .5, 0, M_PI / 2); else cairo_arc(c, r + 1, 0, r + .5, M_PI / 2, M_PI); cairo_stroke(c); cairo_destroy(c); cairo_surface_flush(b->s); wlr_scene_buffer_set_buffer(v->cor[i], &b->base); wlr_scene_buffer_set_dest_size(v->cor[i], r + 1, r + 1); wlr_buffer_drop(&b->base); } v->ck = key; }
 static void draw_title(struct view *v) {
 	bool show = th(v) > 0 && v->mapped; wlr_scene_node_set_enabled(&v->title->node, show); for (int i = 0; i < 3; i++) wlr_scene_node_set_enabled(&v->line[i]->node, show && !v->maximized && v->al > .5);
 	if (!show || v->w <= 0) return;
 	bool act = S.focus == v; const char *t = v_title(v);
 	float lc[4] = {act ? .42 : .17, act ? .2 : .14, act ? .07 : .125, 1}; if (m_neon) { lc[0] = .03; lc[1] = act ? .5 : .16; lc[2] = act ? .52 : .22; }
-	for (int i = 0; i < 3; i++) wlr_scene_rect_set_color(v->line[i], lc);
-	wlr_scene_rect_set_size(v->line[0], 1, v->h); wlr_scene_node_set_position(&v->line[0]->node, -1, TITLE_H);
-	wlr_scene_rect_set_size(v->line[1], 1, v->h); wlr_scene_node_set_position(&v->line[1]->node, v->w, TITLE_H);
-	wlr_scene_rect_set_size(v->line[2], v->w + 2, 1); wlr_scene_node_set_position(&v->line[2]->node, -1, TITLE_H + v->h);
+	if (m_light) { lc[0] = act ? .78 : .72; lc[1] = act ? .66 : .70; lc[2] = act ? .58 : .68; } { double q[3] = {lc[0], lc[1], lc[2]}; hue_rot(q); for (int i = 0; i < 3; i++) lc[i] = q[i]; }
+	bool rnd = rounded(v); int cr = rnd ? m_corner : 0; for (int i = 0; i < 3; i++) wlr_scene_rect_set_color(v->line[i], lc);
+	wlr_scene_rect_set_size(v->line[0], 1, v->h - cr); wlr_scene_node_set_position(&v->line[0]->node, -1, TITLE_H);
+	wlr_scene_rect_set_size(v->line[1], 1, v->h - cr); wlr_scene_node_set_position(&v->line[1]->node, v->w, TITLE_H);
+	wlr_scene_rect_set_size(v->line[2], v->w + 2 - 2 * (cr ? cr + 1 : 0), 1); wlr_scene_node_set_position(&v->line[2]->node, cr ? cr : -1, TITLE_H + v->h); corners(v, cr, lc);
 	if (v->drawn_w == v->w && v->drawn_hover == v->hover && v->drawn_active == act && v->drawn_max == v->maximized && v->drawn_title && !strcmp(v->drawn_title, t)) return;
 	v->drawn_w = v->w; v->drawn_hover = v->hover; v->drawn_active = act; v->drawn_max = v->maximized; free(v->drawn_title); v->drawn_title = strdup(t);
 	int w = v->w + 2, sc = 2; struct cbuf *b = cbuf_new(w * sc, TITLE_H * sc); cairo_t *c = cairo_create(b->s); cairo_scale(c, sc, sc);
-	double r = v->maximized ? 0 : 17; rr(c, .5, .5, w - 1, TITLE_H + 40, r); cairo_pattern_t *tg = cairo_pattern_create_linear(0, 0, 0, TITLE_H); if (m_neon) { cairo_pattern_add_color_stop_rgb(tg, 0, .05, act ? .13 : .08, act ? .24 : .13); cairo_pattern_add_color_stop_rgb(tg, 1, .035, .08, .16); } else if (act) { cairo_pattern_add_color_stop_rgb(tg, 0, .165, .105, .075); cairo_pattern_add_color_stop_rgb(tg, 1, .145, .092, .066); } else { cairo_pattern_add_color_stop_rgb(tg, 0, .125, .1, .086); cairo_pattern_add_color_stop_rgb(tg, 1, .085, .07, .06); } cairo_set_source(c, tg); cairo_fill_preserve(c); cairo_pattern_destroy(tg);
-	if (act) { tg = cairo_pattern_create_linear(0, 0, w, 0); cairo_pattern_add_color_stop_rgba(tg, 0, 1, .6, .25, 0); cairo_pattern_add_color_stop_rgba(tg, .5, 1, .72, .4, .75); cairo_pattern_add_color_stop_rgba(tg, 1, 1, .6, .25, 0); cairo_path_t *keep = cairo_copy_path(c); cairo_new_path(c); cairo_rectangle(c, 14, 1, w - 28, 1); cairo_set_source(c, tg); cairo_fill(c); cairo_pattern_destroy(tg); cairo_append_path(c, keep); cairo_path_destroy(keep); }
+	double r = v->maximized ? 0 : m_corner; rr(c, .5, .5, w - 1, TITLE_H + 40, r); cairo_pattern_t *tg = cairo_pattern_create_linear(0, 0, 0, TITLE_H); if (m_neon) { tstop(tg, 0, .05, act ? .13 : .08, act ? .24 : .13); tstop(tg, 1, .035, .08, .16); } else if (m_light) { tstop(tg, 0, act ? .99 : .95, act ? .955 : .93, act ? .925 : .915); tstop(tg, 1, act ? .97 : .93, act ? .925 : .91, act ? .89 : .895); } else if (act) { tstop(tg, 0, .165, .105, .075); tstop(tg, 1, .145, .092, .066); } else { tstop(tg, 0, .125, .1, .086); tstop(tg, 1, .085, .07, .06); } cairo_set_source(c, tg); cairo_fill_preserve(c); cairo_pattern_destroy(tg);
+	if (act) { tg = cairo_pattern_create_linear(0, 0, w, 0); stop(tg, 0, 1, .6, .25, 0); stop(tg, .5, 1, .72, .4, .75); stop(tg, 1, 1, .6, .25, 0); cairo_path_t *keep = cairo_copy_path(c); cairo_new_path(c); cairo_rectangle(c, 14, 1, w - 28, 1); cairo_set_source(c, tg); cairo_fill(c); cairo_pattern_destroy(tg); cairo_append_path(c, keep); cairo_path_destroy(keep); }
 	cairo_set_source_rgb(c, lc[0], lc[1], lc[2]); cairo_set_line_width(c, 1); cairo_stroke(c);
 	PangoLayout *l = pango_cairo_create_layout(c); PangoFontDescription *fd = pango_font_description_from_string("Noto Sans SemiBold 10"); pango_layout_set_font_description(l, fd); pango_font_description_free(fd);
 	pango_layout_set_text(l, t, -1); pango_layout_set_ellipsize(l, PANGO_ELLIPSIZE_END); int tw, tht; pango_layout_get_pixel_size(l, &tw, &tht); int maxw = w - 260; if (maxw < 40) maxw = w > 160 ? w - 150 : 10;
-	if (tw > maxw) { pango_layout_set_width(l, maxw * PANGO_SCALE); tw = maxw; } if (act) cairo_set_source_rgb(c, .96, .92, .89); else cairo_set_source_rgb(c, .55, .5, .47);
+	if (tw > maxw) { pango_layout_set_width(l, maxw * PANGO_SCALE); tw = maxw; } if (m_light) tsrc(c, act ? .17 : .5, act ? .10 : .45, act ? .06 : .42); else if (act) tsrc(c, .96, .92, .89); else tsrc(c, .55, .5, .47);
 	double tx = (w - tw) / 2.0; if (tx + tw > w - 120) tx = m_side ? 110 : 16; cairo_move_to(c, tx, (TITLE_H - tht) / 2.0); pango_cairo_show_layout(c, l); g_object_unref(l);
 	for (int i = 1; i <= 3; i++) { // 1 close, 2 maximise, 3 minimise
 		double x = bx(v, i) + 4, y = (TITLE_H - 22) / 2.0; bool h = v->hover == i;
-		rr(c, x + 2.5, y + 2.5, 17, 17, 8.5); if (h && i == 1) cairo_set_source_rgb(c, 1, .3, .17); else if (h) cairo_set_source_rgb(c, 1, .66, .34); else if (act) { cairo_pattern_t *bg = cairo_pattern_create_linear(0, y, 0, y + 22); cairo_pattern_add_color_stop_rgb(bg, 0, m_neon ? .3 : 1, m_neon ? 1 : .62, m_neon ? .96 : .25); cairo_pattern_add_color_stop_rgb(bg, 1, m_neon ? .06 : 1, m_neon ? .75 : .42, m_neon ? .85 : .08); cairo_set_source(c, bg); cairo_pattern_destroy(bg); } else cairo_set_source_rgb(c, .45, .26, .13);
+		rr(c, x + 2.5, y + 2.5, 17, 17, 8.5); if (h && i == 1) cairo_set_source_rgb(c, 1, .3, .17); else if (h) tsrc(c, 1, .66, .34); else if (act) { cairo_pattern_t *bg = cairo_pattern_create_linear(0, y, 0, y + 22); tstop(bg, 0, m_neon ? .3 : 1, m_neon ? 1 : .62, m_neon ? .96 : .25); tstop(bg, 1, m_neon ? .06 : 1, m_neon ? .75 : .42, m_neon ? .85 : .08); cairo_set_source(c, bg); cairo_pattern_destroy(bg); } else tsrc(c, .45, .26, .13);
 		cairo_fill_preserve(c); cairo_set_source_rgba(c, 0, 0, 0, .55); cairo_set_line_width(c, 1); cairo_stroke(c); if (!h && !act) continue;
-		cairo_set_source_rgb(c, .07, .04, .02); cairo_set_line_width(c, 1.7); cairo_set_line_cap(c, CAIRO_LINE_CAP_ROUND); double mx = x + 11, my = y + 11;
+		tsrc(c, .07, .04, .02); cairo_set_line_width(c, 1.7); cairo_set_line_cap(c, CAIRO_LINE_CAP_ROUND); double mx = x + 11, my = y + 11;
 		if (i == 1) { cairo_move_to(c, mx - 2.9, my - 2.9); cairo_line_to(c, mx + 2.9, my + 2.9); cairo_move_to(c, mx + 2.9, my - 2.9); cairo_line_to(c, mx - 2.9, my + 2.9); }
 		else if (i == 2 && !v->maximized) rr(c, mx - 3.1, my - 3.1, 6.2, 6.2, 1.6);
 		else if (i == 2) { cairo_rectangle(c, mx - 4.2, my - 1.8, 6, 6); cairo_move_to(c, mx - 1.6, my - 4.2); cairo_line_to(c, mx + 4.2, my - 4.2); cairo_line_to(c, mx + 4.2, my + 1.6); }
@@ -317,20 +336,18 @@ static void blur8(unsigned char *d, int w, int h, int st, int ch, int r) { // th
 	int m = w > h ? w : h; unsigned char *t = malloc(m); for (int pass = 0; pass < 3; pass++) for (int dir = 0; dir < 2; dir++) { int n = dir ? h : w, o = dir ? w : h, step = dir ? st : ch, os = dir ? ch : st;
 		for (int j = 0; j < o; j++) for (int c = 0; c < ch; c++) { unsigned char *p = d + j * os + c; long sum = 0; for (int i = -r; i <= r; i++) { int k = i < 0 ? 0 : i >= n ? n - 1 : i; sum += p[k * step]; }
 			for (int i = 0; i < n; i++) { t[i] = sum / (2 * r + 1); int a = i - r < 0 ? 0 : i - r, b = i + r + 1 >= n ? n - 1 : i + r + 1; sum += p[b * step] - p[a * step]; } for (int i = 0; i < n; i++) p[i * step] = t[i]; } } free(t); }
-static bool no_input(struct wlr_scene_buffer *b, double *x, double *y) { return false; }
 static void shade(struct view *v) {
 	bool on = normal(v) && !v->maximized && !v->fullscreen && v->w > 40 && !S.greeter && (v->ssd || v->kind == K_XDG); if (!on) { if (v->sh[0]) for (int i = 0; i < 8; i++) wlr_scene_node_set_enabled(&v->sh[i]->node, false); return; }
 	int C = SP + SI, T = 2 * C + 4; if (!S.shadow) { struct cbuf *b = S.shadow = cbuf_new(T, T); cairo_t *c = cairo_create(b->s); rr(c, SP, SP, T - 2 * SP, T - 2 * SP, 14); cairo_set_source_rgba(c, 0, 0, 0, .78); cairo_fill(c); cairo_destroy(c); cairo_surface_flush(b->s); blur8(cairo_image_surface_get_data(b->s), T, T, cairo_image_surface_get_stride(b->s), 4, 11); cairo_surface_mark_dirty(b->s); }
 	int W = v->w + 2, H = v->h + th(v) + 1, ox = -1, oy = 12, xs[3] = {-SP, SI, W - SI}, ys[3] = {-SP, SI, H - SI}, ws[3] = {C, W - 2 * SI, C}, hs[3] = {C, H - 2 * SI, C}, sx[3] = {0, C, C + 4}, sw[3] = {C, 4, C}, n = 0; if (ws[1] < 1 || hs[1] < 1) return;
 	for (int j = 0; j < 3; j++) for (int i = 0; i < 3; i++) { if (i == 1 && j == 1) continue; struct wlr_scene_buffer *b = v->sh[n]; if (!b) { b = v->sh[n] = wlr_scene_buffer_create(v->tree, &S.shadow->base); b->point_accepts_input = no_input; b->node.data = b; wlr_scene_node_lower_to_bottom(&b->node); wlr_scene_buffer_set_opacity(b, v->al * (S.focus == v ? .92 : .55)); } n++;
 		wlr_scene_node_set_enabled(&b->node, true); struct wlr_fbox f = {sx[i], sx[j], sw[i], sw[j]}; wlr_scene_buffer_set_source_box(b, &f); wlr_scene_buffer_set_dest_size(b, ws[i], hs[j]); wlr_scene_node_set_position(&b->node, xs[i] + ox, ys[j] + oy); } }
-static void stop(cairo_pattern_t *p, double o, double r, double g, double b, double a) { cairo_pattern_add_color_stop_rgba(p, o, r, g, b, a); }
 static void fill(cairo_t *c, cairo_pattern_t *p, bool line) { cairo_set_source(c, p); if (line) cairo_stroke(c); else cairo_fill(c); cairo_pattern_destroy(p); }
 static void backdrop(cairo_t *c, cairo_surface_t *src, double k, double ox, double oy, double cx, double cy, double zoom, double a) { // the blurred desktop, bent around the centre of the plate
 	cairo_save(c); cairo_translate(c, cx, cy); cairo_scale(c, zoom, zoom); cairo_translate(c, -cx, -cy); cairo_translate(c, ox, oy); cairo_scale(c, k, k); cairo_set_source_surface(c, src, 0, 0); cairo_pattern_set_extend(cairo_get_source(c), CAIRO_EXTEND_PAD); cairo_paint_with_alpha(c, a); cairo_restore(c); }
 static void glass(struct view *v) { // tiger glass: clear plate, light bends at the rim, soft glow from two corners
 	if (!v->shell || v->shell == SH_FULL || v->shell == SH_DESK || !v->mapped || v->w <= 0 || wl_list_empty(&S.outputs)) return; struct output *o = wl_container_of(S.outputs.prev, o, link), *q; struct wlr_box pb = home(v); wl_list_for_each(q, &S.outputs, link) { struct wlr_box b; wlr_output_layout_get_box(S.layout, q->o, &b); if (b.x == pb.x && b.y == pb.y) o = q; } if (!o->blur) return; // the picture of the screen it stands on
-	int key[5] = {v->w, v->h, v->rx, v->ry, S.wall_gen * 2 + m_neon}; if (v->glass && !memcmp(key, v->gk, sizeof key)) return; memcpy(v->gk, key, sizeof key);
+	int key[5] = {v->w, v->h, v->rx, v->ry, S.wall_gen * 2 + m_neon + m_hue * 4096 + m_glass * 2000003}; if (v->glass && !memcmp(key, v->gk, sizeof key)) return; memcpy(v->gk, key, sizeof key);
 	bool bar = v->shell == SH_BAR, dock = v->shell == SH_DOCK; int P = 52, w = v->w, h = dock ? DOCK_G : v->h, dy = dock ? v->h - DOCK_G - DOCK_M : 0; double r = bar ? 0 : dock ? h / 2.0 - 3 : 30;
 	struct cbuf *b = cbuf_new(w + 2 * P, h + 2 * P); cairo_t *c = cairo_create(b->s);
 	if (!bar) { int q = 4, sw = (w + 2 * P) / q + 1, sh = (h + 2 * P) / q + 1; cairo_surface_t *s = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, sw, sh); cairo_t *z = cairo_create(s); cairo_scale(z, 1. / q, 1. / q); rr(z, P + 6, P + 14, w - 12, h - 8, r); cairo_set_source_rgba(z, 0, 0, 0, .62); cairo_fill(z); cairo_destroy(z); cairo_surface_flush(s); blur8(cairo_image_surface_get_data(s), sw, sh, cairo_image_surface_get_stride(s), 4, 3); cairo_surface_mark_dirty(s);
@@ -340,7 +357,7 @@ static void glass(struct view *v) { // tiger glass: clear plate, light bends at 
 	backdrop(c, src, k, ox, oy, cx, cy, 1, 1);
 	if (!bar) for (int i = 0; i < 9; i++) { double in = 13 - i * 1.55, zy = 1 - .055 * (i + 1); cairo_save(c); cairo_set_fill_rule(c, CAIRO_FILL_RULE_EVEN_ODD); cairo_rectangle(c, 0, 0, w, h); rr(c, in, in, w - 2 * in, h - 2 * in, r > in + 2 ? r - in : 2); cairo_clip(c); backdrop(c, src, k, ox, oy, cx, cy, zy, .8); cairo_restore(c); } // refraction ring
 	cairo_pattern_t *p = cairo_pattern_create_linear(0, 0, w * .25, h); if (dock && m_neon) { stop(p, 0, .35, 1, .98, .24); stop(p, .5, .1, .5, .9, .20); stop(p, 1, .7, .05, .5, .34); } else if (dock) { stop(p, 0, 1, .80, .58, .20); stop(p, .5, 1, .56, .24, .13); stop(p, 1, .28, .08, .02, .26); } else if (m_neon) { stop(p, 0, .03, .12, .22, .56); stop(p, 1, .02, .03, .09, .72); } else if (bar) { stop(p, 0, .06, .035, .025, .50); stop(p, 1, .06, .035, .025, .50); } else { stop(p, 0, .24, .12, .06, .46); stop(p, .5, .08, .05, .037, .60); stop(p, 1, .05, .033, .026, .66); }
-	cairo_rectangle(c, 0, 0, w, h); fill(c, p, false);
+	cairo_push_group(c); cairo_rectangle(c, 0, 0, w, h); fill(c, p, false); cairo_pop_group_to_source(c); cairo_paint_with_alpha(c, m_glass / 100.);
 	if (!bar) { double R = w * .55 > 260 ? 260 : w * .55; p = cairo_pattern_create_radial(w * .16, -h * .1, 0, w * .16, -h * .1, R); stop(p, 0, 1, .96, .9, dock ? .30 : .17); stop(p, 1, 1, .96, .9, 0); cairo_rectangle(c, 0, 0, w, h); fill(c, p, false); p = cairo_pattern_create_radial(w * .86, h * 1.12, 0, w * .86, h * 1.12, R); stop(p, 0, 1, .55, .18, dock ? .42 : .16); stop(p, 1, 1, .5, .15, 0); cairo_rectangle(c, 0, 0, w, h); fill(c, p, false);
 		for (int i = 0; i < 6; i++) { rr(c, .5, .5, w - 1, h - 1, r); cairo_set_line_width(c, 13 - 2 * i); cairo_set_source_rgba(c, 1, .93, .86, dock ? .030 : .016); cairo_stroke(c); } }
 	cairo_restore(c);
@@ -600,7 +617,7 @@ static struct view *by_id(int id) { struct view *v; wl_list_for_each(v, &S.views
 static uint32_t now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1000 + t.tv_nsec / 1000000; }
 static int spl_back(void *d) { spl_done = false; spl_go(-1, 0); return 0; } // still running? then the shutdown was refused
 static void command(int fd, char *s) {
-	int id, x, y; struct view *v;
+	int id, x, y, z1, z2; struct view *v;
 	if (!strcmp(s, "list")) { wl_list_for_each(v, &S.views, link) if (normal(v)) { char b[700], t[300]; snprintf(t, sizeof t, "%s", v_title(v)); for (char *p = t; *p; p++) if (*p == '\t' || *p == '\n') *p = ' '; snprintf(b, sizeof b, "win\t%d\t%d\t%d\t%s\t%s\n", v->id, S.focus == v, v->minimized, v_app(v), t); send_line(fd, b); } send_line(fd, "end\n"); }
 	else if (sscanf(s, "focus %d", &id) == 1) { if ((v = by_id(id))) { if (v->minimized) set_min(v, false); else focus_view(v); } }
 	else if (sscanf(s, "min %d", &id) == 1) { if ((v = by_id(id))) set_min(v, true); }
@@ -612,6 +629,8 @@ static void command(int fd, char *s) {
 	else if (sscanf(s, "night %d", &x) == 1) { m_night = x < 0 ? 0 : x > 100 ? 100 : x; night(); }
 	else if (sscanf(s, "dockstay %d", &x) == 1) { if (m_dock != !!x) { m_dock = !!x; arrange(); } }
 	else if (sscanf(s, "widget %d", &x) == 1) { m_wpos = x; arrange(); }
+	else if (sscanf(s, "look %d %d %d %d", &x, &y, &z1, &z2) == 4) { // hue, light, corner, glass
+		if (x != m_hue || y != m_light || z1 != m_corner || z2 != m_glass) { m_hue = ((x % 360) + 360) % 360; m_light = y; m_corner = z1 < 0 ? 0 : z1 > 24 ? 24 : z1; m_glass = z2 < 0 ? 0 : z2 > 100 ? 100 : z2; wl_list_for_each(v, &S.views, link) { v->drawn_w = -1; if (v->mapped) { draw_title(v); glass(v); } } } }
 	else if (sscanf(s, "theme %d", &x) == 1) { if (m_neon != !!x) { m_neon = !!x; wl_list_for_each(v, &S.views, link) { v->drawn_w = -1; if (v->mapped) { draw_title(v); if (normal(v) && !v->minimized) set_min(v, true); } } arrange(); } }
 	else if (sscanf(s, "slow %d", &x) == 1) m_slow = x < 20 ? 20 : x > 600 ? 600 : x;
 	else if (sscanf(s, "side %d", &x) == 1) { if (m_side != !!x) { m_side = !!x; wl_list_for_each(v, &S.views, link) { v->drawn_w = -1; if (v->mapped) draw_title(v); } } }

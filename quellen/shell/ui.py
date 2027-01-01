@@ -1,13 +1,13 @@
 """Shared parts of the TigerCoreOS surface: look, icons, window manager link."""
-import gi, json, os, math, re, socket, subprocess, sys
+import cairo, colorsys, gi, json, os, math, re, socket, subprocess, sys
 gi.require_version("Gtk", "3.0"); gi.require_version("Gdk", "3.0")
 from gi.repository import Gtk, Gdk, GLib, Gio, GdkPixbuf, Pango
 SHARE = "/usr/share/tigercore"
 CSS = """
 * { font-family: "Noto Sans"; -gtk-icon-shadow: none; text-shadow: none; outline: none; }
-window, .bgd { background-color: #130e0b; background-image: linear-gradient(155deg,#2a1a12 0%,#17100c 38%,#0f0b09 100%); color: #f7ede5; }
+window, .bgd { background-color: #130e0b; background-image: radial-gradient(ellipse farthest-corner at 88% -12%,rgba(255,125,35,.26),rgba(255,125,35,0) 52%), radial-gradient(ellipse farthest-corner at 0% 112%,rgba(255,80,20,.13),rgba(255,80,20,0) 46%), linear-gradient(155deg,#2a1a12 0%,#17100c 38%,#0f0b09 100%); color: #f7ede5; }
 window.glass { background-color: transparent; background-image: none; } .bar, .pop, .toast { background: none; border: none; } .pop { padding: 22px; } .toast { padding: 16px 18px; }
-label { color: #f7ede5; } .dim { color: #c4b0a2; } .small { font-size: 12px; } .h1 { font-size: 27px; font-weight: 800; letter-spacing: -.4px; } .h2 { font-size: 16px; font-weight: 700; } .clock { font-weight: 700; font-size: 14px; } .orange { color: #ff9d4a; font-weight: 600; }
+label { color: #f7ede5; } .dim { color: #c4b0a2; } .small { font-size: 12px; } .h1 { font-size: 30px; font-weight: 800; letter-spacing: -.4px; } .h2 { font-size: 16px; font-weight: 700; } .clock { font-weight: 700; font-size: 14px; } .orange { color: #ff9d4a; font-weight: 600; }
 button { background-color: transparent; background-image: linear-gradient(to bottom,#ff9b3d,#ff7417); color: #1a0b03; border: 1px solid rgba(20,6,0,.70); border-radius: 19px; box-shadow: inset 0 1px 0 rgba(255,245,230,.38), 0 4px 14px rgba(255,100,10,.20); padding: 7px 20px; font-weight: 700; min-height: 22px; transition: background-image 140ms ease, box-shadow 140ms ease; }
 button label { color: #1a0b03; } button:hover { background-image: linear-gradient(to bottom,#ffb466,#ff8a33); box-shadow: inset 0 1px 0 rgba(255,250,240,.55), 0 3px 16px rgba(255,120,20,.50); } button:active { background-image: linear-gradient(to bottom,#e0610c,#ef6f14); box-shadow: inset 0 2px 5px rgba(70,15,0,.55); }
 button:disabled { background-image: linear-gradient(to bottom,#4a372b,#3a2a20); box-shadow: none; } button:disabled label { color: #a59182; } button:focus { box-shadow: inset 0 1px 0 rgba(255,245,230,.38), 0 0 0 2px rgba(255,185,110,.65); }
@@ -17,7 +17,7 @@ button.gray { color: #f7ede5; background-image: linear-gradient(to bottom,rgba(2
 button.red { background-image: linear-gradient(to bottom,#ff6a45,#e8330c); } button.tile { border-radius: 24px; padding: 12px 8px; } button.big { font-size: 17px; padding: 13px 42px; border-radius: 27px; }
 button.key { font-size: 21px; border-radius: 18px; }
 entry { background-image: none; background-color: rgba(0,0,0,.34); color: #f7ede5; border: 1px solid rgba(255,215,180,.20); border-radius: 19px; padding: 8px 14px; box-shadow: inset 0 2px 5px rgba(0,0,0,.35); caret-color: #ff8a2e; min-height: 24px; } entry:focus { border-color: #ff8a2e; box-shadow: inset 0 2px 5px rgba(0,0,0,.35), 0 0 0 2px rgba(255,130,40,.30); } entry selection, textview text selection { background-color: #ff7a18; color: #150b05; }
-.card { background-color: rgba(255,195,145,.06); background-image: linear-gradient(to bottom,rgba(255,215,180,.09),rgba(255,190,140,.02)); border: 1px solid rgba(255,205,165,.15); border-radius: 26px; padding: 18px; box-shadow: inset 0 1px 0 rgba(255,235,215,.10); transition: background-color 180ms ease; } .card:hover { background-color: rgba(255,170,100,.13); }
+.card { background-color: rgba(255,195,145,.07); background-image: linear-gradient(165deg,rgba(255,215,180,.13),rgba(255,190,140,.03) 60%); border: 1px solid rgba(255,205,165,.17); border-radius: 24px; padding: 18px 20px; box-shadow: inset 0 1px 0 rgba(255,240,225,.16), 0 7px 18px rgba(0,0,0,.24); transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease; } .card:hover { background-color: rgba(255,170,100,.13); border-color: rgba(255,165,90,.48); box-shadow: inset 0 1px 0 rgba(255,240,225,.22), 0 10px 26px rgba(0,0,0,.32); }
 scale trough { background-color: rgba(0,0,0,.42); background-image: none; border: 1px solid rgba(255,205,165,.14); border-radius: 8px; min-height: 10px; } scale highlight { background-image: linear-gradient(to right,#ff5a0a,#ffb14e); border: none; border-radius: 8px; } scale slider { background-color: #fff; background-image: linear-gradient(to bottom,#fff,#ffd9b4); border: none; border-radius: 50%; min-width: 20px; min-height: 18px; margin: -7px; box-shadow: 0 2px 6px rgba(0,0,0,.45); }
 switch { background-color: rgba(0,0,0,.42); background-image: none; border: 1px solid rgba(255,205,165,.25); border-radius: 16px; } switch:checked { background-image: linear-gradient(to bottom,#ff9b3d,#ff7417); border-color: #0a0503; } switch slider { background-color: #fff; background-image: linear-gradient(to bottom,#fff,#ffe0c4); border: 1px solid #0a0503; border-radius: 50%; min-width: 22px; min-height: 22px; box-shadow: 0 1px 4px rgba(0,0,0,.4); } switch image { color: transparent; }
 progressbar trough { background-color: rgba(0,0,0,.42); background-image: none; border: none; border-radius: 6px; min-height: 9px; } progressbar progress { background-image: linear-gradient(to right,#ff5a0a,#ffc060); border: none; border-radius: 6px; min-height: 9px; }
@@ -51,6 +51,79 @@ def ldata():
 SFLAG = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "tiger-secret") # gone after a restart
 SECRET = os.path.exists(SFLAG)
 NEON = {"#ff9b3d": "#2ff3ea", "#ff7417": "#0fb9d8", "#ffb466": "#8dfff8", "#ff8a33": "#25d5ee", "#e0610c": "#0a8fb0", "#ef6f14": "#10a9c8", "#ff9d4a": "#3df5ec", "#ff8a2e": "#12e6e0", "#ff5a0a": "#ff2fa8", "#ffb14e": "#2ff3ea", "#ffc060": "#12e6e0", "#f2590a": "#0fb9d8", "#ffa34a": "#2ff3ea", "#ff6d14": "#0fb9d8", "#ff6410": "#0fb9d8", "#2a1a12": "#0b1a33", "#17100c": "#070d1c", "#0f0b09": "#04070f", "#130e0b": "#060b17", "#241813": "#0a1428", "#352218": "#10203c", "#1c130f": "#070d1c", "rgba(255,140,40,": "rgba(255,47,168,", "rgba(255,95,15,": "rgba(120,60,255,", "rgba(255,130,40,": "rgba(18,230,224,", "rgba(255,205,165,": "rgba(120,235,255,", "rgba(255,205,160,": "rgba(120,235,255,", "rgba(255,215,180,": "rgba(140,240,255,", "rgba(255,190,140,": "rgba(90,200,255,", "rgba(255,170,100,": "rgba(255,60,190,", "rgba(255,195,145,": "rgba(90,200,255,", "rgba(255,190,130,": "rgba(90,220,255,"}
+# ---- look: one colour for everything, dark or light
+LIGHT = False; NAME = ""
+def walls(): return os.path.join(SHARE, "wallpapers")
+def wall_hue(p):
+    """strongest colour of a picture as an angle, None for grey pictures"""
+    try: b = GdkPixbuf.Pixbuf.new_from_file_at_scale(p, 48, 27, False)
+    except GLib.Error: return None
+    d, n, r = b.get_pixels(), b.get_n_channels(), b.get_rowstride(); x = y = w = 0
+    for j in range(b.get_height()):
+        for i in range(b.get_width()):
+            k = j * r + i * n; h, l, s = colorsys.rgb_to_hls(d[k] / 255, d[k + 1] / 255, d[k + 2] / 255); g = s * (1 - abs(2 * l - 1)); g *= g; x += math.cos(h * 2 * math.pi) * g; y += math.sin(h * 2 * math.pi) * g; w += g
+    return None if w < 12 or math.hypot(x, y) < .25 * w else round(math.degrees(math.atan2(y, x))) % 360
+def shift():
+    """how far the warm colours are turned: 0 = tiger orange"""
+    f = conf("farbe", "auto")
+    if SECRET or f == "orange": return 0
+    if f.startswith("#"):
+        try: r, g, b = (int(f[i:i + 2], 16) / 255 for i in (1, 3, 5)); h = colorsys.rgb_to_hls(r, g, b)[0] * 360
+        except ValueError: return 0
+    else:
+        w = conf("wallpaper")
+        if conf("farbevon") != w or not conf("farbewert"): q = wall_hue(w or os.path.join(walls(), "1-Tiger.png")); conf_set("farbewert", "24" if q is None else str(q)); conf_set("farbevon", w)
+        h = float(conf("farbewert", "24") or 24)
+    d = round(h - 24) % 360; return 0 if d < 9 or d > 351 else d
+_sh = [None]
+def tint(r, g, b, *a):
+    """a warm colour in the colour of the system"""
+    if _sh[0] is None: _sh[0] = shift()
+    if not _sh[0]: return (r, g, b, *a)
+    h, l, s = colorsys.rgb_to_hls(r, g, b); h = (h + _sh[0] / 360) % 1; k = max(0, 1 - abs(h * 360 - 132) / 62); return (*colorsys.hls_to_rgb(h, l * (1 - .14 * k) if s > .5 else l, s * (1 - .30 * k)), *a) # green shines strongest to the eye: a little calmer
+KEEP = {"1a0b03", "150b05", "0a0503", "ffffff", "ffd9b4", "ffe0c4"}; RED = ("#ff6a45", "#e8330c")
+def paint_css(t):
+    """turns the colours of the style sheet and, in light mode, makes pale things dark and dark things light"""
+    _sh[0] = shift(); r, g, b = tint(1, .46, .09); white = .3 * r + .6 * g + .1 * b < .44
+    def col(r, g, b):
+        r, g, b = tint(r, g, b); h, l, s = colorsys.rgb_to_hls(r, g, b)
+        if LIGHT and not (s > .55 and .28 < l < .74): r, g, b = colorsys.hls_to_rgb(h, 1 - l * .93, s * .7)
+        return [max(0, min(255, round(x * 255))) for x in (r, g, b)]
+    def hx(m):
+        q = m[1].lower(); q = "".join(c * 2 for c in q) if len(q) == 3 else q
+        if "#" + q in RED: return m[0]
+        if q in ("1a0b03", "150b05") and white: return "#ffffff"
+        if q in KEEP: return "#" + q if q not in ("ffd9b4", "ffe0c4") else "#%02x%02x%02x" % tuple(round(x * 255) for x in tint(*(int(q[i:i + 2], 16) / 255 for i in (0, 2, 4))))
+        return "#%02x%02x%02x" % tuple(col(*(int(q[i:i + 2], 16) / 255 for i in (0, 2, 4))))
+    def ra(m):
+        c = [int(x) for x in m[1].split(",")[:3]]; a = m[1].split(",")[3]
+        return m[0] if LIGHT and c == [0, 0, 0] and m.start() > 9 and "shadow" in t[max(0, m.start() - 60):m.start()] else "rgba(%d,%d,%d,%s)" % (*col(*(x / 255 for x in c)), a)
+    t = re.sub(r"#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b", hx, t); t = re.sub(r"rgba\(([\d., ]+)\)", ra, t)
+    if LIGHT: o = "#%02x%02x%02x" % tuple(round(x * 255) for x in tint(.74, .29, 0)); t += ".card { background-color: rgba(255,255,255,.62); background-image: none; border-color: rgba(90,45,15,.13); box-shadow: 0 4px 14px rgba(90,45,15,.10); } .card:hover { background-color: rgba(255,255,255,.92); box-shadow: 0 7px 20px rgba(90,45,15,.16); } entry { background-color: rgba(255,255,255,.75); box-shadow: none; border-color: rgba(90,45,15,.24); } .orange { color: %s; } .dim { color: #7a675b; } button.flat.on label { color: #2a1408; } switch { background-color: rgba(90,45,15,.20); } scale trough, progressbar trough { background-color: rgba(90,45,15,.16); } menuitem:hover label { color: %s; }" % (o, "#fff" if white else "#1a0b03")
+    c = corner(); return t + (".round { border-radius: 0 0 %dpx %dpx; } .round .side { border-radius: 0 0 0 %dpx; }" % (c, c, c) if c else "")
+def corner():
+    try: return max(0, min(24, int(conf("ecken", "17") or 17)))
+    except ValueError: return 17
+def look_line(): return f"look {shift()} {1 if conf('hell') == '1' else 0} {corner()} {conf('glas', '100') or 100}"
+_css = None
+def css_load():
+    global _css, LIGHT; LIGHT = conf("hell") == "1" and NAME != "tiger-shell" and not SECRET; scr = Gdk.Screen.get_default(); Gtk.Settings.get_default().set_property("gtk-application-prefer-dark-theme", not LIGHT)
+    p = Gtk.CssProvider(); p.load_from_data((paint_css(neon_css(CSS)).replace("\"Noto Sans\"", "\"" + (conf("font") or "Noto Sans").replace(chr(34), "") + "\"") + ("label { font-weight: 600; }" if conf("bold") == "1" else "") + ("scrollbar slider { min-width: 12px; }" if conf("bigscroll") == "1" else "")).encode())
+    if _css: Gtk.StyleContext.remove_provider_for_screen(scr, _css)
+    _css = p; Gtk.StyleContext.add_provider_for_screen(scr, p, 800); mark_css(); [w.queue_draw() for w in Gtk.Window.list_toplevels()]
+def rounded(w):
+    """lower corners: the window leaves them free, tigerwm draws the frame around"""
+    v = w.get_screen().get_rgba_visual()
+    if not v or not corner(): return w
+    w.set_visual(v); cls(w, "round")
+    def state(_, e): c = w.get_style_context(); (c.remove_class if e.new_window_state & (Gdk.WindowState.MAXIMIZED | Gdk.WindowState.FULLSCREEN | Gdk.WindowState.TILED) else c.add_class)("round"); GLib.idle_add(area)
+    def area(*_):
+        g = w.get_window()
+        if not g: return False
+        W, H = g.get_width(), g.get_height(); r = cairo.Region(cairo.RectangleInt(0, 0, W, H))
+        if w.get_style_context().has_class("round"): c = corner() + 1; [r.subtract(cairo.RectangleInt(x, H - c, c, c)) for x in (0, W - c)]
+        g.set_opaque_region(r); return False
+    w.connect("window-state-event", state); w.connect_after("size-allocate", area); w.connect("map-event", area); return w
 def neon_css(t):
     for a, b in NEON.items() if SECRET else (): t = t.replace(a, b)
     return t
@@ -95,7 +168,7 @@ for _c, _f in ((Gtk.Label, "set_text"), (Gtk.Button, "set_label"), (Gtk.Window, 
 MARKS = [("Tiger", "#ff7a18"), ("Gold", "#ffc020"), ("Rot", "#f0402c"), ("Pink", "#ff5fa8"), ("Lila", "#a56bff"), ("Blau", "#3d9bff"), ("Türkis", "#22c7c0"), ("Grün", "#58c645"), ("Weiß", "#f2eee9")]
 def mark():
     """colour of selections as (r, g, b) between 0 and 1"""
-    h = "#12e6e0" if SECRET else conf("mark", "#ff7a18"); h = h if re.fullmatch(r"#[0-9a-fA-F]{6}", h) else "#ff7a18"; return tuple(int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    h = "#12e6e0" if SECRET else conf("mark") or "#%02x%02x%02x" % tuple(round(x * 255) for x in tint(1, .478, .094)); h = h if re.fullmatch(r"#[0-9a-fA-F]{6}", h) else "#ff7a18"; return tuple(int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))
 _mp = None
 def mark_css():
     global _mp; m = mark(); a = ",".join(str(int(x * 255)) for x in m); fg = "#150b05" if m[0] * .3 + m[1] * .6 + m[2] * .1 > .45 else "#fff"; scr = Gdk.Screen.get_default()
@@ -103,10 +176,13 @@ def mark_css():
     _mp = Gtk.CssProvider(); _mp.load_from_data(f"entry selection, textview text selection, label selection, selection {{ background-color: rgb({a}); color: {fg}; }} iconview:selected, list row:selected {{ background-color: rgba({a},.45); color: #fff; border-radius: 16px; }} rubberband, .rubberband, iconview rubberband {{ background-color: rgba({a},.22); border: 1.5px solid rgb({a}); border-radius: 6px; }}".encode()); Gtk.StyleContext.add_provider_for_screen(scr, _mp, 850)
 def init(name):
     GLib.set_prgname(name); GLib.set_application_name("TigerCoreOS")
-    s = Gtk.Settings.get_default(); s.set_property("gtk-application-prefer-dark-theme", True); s.set_property("gtk-theme-name", "Adwaita"); s.set_property("gtk-icon-theme-name", "TigerIcons"); s.set_property("gtk-font-name", "Noto Sans 11"); s.set_property("gtk-cursor-theme-name", "TigerCore"); s.set_property("gtk-cursor-theme-size", 32); s.set_property("gtk-double-click-time", int(conf("dbl", "400") or 400)); s.set_property("gtk-cursor-blink", conf("blink", "1") == "1"); s.set_property("gtk-overlay-scrolling", conf("bigscroll") != "1"); s.set_property("gtk-enable-animations", conf("anim", "1") != "0")
+    global NAME; NAME = name; s = Gtk.Settings.get_default(); s.set_property("gtk-theme-name", "Adwaita"); s.set_property("gtk-icon-theme-name", "TigerIcons"); s.set_property("gtk-font-name", "Noto Sans 11"); s.set_property("gtk-cursor-theme-name", "TigerCore"); s.set_property("gtk-cursor-theme-size", 32); s.set_property("gtk-double-click-time", int(conf("dbl", "400") or 400)); s.set_property("gtk-cursor-blink", conf("blink", "1") == "1"); s.set_property("gtk-overlay-scrolling", conf("bigscroll") != "1"); s.set_property("gtk-enable-animations", conf("anim", "1") != "0")
     try: s.set_property("gtk-xft-dpi", int(96 * 1024 * max(.7, min(1.6, float(conf("text") or 1)))) if name != "tiger-shell" else 96 * 1024)
     except ValueError: pass
-    p = Gtk.CssProvider(); p.load_from_data((neon_css(CSS).replace("\"Noto Sans\"", "\"" + (conf("font") or "Noto Sans").replace(chr(34), "") + "\"") + ("label { font-weight: 600; }" if conf("bold") == "1" else "") + ("scrollbar slider { min-width: 12px; }" if conf("bigscroll") == "1" else "")).encode()); Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), p, 800); mark_css()
+    css_load(); last = [look_line() + conf("mark")]
+    def seen(*_): # another window changed the look
+        n = look_line() + conf("mark"); n != last[0] and (last.__setitem__(0, n), css_load()); return True
+    GLib.timeout_add(900, seen)
 def cls(w, *c):
     for x in c: w.get_style_context().add_class(x)
     return w
@@ -120,7 +196,9 @@ def button(t, fn, *c, **k):
     if k.get("icon"): b.set_image(icon(k["icon"], k.get("size", 20))); b.set_always_show_image(True)
     if k.get("tip"): b.set_tooltip_text(k["tip"])
     cls(b, *c); b.connect("clicked", lambda *_: fn()); return b
+PALE = {"view-grid", "weather-clear-night", "network-wireless", "audio-volume-high", "input-mouse", "input-keyboard", "system-shutdown", "user-trash", "drive-harddisk"} # white pictures: in light mode the dark line version
 def icon(n, size=24):
+    if LIGHT and isinstance(n, str) and n in PALE: n += "-symbolic"
     i = Gtk.Image.new_from_gicon(n, Gtk.IconSize.DIALOG) if isinstance(n, Gio.Icon) else (Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(n, size, size)) if n.startswith("/") else Gtk.Image.new_from_icon_name(n, Gtk.IconSize.DIALOG))
     i.set_pixel_size(size); return i
 def box(v=False, s=8, *w, **k):
@@ -203,3 +281,14 @@ def updates():
         try: return open(os.path.join(UPD, n)).read().strip()
         except OSError: return ""
     return dict(list=[tuple(l.split("\t")[:3]) for l in rd("update-list").splitlines() if "\t" in l], check=rd("check-state"), state=rd("update-state"))
+
+def face_pic(z):
+    """picture of the user, round; without one the first letter"""
+    import cairo; a = Gtk.DrawingArea(); a.set_size_request(z, z); a.set_valign(3); f = os.path.expanduser("~/.config/tiger-profil.png"); a.show()
+    def draw(w, c):
+        c.arc(z / 2, z / 2, z / 2 - 1, 0, 7)
+        try: p = Gdk.cairo_surface_create_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(f, z, z, True), 1, None); c.set_source_surface(p, 0, 0); c.fill_preserve()
+        except GLib.Error:
+            g = cairo.LinearGradient(0, 0, z, z); g.add_color_stop_rgb(0, *tint(1, .70, .31)); g.add_color_stop_rgb(1, *tint(.95, .33, .03)); c.set_source(g); c.fill(); n = GLib.get_real_name(); n = (n if n not in ("", "Unknown") else GLib.get_user_name())[:1].upper(); c.select_font_face("Noto Sans", 0, 1); c.set_font_size(z * .48); e = c.text_extents(n); c.move_to(z / 2 - e[2] / 2 - e[0], z / 2 - e[3] / 2 - e[1]); c.set_source_rgb(1, 1, 1); c.show_text(n); c.new_path(); c.arc(z / 2, z / 2, z / 2 - 1, 0, 7)
+        c.set_source_rgba(1, 1, 1, .45); c.set_line_width(1.5); c.stroke(); return False
+    a.connect("draw", draw); return a

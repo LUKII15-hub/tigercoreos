@@ -5,7 +5,7 @@ import os, sys; sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 from ui import *
 import ast, json, operator, random, re, shutil, threading, time, math
 def window(title, w, h):
-    x = Gtk.Window(title=tr(title)); x.set_default_size(w, h); x.connect("destroy", Gtk.main_quit); return x
+    x = rounded(Gtk.Window(title=tr(title))); x.set_default_size(w, h); x.connect("destroy", Gtk.main_quit); return x
 def ask(parent, title, text="", entry=None, ok="OK", red=False):
     d = Gtk.Dialog(title=tr(title), transient_for=parent, modal=True, use_header_bar=0); d.set_resizable(False); b = d.get_content_area(); b.set_border_width(20); b.set_spacing(12); b.pack_start(label(title, "h2"), False, False, 0); e = None
     if text: b.pack_start(label(text, "dim", wrap=True), False, False, 0)
@@ -504,6 +504,7 @@ class Firework:
         s.text(c, "Klick irgendwo hin für eine Rakete", "Noto Sans 11", W, H - 34, (1, .9, .8), .55)
 # ------------------------------------------------------------------ settings
 DESKALL = [("0", "Nur Haupt-Bildschirm"), ("1", "Überall die gleichen"), ("2", "Auf die Bildschirme verteilt")]
+ui_light = lambda: conf("hell") == "1"
 class Settings:
     def __init__(s, args):
         s.w = window("Einstellungen", 940, 640); h = box(False, 0); s.w.add(h); side = cls(box(True, 1), "side"); side.set_size_request(200, -1); h.pack_start(side, False, False, 0); s.c = Gtk.Box(); s.c.set_border_width(22); h.pack_start(s.c, True, True, 0); s.b = {}; s.tim = 0
@@ -531,7 +532,7 @@ class Settings:
         s.head(v, "Dock", "Zieh ein Symbol mit der Maus nach links oder rechts, um es zu verschieben."); s.sw(v, "Dock auf allen Bildschirmen", "Jeder Bildschirm bekommt sein eigenes Dock", "dockall", "0"); s.sw(v, "Dock immer anzeigen", "Aus: es versteckt sich, wenn ein Fenster darüber ist", "dockstay"); s.sl(v, "Größe der Dock-Symbole", "Die Symbole unten in der Leiste", "docksize", 34, 50, 46); s.sw(v, "Symbole wachsen", "wenn die Maus im Dock drüber geht", "dockzoom"); s.sw(v, "Symbole hüpfen", "wenn eine App startet", "dockhop"); s.sw(v, "Namen anzeigen", "über dem Symbol unter der Maus", "docknames")
         s.line(v, "Dock zurücksetzen", "Alle Symbole wie am Anfang", button("Zurücksetzen", lambda: (conf_set("dock", ""), s.tell("say reload")), "gray"))
     def bar(s, v):
-        s.head(v, "Leiste und Uhr"); s.sw(v, "Datum in der Leiste", "neben der Uhrzeit", "bardate"); s.sw(v, "Sekunden anzeigen", "in der Leiste oben", "sec", "0"); s.sw(v, "12-Stunden-Uhr", "3:30 PM statt 15:30", "h12", "0"); s.sub(v, "Uhr auf dem Desktop"); s.sw(v, "Uhr anzeigen", "Das Glas-Fenster auf dem Desktop", "widget"); s.ch(v, "Platz", "Wo die Uhr steht", "widgetpos", [("rechts", "Rechts"), ("mitte", "Mitte"), ("links", "Links")], "rechts"); s.sw(v, "Prozessor, RAM und Speicher", "die drei Kreise unter der Uhr", "widgetvals")
+        s.head(v, "Leiste und Uhr"); s.sw(v, "Datum in der Leiste", "neben der Uhrzeit", "bardate"); s.sw(v, "Sekunden anzeigen", "in der Leiste oben", "sec", "0"); s.sw(v, "12-Stunden-Uhr", "3:30 PM statt 15:30", "h12", "0"); s.sl(v, "Größe vom Logo", "oben links, gilt nach dem nächsten Anmelden", "logo", 16, 28, 24); s.sub(v, "Uhr auf dem Desktop"); e = Gtk.Entry(text=conf("spruch"), placeholder_text=tr("zum Beispiel: Hallo Chef!"), max_length=34, width_chars=22); e.connect("changed", lambda w: (conf_set("spruch", w.get_text().strip()), s.tell("say reload"))); s.line(v, "Dein Spruch", "statt Guten Tag", e); s.sw(v, "Uhr anzeigen", "Das Glas-Fenster auf dem Desktop", "widget"); s.ch(v, "Platz", "Wo die Uhr steht", "widgetpos", [("rechts", "Rechts"), ("mitte", "Mitte"), ("links", "Links")], "rechts"); s.sw(v, "Prozessor, RAM und Speicher", "die drei Kreise unter der Uhr", "widgetvals")
     def windows(s, v):
         s.head(v, "Fenster"); s.sw(v, "Animationen", "Fenster gleiten beim Öffnen und Schließen", "anim"); s.ch(v, "Tempo der Animationen", "", "slow", [("45", "Turbo"), ("70", "Schnell"), ("100", "Normal"), ("170", "Langsam"), ("400", "Zeitlupe")], "100"); s.ch(v, "Knöpfe am Fenster", "Schließen, Groß, Klein", "side", [("0", "Rechts"), ("1", "Links")], "0")
     def night(s, v):
@@ -619,17 +620,28 @@ class Settings:
             say(r.stdout.strip() or "Das wurde nicht erlaubt."); r.returncode == 0 and then and then()
         allowed(s.w, ["pkexec", "/usr/libexec/tigercore-user"], json.dumps(d), done)
     def users(s, v):
-        import pwd, grp; s.head(v, "Benutzer", "Jeder Nutzer hat ein eigenes Passwort und eigene Dateien."); me = GLib.get_user_name(); ad = grp.getgrnam("wheel").gr_mem
+        import pwd, grp; s.head(v, "Benutzer", "Jeder Nutzer hat ein eigenes Passwort und eigene Dateien."); s.line(v, "Dein Profilbild", "Es steht im Startmenü", box(False, 10, face_pic(48), button("Ändern", s.face, "gray"))); me = GLib.get_user_name(); ad = grp.getgrnam("wheel").gr_mem
         for p in sorted((p for p in pwd.getpwall() if 1000 <= p.pw_uid < 60000), key=lambda p: p.pw_uid):
-            n = p.pw_gecos.split(",")[0] or p.pw_name; h = box(False, 8); h.pack_start(button("Passwort", lambda u=p.pw_name: s.pw(u), "gray"), False, False, 0)
+            n = p.pw_gecos.split(",")[0] or p.pw_name; h = box(False, 8); h.pack_start(button("Passwort", lambda u=p.pw_name: s.pw(u), "gray"), False, False, 0); h.pack_start(button("Name", lambda u=p.pw_name, n=n: s.rename(u, n), "gray"), False, False, 0); ia = p.pw_name in ad; q = button("Admin" if ia else "Normal", lambda u=p.pw_name, n=n, ia=ia: s.role(u, n, ia), *([] if ia else ["gray"]), tip="Klick: Admin oder normaler Nutzer"); h.pack_start(q, False, False, 0)
             if p.pw_name != me: h.pack_start(button("", lambda u=p.pw_name, n=n: ask(s.w, f"{n} löschen?", "Alle Dateien von diesem Nutzer werden auch gelöscht.", ok="Löschen", red=True) and s.root(dict(do="del", user=u), lambda: s.page == "users" and s.show("users")), "gray", icon="user-trash-symbolic", size=16, tip="Löschen"), False, False, 0)
-            s.line(v, n + ("  (du)" if p.pw_name == me else ""), p.pw_name + ("  ·  darf alles ändern" if p.pw_name in ad else ""), h)
-        c = cls(box(True, 12, label("Neuen Nutzer anlegen", "h2")), "card"); v.pack_start(c, False, False, 0); f = UserForm(); c.pack_start(f, False, False, 0); a = Gtk.CheckButton(label=tr("Darf Programme installieren und alles ändern")); c.pack_start(a, False, False, 0)
+            s.line(v, n + ("  (du)" if p.pw_name == me else ""), p.pw_name + ("  ·  Admin, darf alles ändern" if p.pw_name in ad else "  ·  normaler Nutzer"), h)
+        c = cls(box(True, 12, label("Neuen Nutzer anlegen", "h2")), "card"); v.pack_start(c, False, False, 0); f = UserForm(); c.pack_start(f, False, False, 0); a = Gtk.CheckButton(label=tr("Admin: darf Programme installieren und alles ändern")); c.pack_start(a, False, False, 0)
         def add():
             w = f.problem()
             if w: f.why.set_text(w); return
             s.root(dict(do="add", user=f.get("user"), name=f.get("name"), password=f.get("a"), admin=a.get_active()), lambda: s.page == "users" and s.show("users"))
         c.pack_start(box(False, 0, button("Nutzer anlegen", add)), False, False, 0)
+    def role(s, u, n, ia):
+        me = u == GLib.get_user_name(); t = (f"{n} wird ein normaler Nutzer", "Programme installieren und das System ändern geht dann nur noch mit dem Passwort von einem Admin." + (" Das bist du selbst!" if me else "")) if ia else (f"{n} wird Admin", "Ein Admin darf alles: Programme installieren, Nutzer ändern und löschen.")
+        if ask(s.w, *t, ok="JA"): s.root(dict(do="role", user=u, admin=not ia), lambda: s.page == "users" and s.show("users"))
+    def rename(s, u, n):
+        x = ask(s.w, "Neuer Name", "So heißt der Nutzer überall. Zum Anmelden bleibt es derselbe.", entry=n)
+        if x and x.strip(): s.root(dict(do="name", user=u, name=x.strip()), lambda: s.page == "users" and s.show("users"))
+    def face(s):
+        x = s.pickimg()
+        if x:
+            try: b = GdkPixbuf.Pixbuf.new_from_file(x); q = min(b.get_width(), b.get_height()); b.new_subpixbuf((b.get_width() - q) // 2, (b.get_height() - q) // 2, q, q).scale_simple(256, 256, GdkPixbuf.InterpType.BILINEAR).savev(os.path.expanduser("~/.config/tiger-profil.png"), "png", [], []); s.tell("say reload"); s.show("users")
+            except GLib.Error as e: say("Das Bild geht nicht", e.message)
     def pw(s, u):
         d = Gtk.Dialog(title=tr("Neues Passwort"), transient_for=s.w, modal=True, use_header_bar=0); b = d.get_content_area(); b.set_border_width(22); b.set_spacing(12); b.add(label(f"Neues Passwort für {u}", "h2")); e = [Gtk.Entry(visibility=False, placeholder_text=tr(t)) for t in ("Neues Passwort", "Noch einmal")]; [b.add(x) for x in e]; b.add(button("Ändern", lambda: d.response(1))); e[1].connect("activate", lambda *_: d.response(1)); d.show_all(); r = d.run(); p = [x.get_text() for x in e]; d.destroy()
         if r != 1: return
@@ -659,12 +671,12 @@ class Settings:
         def sweep(): bg(lambda: (subprocess.run(["flatpak", "--user", "uninstall", "--unused", "-y"], capture_output=True), shutil.rmtree(os.path.expanduser("~/.cache/tiger-store"), ignore_errors=True), shutil.rmtree(os.path.expanduser("~/.cache/thumbnails"), ignore_errors=True)), lambda r: say("Aufgeräumt", "Alte Reste sind weg."))
         s.line(v, "Aufräumen", "Löscht alte Reste, die kein Programm mehr braucht. Deine Dateien bleiben.", button("Aufräumen", sweep))
     def look(s, v):
-        v.pack_start(label("Hintergrund", "h1"), False, False, 0); g = Gtk.FlowBox(max_children_per_line=3, min_children_per_line=3, halign=1, selection_mode=0, row_spacing=6, column_spacing=6); v.pack_start(g, False, False, 0); d = SHARE + "/wallpapers"
+        s.head(v, "Aussehen", "Ein Klick auf einen Look ändert Bild und Farben zusammen."); s.looks(v); s.sub(v, "Farbe von TigerCoreOS"); s.colours(v); s.sw(v, "Heller Modus", "Helle Fenster statt dunkle", "hell", "0"); s.sl(v, "Runde Ecken", "Ganz links sind Fenster eckig", "ecken", 0, 24, 17); s.sl(v, "Tiger-Glas", "Links klar, rechts kräftig", "glas", 0, 100, 100, 5); s.sub(v, "Hintergrund"); g = Gtk.FlowBox(max_children_per_line=3, min_children_per_line=3, halign=1, selection_mode=0, row_spacing=6, column_spacing=6); v.pack_start(g, False, False, 0); d = SHARE + "/wallpapers"
         for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
             p = os.path.join(d, f); b = cls(Gtk.Button(), "flat"); im = Gtk.DrawingArea(); im.set_size_request(172, 98); pic = Gdk.cairo_surface_create_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(p, 172, 98, False), 1, None); im.connect("draw", lambda w, c, pic=pic: (rrect(c, 1, 1, 170, 96, 16), c.set_source_surface(pic, 0, 0), c.fill_preserve(), c.set_source_rgba(1, .85, .7, .45), c.set_line_width(1.2), c.stroke()) and False); b.add(im); b.connect("clicked", lambda *_, p=p: s.wall(p)); g.add(b)
-        v.pack_start(label("Farbe beim Markieren", "h2"), False, False, 0); row = box(False, 8); v.pack_start(row, False, False, 0); cur = conf("mark", "#ff7a18"); dots = []
+        v.pack_start(label("Farbe beim Markieren", "h2"), False, False, 0); row = box(False, 8); v.pack_start(row, False, False, 0); cur = "#%02x%02x%02x" % tuple(round(x * 255) for x in mark()); dots = []
         def setm(h): conf_set("mark", h); mark_css(); s.tell("say reload"); [d.queue_draw() for d in dots]
-        def dot(w, c, h): x, y, q = w.get_allocated_width() / 2, w.get_allocated_height() / 2, [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]; c.arc(x, y, 14, 0, 7); c.set_source_rgb(*q); c.fill(); on = conf("mark", "#ff7a18").lower() == h; c.arc(x, y, 18, 0, 7); c.set_source_rgba(1, 1, 1, .95 if on else .12); c.set_line_width(2.4); c.stroke()
+        def dot(w, c, h): x, y, q = w.get_allocated_width() / 2, w.get_allocated_height() / 2, [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]; c.arc(x, y, 14, 0, 7); c.set_source_rgb(*q); c.fill(); on = "#%02x%02x%02x" % tuple(round(x * 255) for x in mark()) == h; c.arc(x, y, 18, 0, 7); c.set_source_rgba(1, 1, 1, .95 if on else .12); c.set_line_width(2.4); c.stroke()
         for n, h in MARKS: da = Gtk.DrawingArea(); da.set_size_request(40, 40); da.connect("draw", lambda w, c, h=h: dot(w, c, h) and False); dots.append(da); b = cls(Gtk.Button(), "flat", "round"); b.add(da); b.set_tooltip_text(n); b.connect("clicked", lambda *_, h=h: setm(h)); row.pack_start(b, False, False, 0)
         cb = Gtk.ColorButton(); cb.set_tooltip_text("Eigene Farbe"); cb.set_valign(3); co = Gdk.RGBA(); co.parse(cur); cb.set_rgba(co); cb.connect("color-set", lambda w: setm("#%02x%02x%02x" % tuple(int(round(x * 255)) for x in (w.get_rgba().red, w.get_rgba().green, w.get_rgba().blue)))); row.pack_start(cb, False, False, 6)
         v.pack_start(label("Sperrbildschirm", "h2"), False, False, 0); lg = Gtk.FlowBox(max_children_per_line=6, min_children_per_line=6, halign=1, selection_mode=0, row_spacing=4, column_spacing=4); v.pack_start(lg, False, False, 0)
@@ -679,6 +691,27 @@ class Settings:
                 try: GdkPixbuf.Pixbuf.new_from_file_at_scale(f, 2560, 1440, True).savev(t, "png", [], []); s.wall(t)
                 except GLib.Error as e: say("Das Bild geht nicht", e.message)
         v.pack_start(box(False, 0, button("Eigenes Bild …", own)), False, False, 0)
+    def looks(s, v):
+        """a picture, a colour and the mode with one click"""
+        g = Gtk.FlowBox(max_children_per_line=4, min_children_per_line=4, halign=1, selection_mode=0, row_spacing=8, column_spacing=8); v.pack_start(g, False, False, 0); w = walls(); cur = (conf("wallpaper") or w + "/1-Tiger.png", conf("hell") == "1")
+        for n, f, l in (("Tiger", "1-Tiger", 0), ("Ozean", "2-Eis", 0), ("Galaxie", "3-Lila", 0), ("Vulkan", "4-Magma", 0), ("Dschungel", "5-Dschungel", 0), ("Gold", "6-Gold", 0), ("Wolke", "2-Eis", 1), ("Sommer", "1-Tiger", 1)):
+            p = f"{w}/{f}.png"
+            if not os.path.exists(p): continue
+            pic = Gdk.cairo_surface_create_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(p, 126, 80, False), 1, None); h = wall_hue(p) or 24; a = Gtk.DrawingArea(); a.set_size_request(126, 80); on = (p, bool(l)) == cur
+            def draw(_, c, pic=pic, h=h, l=l, on=on):
+                q = lambda L, S: colorsys.hls_to_rgb(h / 360, L, S); rrect(c, 1.5, 1.5, 123, 77, 15); c.set_source_surface(pic, 0, 0); c.fill_preserve(); c.set_source_rgba(*((1, 1, 1, 1) if on else (1, 1, 1, .28))); c.set_line_width(3 if on else 1.2); c.stroke(); rrect(c, 24, 16, 78, 42, 8); c.set_source_rgb(*q(.95 if l else .09, .35)); c.fill_preserve(); c.set_source_rgba(*q(.6, .9), .5); c.set_line_width(1); c.stroke(); rrect(c, 32, 26, 34, 5, 2.5); c.set_source_rgba(*((.15, .1, .1, .7) if l else (1, 1, 1, .8))); c.fill(); rrect(c, 32, 37, 24, 12, 6); c.set_source_rgb(*q(.55, .95)); c.fill(); return False
+            a.connect("draw", draw); b = cls(Gtk.Button(), "flat"); b.add(box(True, 4, a, label(n, "small", x=.5)))
+            def take(*_, p=p, l=l): conf_set("farbe", "auto"); conf_set("mark", ""); conf_set("hell", str(l)); s.wall(p); s.tell("say reload"); css_load(); s.show("look")
+            b.connect("clicked", take); g.add(b)
+    def colours(s, v):
+        row = box(False, 6); v.pack_start(row, False, False, 0); cur = conf("farbe", "auto") or "auto"
+        def take(f): conf_set("farbe", f); conf_set("mark", ""); s.tell("say reload"); css_load(); s.show("look")
+        b = button("Passend zum Bild", lambda: take("auto"), *([] if cur == "auto" else ["gray"])); b.set_valign(3); row.pack_start(b, False, False, 0)
+        for n, h in (("Tiger-Orange", "orange"), ("Rot", "#ff2a1c"), ("Pink", "#ff2f92"), ("Lila", "#9b4dff"), ("Blau", "#1f8bff"), ("Türkis", "#12c8c0"), ("Grün", "#33c04a"), ("Gold", "#f2b705")):
+            q = [int((h if h[0] == "#" else "#ff7a18")[i:i + 2], 16) / 255 for i in (1, 3, 5)]; a = Gtk.DrawingArea(); a.set_size_request(38, 38)
+            def dot(_, c, q=q, h=h): g = cairo.LinearGradient(0, 4, 0, 34); g.add_color_stop_rgb(0, *[min(1, x + .22) for x in q]); g.add_color_stop_rgb(1, *q); c.arc(19, 19, 13, 0, 7); c.set_source(g); c.fill(); c.arc(19, 19, 17, 0, 7); c.set_source_rgba(*((.1, .1, .1) if ui_light() else (1, 1, 1)), .95 if cur == h else .14); c.set_line_width(2.4); c.stroke(); return False
+            a.connect("draw", dot); b = cls(Gtk.Button(), "flat", "round"); b.add(a); b.set_tooltip_text(tr(n)); b.connect("clicked", lambda *_, h=h: take(h)); row.pack_start(b, False, False, 0)
+        cb = Gtk.ColorButton(); cb.set_tooltip_text(tr("Eigene Farbe")); cb.set_valign(3); co = Gdk.RGBA(); co.parse(cur if cur[0] == "#" else "#ff7a18"); cb.set_rgba(co); cb.connect("color-set", lambda w: take("#%02x%02x%02x" % tuple(int(round(x * 255)) for x in (w.get_rgba().red, w.get_rgba().green, w.get_rgba().blue)))); row.pack_start(cb, False, False, 6)
     def pickimg(s):
         c = Gtk.FileChooserDialog(title=tr("Bild wählen"), transient_for=s.w, action=0, use_header_bar=0); c.add_button(tr("Abbrechen"), 0); c.add_button(tr("Nehmen"), 1); fl = Gtk.FileFilter(); fl.add_pixbuf_formats(); c.set_filter(fl); r = c.run(); f = c.get_filename(); c.destroy(); return f if r == 1 else None
     def lock(s, p):
@@ -691,7 +724,9 @@ class Settings:
                 j = {n: base64.b64encode(x.save_to_bufferv("jpeg", ["quality"], ["90"])[1]).decode() for n, x in (("bild", q), ("weich", m))}
             return subprocess.run(["pkexec", "/usr/libexec/tigercore-lock"], input=json.dumps(j), capture_output=True, text=True)
         bg(w, lambda r: say("Sperrbildschirm geändert", "Du siehst ihn beim nächsten Anmelden.") if getattr(r, "returncode", 1) == 0 else say("Das hat nicht geklappt", str(getattr(r, "stderr", "") or r)[:160]))
-    def wall(s, p): conf_set("wallpaper", p); w = WM(); w.send("wallpaper " + p)
+    def wall(s, p):
+        conf_set("wallpaper", p); w = WM(); w.send("wallpaper " + p)
+        if conf("farbe", "auto") == "auto": s.tell("say reload"); css_load()
     def internet(s, v):
         v.pack_start(label("Internet", "h1"), False, False, 0); st = label(run("nmcli", "-t", "-f", "CONNECTION", "device").split("\n")[0] or "Nicht verbunden", "dim"); v.pack_start(st, False, False, 0); l = box(True, 6); l.pack_start(label("WLANs werden gesucht …", "dim"), False, False, 0); v.pack_start(l, False, False, 0)
         def fill(r):
