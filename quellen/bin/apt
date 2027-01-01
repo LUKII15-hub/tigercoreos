@@ -1,0 +1,27 @@
+#!/usr/bin/python3
+"""apt for TigerCoreOS: takes the commands known from Mint and Ubuntu and hands them to dnf."""
+import os, sys
+NAMES = {"build-essential": ["gcc", "gcc-c++", "make"], "python3-dev": ["python3-devel"], "python3-venv": ["python3"], "python3-tk": ["python3-tkinter"], "default-jdk": ["java-21-openjdk-devel"], "default-jre": ["java-21-openjdk"], "openjdk-21-jdk": ["java-21-openjdk-devel"], "openjdk-21-jre": ["java-21-openjdk"], "libssl-dev": ["openssl-devel"], "zlib1g-dev": ["zlib-ng-compat-devel"], "apache2": ["httpd"], "net-tools": ["net-tools"], "dnsutils": ["bind-utils"], "iputils-ping": ["iputils"], "p7zip-full": ["7zip"], "openssh-client": ["openssh-clients"], "vim": ["vim-enhanced"], "nodejs": ["nodejs"], "npm": ["nodejs-npm"], "g++": ["gcc-c++"], "pkg-config": ["pkgconf"]}
+HELP = """apt in TigerCoreOS (übersetzt zu dnf)
+  sudo apt update              nach Updates schauen
+  sudo apt upgrade             alles aktualisieren
+  sudo apt install NAME        installieren
+  sudo apt remove NAME         entfernen
+  apt search WORT              suchen
+  apt show NAME                mehr über ein Programm
+  apt list --installed         was installiert ist
+Apps wie Steam oder Discord gibt es im App-Store."""
+def main(a):
+    yes = any(x in ("-y", "--yes", "--assume-yes", "-qq") for x in a); inst = "--installed" in a; up = "--upgradable" in a; w = [x for x in a if not x.startswith("-")]; c, n = (w[0] if w else "help"), w[1:]
+    if c in ("install", "remove", "purge", "reinstall"): n = [y for x in n for y in (NAMES.get(x, [x[:-4] + "-devel" if x.endswith("-dev") else x]))]
+    cmd = {"update": ["check-update", "--refresh"], "upgrade": ["upgrade"], "full-upgrade": ["upgrade"], "dist-upgrade": ["upgrade"], "install": ["install"], "reinstall": ["reinstall"], "remove": ["remove"], "purge": ["remove"], "autoremove": ["autoremove"], "autopurge": ["autoremove"], "clean": ["clean", "packages"], "autoclean": ["clean", "packages"], "search": ["search"], "show": ["info"], "list": ["list", "--installed" if inst else "--upgrades" if up else "--all"]}.get(c)
+    if not cmd: print(HELP); return 0 if c == "help" else 1
+    if c in ("install", "reinstall", "remove", "purge", "search", "show") and not n: print("Da fehlt ein Name, zum Beispiel: sudo apt install htop"); return 1
+    if c not in ("search", "show", "list") and os.geteuid(): print(f"Dafür brauchst du sudo davor:\n  sudo apt {' '.join(a)}"); return 1
+    if c == "install" and os.path.isfile(n[0]) and n[0].endswith(".deb"): print(".deb-Dateien sind für Mint und Ubuntu. Schau im App-Store, ob es die App dort gibt."); return 1
+    cmd = ["dnf", *(["-y"] if yes else []), *cmd, *n]; print("\033[38;5;208m→ " + " ".join(cmd) + "\033[0m", flush=True)
+    if c != "update": os.execvp("dnf", cmd)
+    import subprocess; r = subprocess.run(cmd).returncode # 100: there are updates
+    print("Es gibt Updates. Weiter mit: sudo apt upgrade" if r == 100 else "Alles ist aktuell." if r == 0 else "Das hat nicht geklappt. Bist du im Internet?"); return 0 if r in (0, 100) else r
+try: sys.exit(main(sys.argv[1:]))
+except KeyboardInterrupt: sys.exit(130)

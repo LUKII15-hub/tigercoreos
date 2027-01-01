@@ -76,7 +76,7 @@ enum { SH_NONE, SH_BAR, SH_DOCK, SH_MENU, SH_QUICK, SH_TOAST, SH_FULL, SH_WIDGET
 
 struct view {
 	struct wl_list link; // srv.views, front = most recently used
-	int kind, shell, id;
+	int kind, shell, id; char scr[48]; // scr: this dock or desktop belongs to that screen (empty: main screen)
 	struct wlr_xdg_toplevel *top;
 	struct wlr_xwayland_surface *x11;
 	struct wlr_scene_tree *tree, *content;
@@ -139,7 +139,9 @@ static struct wlr_box screen_at(double x, double y) {
 	struct wlr_box b = {0, 0, 1280, 800}; if (o) wlr_output_layout_get_box(S.layout, o, &b); return b; }
 static struct wlr_box primary(void) {
 	struct wlr_box b = {0, 0, 1280, 800}; if (!wl_list_empty(&S.outputs)) { struct output *o = wl_container_of(S.outputs.prev, o, link), *q; wl_list_for_each(q, &S.outputs, link) if (main_screen[0] && !strcmp(q->o->name, main_screen)) o = q; wlr_output_layout_get_box(S.layout, o->o, &b); } return b; }
-static struct wlr_box usable(struct wlr_box b) { struct wlr_box p = primary(); if (b.x == p.x && b.y == p.y) { b.y += BAR_H; b.height -= BAR_H + DOCK_G + DOCK_M + 6; } return b; } // free space between the bar and the dock
+static struct wlr_box home(struct view *v) { struct output *o; struct wlr_box b = primary(); if (v->scr[0]) wl_list_for_each(o, &S.outputs, link) if (!strcmp(o->o->name, v->scr)) wlr_output_layout_get_box(S.layout, o->o, &b); return b; }
+static struct view *dock_on(struct wlr_box b) { struct view *v, *m = NULL; wl_list_for_each(v, &S.views, link) if (v->shell == SH_DOCK && v->mapped) { struct wlr_box h = home(v); if (h.x == b.x && h.y == b.y) return v; if (!v->scr[0]) m = v; } return m; } // the dock of this screen, else the main one
+static struct wlr_box usable(struct wlr_box b) { struct wlr_box p = primary(); if (b.x != p.x || b.y != p.y) { struct view *d = dock_on(b); if (d && d->scr[0]) b.height -= DOCK_G + DOCK_M + 6; return b; } if (b.x == p.x && b.y == p.y) { b.y += BAR_H; b.height -= BAR_H + DOCK_G + DOCK_M + 6; } return b; } // free space between the bar and the dock
 static struct wlr_box large(struct wlr_box b) { struct wlr_box p = primary(); if (b.x == p.x && b.y == p.y) { b.y += BAR_H; b.height -= BAR_H; } return b; } // large windows reach the lower edge, the dock floats above them
 static const char *v_title(struct view *v) { const char *t = v->kind == K_XDG ? v->top->title : v->x11->title; return t ? t : ""; }
 static const char *v_app(struct view *v) { const char *t = v->kind == K_XDG ? v->top->app_id : v->x11->class; return t ? t : ""; }
@@ -208,7 +210,7 @@ static void ghost_draw(struct ghost *g, double f) {
 	if (g->claw) { double c = t < .03 ? t / .03 : 1 - (t - .03) / .30; if (g->kind == G_OPEN) c = t < .04 ? t / .04 : 1 - (t - .04) / .36; c = c < 0 ? 0 : c > 1 ? 1 : c; wlr_scene_node_set_enabled(&g->claw->node, c > .01); wlr_scene_buffer_set_opacity(g->claw, c); } }
 static bool ghost_make(struct view *v, int kind) {
 	if (S.greeter || anim_off || v->fullscreen || v->shell || !v->content || v->w < 40 || v->h < 20) return false; if (kind == G_CLOSE && v->minimized) return false; ghost_drop(v); struct ghost *g = NULL; for (int i = 0; i < 8; i++) if (!ghosts[i].t) { g = &ghosts[i]; break; } if (!g) return false;
-	struct wlr_box p = primary(); struct view *o; int dx = p.x + p.width / 2, base = 0; wl_list_for_each(o, &S.views, link) if (o->shell == SH_DOCK && o->mapped) base = o->rx;
+	struct view *o = dock_on(screen_at(v->x + v->w / 2.0, v->y + v->h / 2.0)); struct wlr_box p = o ? home(o) : primary(); int dx = p.x + p.width / 2, base = o ? o->rx : 0;
 	*g = (struct ghost){.v = kind == G_CLOSE ? NULL : v, .kind = kind, .dur = (kind == G_CLOSE ? 330 : kind == G_OPEN ? 380 : 520) * m_slow / 100, .t0 = now(), .r = {v->x, v->y - th(v), v->w, v->h + th(v)}, .tx = v->ix > 0 ? base + v->ix : dx, .ty = p.y + p.height - DOCK_M - DOCK_G / 2.0};
 	bool wt = v->tree->node.enabled, wc = v->content->node.enabled; wlr_scene_node_set_enabled(&v->tree->node, true); wlr_scene_node_set_enabled(&v->content->node, true); wlr_scene_node_set_position(&v->tree->node, v->x, v->y - th(v));
 	g->t = wlr_scene_tree_create(S.layer[L_WIN]); struct gcopy c = {g, v, 72}; wlr_scene_node_for_each_buffer(&v->tree->node, ghost_one, &c); wlr_scene_node_set_enabled(&v->content->node, wc); wlr_scene_node_set_enabled(&v->tree->node, wt);
@@ -327,14 +329,14 @@ static void fill(cairo_t *c, cairo_pattern_t *p, bool line) { cairo_set_source(c
 static void backdrop(cairo_t *c, cairo_surface_t *src, double k, double ox, double oy, double cx, double cy, double zoom, double a) { // the blurred desktop, bent around the centre of the plate
 	cairo_save(c); cairo_translate(c, cx, cy); cairo_scale(c, zoom, zoom); cairo_translate(c, -cx, -cy); cairo_translate(c, ox, oy); cairo_scale(c, k, k); cairo_set_source_surface(c, src, 0, 0); cairo_pattern_set_extend(cairo_get_source(c), CAIRO_EXTEND_PAD); cairo_paint_with_alpha(c, a); cairo_restore(c); }
 static void glass(struct view *v) { // tiger glass: clear plate, light bends at the rim, soft glow from two corners
-	if (!v->shell || v->shell == SH_FULL || v->shell == SH_DESK || !v->mapped || v->w <= 0 || wl_list_empty(&S.outputs)) return; struct output *o = wl_container_of(S.outputs.prev, o, link); if (!o->blur) return;
+	if (!v->shell || v->shell == SH_FULL || v->shell == SH_DESK || !v->mapped || v->w <= 0 || wl_list_empty(&S.outputs)) return; struct output *o = wl_container_of(S.outputs.prev, o, link), *q; struct wlr_box pb = home(v); wl_list_for_each(q, &S.outputs, link) { struct wlr_box b; wlr_output_layout_get_box(S.layout, q->o, &b); if (b.x == pb.x && b.y == pb.y) o = q; } if (!o->blur) return; // the picture of the screen it stands on
 	int key[5] = {v->w, v->h, v->rx, v->ry, S.wall_gen * 2 + m_neon}; if (v->glass && !memcmp(key, v->gk, sizeof key)) return; memcpy(v->gk, key, sizeof key);
 	bool bar = v->shell == SH_BAR, dock = v->shell == SH_DOCK; int P = 52, w = v->w, h = dock ? DOCK_G : v->h, dy = dock ? v->h - DOCK_G - DOCK_M : 0; double r = bar ? 0 : dock ? h / 2.0 - 3 : 30;
 	struct cbuf *b = cbuf_new(w + 2 * P, h + 2 * P); cairo_t *c = cairo_create(b->s);
 	if (!bar) { int q = 4, sw = (w + 2 * P) / q + 1, sh = (h + 2 * P) / q + 1; cairo_surface_t *s = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, sw, sh); cairo_t *z = cairo_create(s); cairo_scale(z, 1. / q, 1. / q); rr(z, P + 6, P + 14, w - 12, h - 8, r); cairo_set_source_rgba(z, 0, 0, 0, .62); cairo_fill(z); cairo_destroy(z); cairo_surface_flush(s); blur8(cairo_image_surface_get_data(s), sw, sh, cairo_image_surface_get_stride(s), 4, 3); cairo_surface_mark_dirty(s);
 		cairo_save(c); cairo_set_fill_rule(c, CAIRO_FILL_RULE_EVEN_ODD); cairo_rectangle(c, 0, 0, w + 2 * P, h + 2 * P); rr(c, P + .5, P + .5, w - 1, h - 1, r); cairo_clip(c); cairo_scale(c, q, q); cairo_set_source_surface(c, s, 0, 0); cairo_paint(c); cairo_restore(c); cairo_surface_destroy(s); }
 	cairo_translate(c, P, P); cairo_save(c); if (bar) cairo_rectangle(c, 0, 0, w, h); else rr(c, 0, 0, w, h, r); cairo_clip(c);
-	struct wlr_box pb = primary(); cairo_surface_t *src = dock && o->soft ? o->soft : o->blur; double k = (double)pb.width / cairo_image_surface_get_width(src), ox = pb.x - v->rx, oy = pb.y - v->ry - dy, cx = w / 2.0, cy = h / 2.0;
+	cairo_surface_t *src = dock && o->soft ? o->soft : o->blur; double k = (double)pb.width / cairo_image_surface_get_width(src), ox = pb.x - v->rx, oy = pb.y - v->ry - dy, cx = w / 2.0, cy = h / 2.0;
 	backdrop(c, src, k, ox, oy, cx, cy, 1, 1);
 	if (!bar) for (int i = 0; i < 9; i++) { double in = 13 - i * 1.55, zy = 1 - .055 * (i + 1); cairo_save(c); cairo_set_fill_rule(c, CAIRO_FILL_RULE_EVEN_ODD); cairo_rectangle(c, 0, 0, w, h); rr(c, in, in, w - 2 * in, h - 2 * in, r > in + 2 ? r - in : 2); cairo_clip(c); backdrop(c, src, k, ox, oy, cx, cy, zy, .8); cairo_restore(c); } // refraction ring
 	cairo_pattern_t *p = cairo_pattern_create_linear(0, 0, w * .25, h); if (dock && m_neon) { stop(p, 0, .35, 1, .98, .24); stop(p, .5, .1, .5, .9, .20); stop(p, 1, .7, .05, .5, .34); } else if (dock) { stop(p, 0, 1, .80, .58, .20); stop(p, .5, 1, .56, .24, .13); stop(p, 1, .28, .08, .02, .26); } else if (m_neon) { stop(p, 0, .03, .12, .22, .56); stop(p, 1, .02, .03, .09, .72); } else if (bar) { stop(p, 0, .06, .035, .025, .50); stop(p, 1, .06, .035, .025, .50); } else { stop(p, 0, .24, .12, .06, .46); stop(p, .5, .08, .05, .037, .60); stop(p, 1, .05, .033, .026, .66); }
@@ -348,23 +350,22 @@ static void glass(struct view *v) { // tiger glass: clear plate, light bends at 
 
 /* ---------- where things go ---------- */
 static void arrange(void) {
-	struct wlr_box p = primary(); struct view *v; bool cover = false;
-	wl_list_for_each(v, &S.views, link) if (normal(v) && !v->minimized && v->fullscreen) cover = true;
+	struct view *v;
 	wl_list_for_each(v, &S.views, link) {
-		if (!v->mapped || !v->shell) continue; int x = v->x, y = v->y, ry = -99999;
+		if (!v->mapped || !v->shell) continue; int x = v->x, y = v->y, ry = -99999; struct wlr_box p = home(v);
+		if (v->shell == SH_BAR || v->shell == SH_DOCK || v->shell == SH_UPD) { bool cover = false; struct view *o; wl_list_for_each(o, &S.views, link) if (normal(o) && !o->minimized && o->fullscreen && o->x + o->w / 2 >= p.x && o->x + o->w / 2 < p.x + p.width && o->y + o->h / 2 >= p.y && o->y + o->h / 2 < p.y + p.height) cover = true; wlr_scene_node_set_enabled(&v->tree->node, !cover); } // full screen hides only the panels of its own screen
 		switch (v->shell) {
 		case SH_BAR: x = p.x; y = p.y; if (v->w != p.width) wlr_xdg_toplevel_set_size(v->top, p.width, BAR_H); break;
 		case SH_DOCK: case SH_UPD: { bool dk = v->shell == SH_DOCK; int B = p.y + p.height; x = dk ? p.x + (p.width - v->w) / 2 : p.x + p.width - v->w - 16; ry = dk ? B - v->h : B - v->h - 16;
-			if (dk && !m_dock && !low) { struct view *o; wl_list_for_each(o, &S.views, link) if (normal(o) && !o->minimized && o->y + o->h > B - DOCK_G - DOCK_M && o->x < x + v->w && o->x + o->w > x) { ry = B + 4; break; } }
+			if (dk && !m_dock && !(low && wlr_box_contains_point(&p, S.cur->x, S.cur->y))) { struct view *o; wl_list_for_each(o, &S.views, link) if (normal(o) && !o->minimized && o->y + o->h > B - DOCK_G - DOCK_M && o->x < x + v->w && o->x + o->w > x) { ry = B + 4; break; } }
 			y = ry; break; }
-		case SH_DESK: x = p.x; y = p.y + BAR_H; if (v->w != p.width || v->h != p.height - BAR_H) wlr_xdg_toplevel_set_size(v->top, p.width, p.height - BAR_H); break;
+		case SH_DESK: { int b = v->scr[0] ? 0 : BAR_H; x = p.x; y = p.y + b; if (v->w != p.width || v->h != p.height - b) wlr_xdg_toplevel_set_size(v->top, p.width, p.height - b); break; }
 		case SH_WIDGET: x = m_wpos == 2 ? p.x + 140 : m_wpos == 1 ? p.x + (p.width - v->w) / 2 : p.x + p.width - v->w - 26; y = p.y + BAR_H + 26; break;
 		case SH_MENU: x = p.x + 8; y = p.y + BAR_H + 6; break;
 		case SH_QUICK: x = p.x + p.width - v->w - 8; y = p.y + BAR_H + 6; break;
 		case SH_TOAST: x = p.x + p.width - v->w - 12; y = p.y + BAR_H + 10; break;
 		case SH_FULL: x = p.x; y = p.y; if (v->w != p.width || v->h != p.height) wlr_xdg_toplevel_set_size(v->top, p.width, p.height); break; }
-		if (ry == -99999) ry = y; v->rx = x; v->ry = ry; if (x != v->x || y != v->y) { double from = v->y + v->oy; bool slide = v->placed && (v->shell == SH_DOCK || v->shell == SH_UPD) && y != v->y; v->x = x; v->y = y; if (slide) anim(v, from - y, 0, v->al, 1, 260); } v->placed = true; v_place(v); }
-	wlr_scene_node_set_enabled(&S.layer[L_PANEL]->node, !cover); }
+		if (ry == -99999) ry = y; v->rx = x; v->ry = ry; if (x != v->x || y != v->y) { double from = v->y + v->oy; bool slide = v->placed && (v->shell == SH_DOCK || v->shell == SH_UPD) && y != v->y; v->x = x; v->y = y; if (slide) anim(v, from - y, 0, v->al, 1, 260); } v->placed = true; v_place(v); } }
 static void draw_bg(struct output *o) {
 	int w = o->o->width, h = o->o->height, ew, eh; if (w <= 0) return; struct cbuf *b = cbuf_new(w, h); cairo_t *c = cairo_create(b->s); cairo_set_source_rgb(c, .05, .043, .04); cairo_paint(c);
 	cairo_surface_t *i = cairo_image_surface_create_from_png(S.wallpaper ? S.wallpaper : "/usr/share/tigercore/wallpaper.png");
@@ -389,7 +390,7 @@ static void place_bgs(void) { struct output *o; wl_list_for_each(o, &S.outputs, 
 
 /* ---------- views ---------- */
 static int shell_kind(struct view *v) {
-	if (v->kind != K_XDG || strcmp(v_app(v), "tiger-shell")) return SH_NONE; const char *t = v_title(v);
+	if (v->kind != K_XDG || strcmp(v_app(v), "tiger-shell")) return SH_NONE; char t[80]; snprintf(t, sizeof t, "%s", v_title(v)); char *at = strchr(t, '@'); v->scr[0] = 0; if (at) { *at = 0; snprintf(v->scr, sizeof v->scr, "%s", at + 1); } // "tiger:dock@DP-1": for that screen
 	if (!strcmp(t, "tiger:bar")) return SH_BAR; if (!strcmp(t, "tiger:dock")) return SH_DOCK; if (!strcmp(t, "tiger:menu")) return SH_MENU; if (!strcmp(t, "tiger:quick")) return SH_QUICK; if (!strcmp(t, "tiger:toast")) return SH_TOAST; if (!strcmp(t, "tiger:full")) return SH_FULL; if (!strcmp(t, "tiger:widget")) return SH_WIDGET; if (!strcmp(t, "tiger:update")) return SH_UPD; if (!strcmp(t, "tiger:desk")) return SH_DESK; return SH_NONE; }
 static void v_first_place(struct view *v) {
 	struct wlr_box b = usable(screen_at(S.cur->x, S.cur->y)); int t = th(v), n = 0; struct view *o; wl_list_for_each(o, &S.views, link) if (o != v && normal(o) && !o->minimized) n++;
@@ -507,7 +508,7 @@ static void motion(uint32_t t) {
 	if (e) { set_hover(ev, 0); wlr_cursor_set_xcursor(S.cur, S.xcm, edge_cursor(e)); wlr_seat_pointer_notify_clear_focus(S.seat); }
 	else if (s) { set_hover(v, 0); wlr_seat_pointer_notify_enter(S.seat, s, sx, sy); wlr_seat_pointer_notify_motion(S.seat, t, sx, sy); }
 	else { set_hover(v, v && v->ssd ? title_button(v, x - v->x + 1, y - (v->y - th(v))) : 0); wlr_cursor_set_xcursor(S.cur, S.xcm, "default"); wlr_seat_pointer_notify_clear_focus(S.seat); }
-	check_constraint(); struct wlr_box p = primary(); bool nl = y > p.y + p.height - DOCK_H - 10; if (nl || low) { low = nl; arrange(); } }
+	check_constraint(); struct wlr_box p = screen_at(x, y); bool nl = y > p.y + p.height - DOCK_H - 10; if (nl || low) { low = nl; arrange(); } }
 static void check_constraint(void) {
 	struct wlr_surface *f = S.seat->pointer_state.focused_surface; struct wlr_pointer_constraint_v1 *c = f && S.focus && S.focus->mapped && wlr_surface_get_root_surface(f) == v_surf(S.focus) ? wlr_pointer_constraints_v1_constraint_for_surface(S.cons, f, S.seat) : NULL;
 	if (c == S.active_con) return; if (S.active_con) { struct wlr_pointer_constraint_v1 *o = S.active_con; S.active_con = NULL; wlr_pointer_constraint_v1_send_deactivated(o); } S.active_con = c; if (c) wlr_pointer_constraint_v1_send_activated(c); }

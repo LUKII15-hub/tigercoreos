@@ -32,7 +32,7 @@ def clock(t, sec=False):
 class Bar:
     def __init__(s, sh):
         s.w = shell_window("tiger:bar"); s.w.set_default_size(1280, 30); s.w.set_resizable(True); b = cls(Gtk.Box(), "bar"); s.w.add(b); l = box(False, 4); b.pack_start(l, False, False, 8)
-        l.pack_start(button("", lambda: sh.toggle("menu"), "flat", icon=SHARE + "/mark.png", size=18, tip="Startmenü"), False, False, 0); s.name = label("TigerCoreOS", "clock", ell=50); l.pack_start(s.name, False, False, 6)
+        l.pack_start(button("", lambda: sh.toggle("menu"), "flat", icon=SHARE + "/mark.png", size=24, tip="Startmenü"), False, False, 0); s.name = label("TigerCoreOS", "clock", ell=50); l.pack_start(s.name, False, False, 6)
         s.clock = cls(Gtk.Button(label=""), "flat", "clock"); s.clock.connect("clicked", lambda *_: sh.toggle("quick")); b.set_center_widget(s.clock)
         r = cls(Gtk.Button(), "flat"); r.connect("clicked", lambda *_: sh.toggle("quick")); s.icons = box(False, 10); r.add(s.icons); b.pack_end(r, False, False, 8); s.upd = Upd(sh); b.pack_end(s.upd.a, False, False, 0); s.i = {k: icon(n, 16) for k, n in (("net", "network-offline-symbolic"), ("vol", "audio-volume-muted-symbolic"), ("bat", "battery-symbolic"))}
         for k in ("net", "vol", "bat"): s.icons.pack_start(s.i[k], False, False, 0)
@@ -58,10 +58,27 @@ def theme_pic(gi_icon, size):
 class Dock:
     """own drawing: icons grow under the mouse and hop when something starts; the glass plate comes from tigerwm"""
     H, G, M, BIG = 132, 66, 10, 96
-    def __init__(s, sh):
-        s.sh = sh; s.w = shell_window("tiger:dock"); s.a = Gtk.DrawingArea(); s.w.add(s.a); s.items = []; s.sc = []; s.key = None; s.mx = None; s.tm = 0; s.pics = {}; s.hop = {}; s.a.add_events(Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.ENTER_NOTIFY_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK | Gdk.EventMask.BUTTON_PRESS_MASK); s.a.connect("enter-notify-event", lambda w, e: s.over(e.x))
-        s.a.connect("draw", s.draw); s.a.connect("motion-notify-event", lambda w, e: s.over(e.x if e.y > s.H - s.G - s.M - 6 else None)); s.a.connect("leave-notify-event", lambda *_: s.over(None)); s.a.connect("button-press-event", s.press); s.fill([]); s.w.show_all()
+    def __init__(s, sh, scr=None):
+        s.sh = sh; s.scr = scr; s.pr = None; s.w = shell_window("tiger:dock" + ("@" + scr if scr else "")); s.a = Gtk.DrawingArea(); s.w.add(s.a); s.items = []; s.sc = []; s.key = None; s.mx = None; s.tm = 0; s.pics = {}; s.hop = {}; s.a.add_events(Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.ENTER_NOTIFY_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK | Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK); s.a.connect("enter-notify-event", lambda w, e: s.over(e.x))
+        s.a.connect("draw", s.draw); s.a.connect("motion-notify-event", s.motion); s.a.connect("button-release-event", s.release); s.a.connect("leave-notify-event", lambda *_: s.over(None)); s.a.connect("button-press-event", s.press); s.fill([]); s.w.show_all()
+    def motion(s, w, e):
+        p = s.pr
+        if p and not p[2] and p[0] < s.pin and abs(e.x - p[1]) > 8: p[2] = True
+        if not (p and p[2]): return s.over(e.x if e.y > s.H - s.G - s.M - 6 else None)
+        p[1] = max(s.cx(0), min(s.cx(s.pin - 1), e.x)); j = max(0, min(s.pin - 1, int((e.x - 22) // s.slot))) # the icon follows the mouse, the others make room
+        if j != p[0]: s.items.insert(j, s.items.pop(p[0])); s.sc.insert(j, s.sc.pop(p[0])); p[0] = j
+        s.mx = None; s.wake(); s.a.queue_draw(); return True
+    def release(s, w, e):
+        p, s.pr = s.pr, None
+        if not p or e.button != 1: return False
+        if p[2]: conf_set("dock", " ".join(a.get_id() for a, _ in s.items[:s.pin])); s.sh.docks_fill(True)
+        elif p[0] < len(s.items): s.click(*s.items[p[0]])
+        return True
+    def gone(s):
+        if s.tm: GLib.source_remove(s.tm); s.tm = 0
+        s.w.destroy()
     def fill(s, wins):
+        if s.pr and s.pr[2]: return # not while an icon is being moved
         items = [(a, []) for a in (get_app(p) for p in pins()) if a]; idx = {a.get_id(): w for a, w in items}; s.pin = len(items)
         for w in sorted(wins, key=lambda w: w["id"]):
             a = app_for(w["app"]); k = a.get_id() if a else "?" + w["app"]
@@ -69,11 +86,11 @@ class Dock:
             idx[k].append(w)
         key = [(a.get_id() if a else "?", [(w["id"], w["focus"], w["title"]) for w in ws]) for a, ws in items]
         if key == s.key: return
-        s.key = key; s.flat = conf("dockzoom", "1") == "0"; n = len(items); s.sc = (s.sc + [1.0] * n)[:n]; s.items = items; mw = Gdk.Display.get_default().get_monitor(0); mw = mw.get_geometry().width if mw else 1280; s.z = max(34, min(50, int(conf("docksize", "46") or 46))); s.slot = min(s.z * 1.35, (mw - 80) / max(n, 1)); s.wd = int(n * s.slot + 44 + (14 if n > s.pin else 0))
+        s.key = key; s.flat = conf("dockzoom", "1") == "0"; n = len(items); s.sc = (s.sc + [1.0] * n)[:n]; s.items = items; d = Gdk.Display.get_default(); mw = min([d.get_monitor(i).get_geometry().width for i in range(d.get_n_monitors())] or [1280]) or 1280; s.z = max(34, min(50, int(conf("docksize", "46") or 46))); s.slot = min(s.z * 1.35, (mw - 80) / max(n, 1)); s.wd = int(n * s.slot + 44 + (14 if n > s.pin else 0))
         for a, _ in items:
             k = a.get_id() if a else "?"
             if k not in s.pics: s.pics[k] = theme_pic(a.get_icon() if a else None, s.BIG)
-        for i, (a, ws) in enumerate(s.items):
+        for i, (a, ws) in enumerate(s.items if not s.scr else []):
             for w in ws: s.sh.wm.send(f"dock {w['id']} {int(s.cx(i))}")
         s.a.set_size_request(s.wd, s.H); s.w.resize(s.wd, s.H); r = cairo.Region(cairo.RectangleInt(0, s.H - s.G - s.M, s.wd, s.G + s.M)); s.a.realize(); s.w.input_shape_combine_region(r); s.a.queue_draw()
     def cx(s, i): return 22 + s.slot * (i + .5) + (14 if i >= s.pin else 0)
@@ -94,7 +111,7 @@ class Dock:
         c.set_operator(cairo.OPERATOR_SOURCE); c.set_source_rgba(0, 0, 0, 0); c.paint(); c.set_operator(cairo.OPERATOR_OVER); base = s.H - s.M - 14; z = min(s.z, s.slot * .76)
         if len(s.items) > s.pin: x = s.cx(s.pin) - s.slot / 2 - 7; c.set_source_rgba(.1, .03, 0, .45); c.rectangle(x, s.H - s.M - s.G + 14, 1.5, s.G - 28); c.fill(); c.set_source_rgba(1, .9, .8, .35); c.rectangle(x + 1.5, s.H - s.M - s.G + 14, 1, s.G - 28); c.fill()
         for i, (a, ws) in enumerate(s.items):
-            k = a.get_id() if a else "?"; x = s.cx(i); q = z * s.sc[i]; t = s.hop.get(k); up = abs(math.sin((time.time() - t) * math.pi * 2)) * 15 * (1 - (time.time() - t)) if t else 0; y = base - q - up
+            k = a.get_id() if a else "?"; mv = s.pr and s.pr[2] and s.pr[0] == i; x = s.pr[1] if mv else s.cx(i); q = z * (1.18 if mv else s.sc[i]); t = s.hop.get(k); up = abs(math.sin((time.time() - t) * math.pi * 2)) * 15 * (1 - (time.time() - t)) if t else 0; y = base - q - up
             g = cairo.RadialGradient(x, 0, 0, x, 0, q * .56); g.add_color_stop_rgba(0, .12, .02, 0, .62); g.add_color_stop_rgba(1, .12, .02, 0, 0); c.save(); c.translate(0, base + 1); c.scale(1, .2); c.set_source(g); c.arc(x, 0, q * .56, 0, 7); c.fill(); c.restore()
             c.save(); c.translate(x - q / 2, y); c.scale(q / s.BIG, q / s.BIG); c.set_source_surface(s.pics[k], 0, 0); c.get_source().set_filter(cairo.FILTER_GOOD); c.paint(); c.restore()
             if ws:
@@ -108,12 +125,12 @@ class Dock:
         if i is None or i >= len(s.items) or e.type != Gdk.EventType.BUTTON_PRESS: return False
         a, ws = s.items[i]
         if e.button == 3: s.right(e, a, ws)
-        elif e.button == 1: s.click(a, ws)
+        elif e.button == 1: s.pr = [i, e.x, False]
         return True
     def start(s, a):
         k = a.get_id(); hop = conf("dockhop", "1") == "1"; i = next((i for i, (b, _) in enumerate(s.items) if b and b.get_id() == k), None); s.sh.wm.send(f"from {int(s.cx(i)) if i is not None else 0}"); s.hop.update({k: time.time()} if hop else {}); s.wake(); launch(a)
     def pinned(s, k, on):
-        p = [x for x in pins() if x != k] + ([k] if on else []); conf_set("dock", " ".join(p)); s.key = None; s.fill(s.sh.wm.wins)
+        p = [x for x in pins() if x != k] + ([k] if on else []); conf_set("dock", " ".join(p)); s.sh.docks_fill(True)
     def click(s, a, ws):
         s.sh.hide()
         if not ws: a and s.start(a); return
@@ -130,21 +147,38 @@ class Desk:
     """icons on the desktop: programs and files from the folder "Schreibtisch"; drag a frame to select, drag icons to move them"""
     CW, CH, IC = 104, 108, 56
     def sizes(s): z = max(32, min(96, int(conf("deskicon", "56") or 56))); s.IC = z; s.CW = z + 48; s.CH = z + 52
-    def __init__(s, sh):
-        s.sh = sh; s.dir = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DESKTOP) or os.path.expanduser("~/Desktop"); s.posf = os.path.expanduser("~/.config/tigercore-desktop.json"); s.items = []; s.sel = set(); s.frame = None; s.drag = None; s.hot = None; s.pics = {}
+    def __init__(s, sh, scr=None, name=None):
+        s.sh = sh; s.scr = scr; s.name = name or scr; s.guest = []; s.one = None; s.dir = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DESKTOP) or os.path.expanduser("~/Desktop"); s.posf = os.path.expanduser("~/.config/tigercore-desktop.json"); s.items = []; s.sel = set(); s.frame = None; s.drag = None; s.hot = None; s.pics = {}
         if s.dir.rstrip("/") == os.path.expanduser("~").rstrip("/"): s.dir = os.path.expanduser("~/Desktop")
         if SECRET: s.dir = os.path.expanduser("~/.local/share/tigercore/geheimer-desktop"); s.posf = os.path.expanduser("~/.config/tigercore-geheim.json")
-        try: s.pos = {k: tuple(v) for k, v in json.load(open(s.posf)).items()}
-        except (OSError, ValueError, TypeError, AttributeError): s.pos = {}
+        s.base = s.posf; s.recall()
         try: os.makedirs(s.dir, exist_ok=True)
         except OSError: pass
-        if SECRET and conf("deskinit2") != "1": [s.add(get_app(i)) for i in SAPPS]; conf_set("deskinit2", "1")
-        if not SECRET and conf("deskinit") != "1":
+        if SECRET and not scr and conf("deskinit2") != "1": [s.add(get_app(i)) for i in SAPPS]; conf_set("deskinit2", "1")
+        if not SECRET and not scr and conf("deskinit") != "1":
             for i in [*(["tiger-setup.desktop"] if LIVE else []), "tiger-files.desktop", "firefox.desktop", "tiger-store.desktop", "tiger-settings.desktop"]: s.add(get_app(i))
             conf_set("deskinit", "1")
-        s.sizes(); s.w = shell_window("tiger:desk"); s.w.set_resizable(True); s.w.set_default_size(1280, 770); s.a = Gtk.DrawingArea(); s.a.set_can_focus(True); s.w.add(s.a); M = Gdk.EventMask; s.a.add_events(M.BUTTON_PRESS_MASK | M.BUTTON_RELEASE_MASK | M.POINTER_MOTION_MASK | M.LEAVE_NOTIFY_MASK)
+        s.sizes(); s.w = shell_window("tiger:desk" + ("@" + scr if scr else "")); s.w.set_resizable(True); s.w.set_default_size(1280, 770); s.a = Gtk.DrawingArea(); s.a.set_can_focus(True); s.w.add(s.a); M = Gdk.EventMask; s.a.add_events(M.BUTTON_PRESS_MASK | M.BUTTON_RELEASE_MASK | M.POINTER_MOTION_MASK | M.LEAVE_NOTIFY_MASK)
         s.a.connect("draw", s.draw); s.a.connect("button-press-event", s.press); s.a.connect("button-release-event", s.release); s.a.connect("motion-notify-event", s.motion); s.a.connect("leave-notify-event", lambda *_: s.over(None)); s.w.connect("key-press-event", s.key); s.a.connect("size-allocate", lambda *_: s.place()); s.a.drag_dest_set(Gtk.DestDefaults.ALL, [], Gdk.DragAction.COPY | Gdk.DragAction.MOVE); s.a.drag_dest_add_uri_targets(); s.a.connect("drag-data-received", s.drop)
         s.mon = Gio.File.new_for_path(s.dir).monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, None); s.tm = 0; s.mon.connect("changed", lambda *_: s.later()); s.load(); s.w.show_all()
+    def recall(s):
+        """every screen remembers the places of its own icons"""
+        s.pos = {}; s.posf = s.base if not s.scr and conf("deskall", "0") != "2" else s.base[:-5] + "-" + re.sub(r"[^\w-]", "_", s.name or "haupt") + ".json"
+        for f in ([s.posf] if s.scr else [s.posf, s.base]):
+            try: s.pos = {k: tuple(v) for k, v in json.load(open(f)).items()}; break
+            except (OSError, ValueError, TypeError, AttributeError): pass
+    def where(s, n=None):
+        """mode "verteilt": which icon lies on which screen; n: this icon lies here from now on"""
+        f = s.base[:-5] + "-wo.json"
+        try: w = {k: v for k, v in json.load(open(f)).items() if isinstance(v, str)}
+        except (OSError, ValueError, AttributeError): w = {}
+        if n and s.name:
+            w[n] = s.name; w = {k: v for k, v in w.items() if k == n or os.path.lexists(os.path.join(s.dir, k))}
+            try: json.dump(w, open(f + ".neu", "w")); os.replace(f + ".neu", f)
+            except OSError: pass
+        return w
+    def gone(s):
+        s.mon.cancel(); s.tm and GLib.source_remove(s.tm); s.tm = 0; s.w.destroy()
     def later(s):
         if not s.tm: s.tm = GLib.timeout_add(250, lambda: (setattr(s, "tm", 0), s.load()) and False)
     def add(s, a):
@@ -152,14 +186,19 @@ class Desk:
         f = a and a.get_filename()
         if not f: return
         t = os.path.join(s.dir, os.path.basename(f))
-        try: shutil.copy(f, t); os.chmod(t, 0o755)
+        try:
+            with open(f, "rb") as i, open(t + ".neu", "wb") as o: o.write(i.read()); o.flush(); os.fsync(o.fileno()) # really on the disk, also when the power goes
+            os.chmod(t + ".neu", 0o755); os.replace(t + ".neu", t)
         except (OSError, shutil.SameFileError) as e: say("Das hat nicht geklappt", str(getattr(e, "strerror", "") or e))
     def load(s):
         old = {i["f"] for i in s.items}; s.items = []
         try: names = sorted((n for n in os.listdir(s.dir) if not n.startswith(".")), key=str.lower)
         except OSError: names = []
+        if conf("deskall", "0") == "2" and len(s.sh.desks) > 1: w = s.where(); others = {d.name for d in s.sh.desks if d is not s}; names = [n for n in names if (w.get(n) == s.name if s.scr else w.get(n) not in others)]
         for n in names[:300]:
             f = os.path.join(s.dir, n); a = None
+            if n.endswith(".neu"): continue
+            if n.endswith(".desktop") and os.path.isfile(f) and not os.path.getsize(f) and get_app(n): s.add(get_app(n)) # left empty by a power cut: heal it
             if n.endswith(".desktop") and os.access(f, os.X_OK): # only programs the user put here himself
                 try: a = Gio.DesktopAppInfo.new_from_filename(f)
                 except TypeError: a = None
@@ -192,8 +231,8 @@ class Desk:
         return False
     def press(s, w, e):
         s.a.grab_focus(); s.sh.hide(); i = s.at(e.x, e.y); add = e.state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.SHIFT_MASK)
-        if conf("oneclick") == "1" and e.type == Gdk.EventType.BUTTON_PRESS and e.button == 1 and i and not add: s.sel = {i["f"]}; s.open(i); s.a.queue_draw(); return True
-        if e.type == Gdk.EventType.DOUBLE_BUTTON_PRESS and e.button == 1: s.frame = s.drag = None; i and s.open(i); return True
+        if conf("oneclick") == "1" and e.type == Gdk.EventType.BUTTON_PRESS and e.button == 1 and i and not add: s.one = i # opens when the button goes up, so that icons can still be moved
+        if e.type == Gdk.EventType.DOUBLE_BUTTON_PRESS and e.button == 1: s.frame = s.drag = s.one = None; i and conf("oneclick") != "1" and s.open(i); return True
         if e.type != Gdk.EventType.BUTTON_PRESS: return True
         if i:
             if add and e.button == 1: s.sel ^= {i["f"]}
@@ -214,10 +253,33 @@ class Desk:
             s.a.queue_draw()
         elif s.drag:
             dx, dy = e.x - s.drag[0], e.y - s.drag[1]
-            if s.drag[2] or s.drag[3] or math.hypot(dx, dy) > 6: s.drag[2:4] = [dx, dy]; s.a.queue_draw()
+            if s.drag[2] or s.drag[3] or math.hypot(dx, dy) > 6: s.drag[2:4] = [dx, dy]; s.one = None; s.over_there(e); s.a.queue_draw()
         else: s.over(s.at(e.x, e.y))
         return True
+    def there(s, e):
+        """the desktop of another screen under the mouse, and how far away it is"""
+        if conf("deskall", "0") != "2" or not s.sh.scr: return None, 0, 0
+        o = {q["n"]: q for q in s.sh.scr}; a = o.get(s.name)
+        if not a: return None, 0, 0
+        top = lambda d: 0 if d.scr else 30
+        X, Y = a["x"] + e.x, a["y"] + top(s) + e.y
+        for d in s.sh.desks:
+            q = o.get(d.name)
+            if d is not s and q and q["x"] <= X < q["x"] + q["w"] and q["y"] <= Y < q["y"] + q["h"]: return d, a["x"] - q["x"], a["y"] + top(s) - q["y"] - top(d)
+        return None, 0, 0
+    def over_there(s, e):
+        d, ox, oy = s.there(e)
+        for q in s.sh.desks:
+            g = [(i, s.box(i)[0] + s.drag[2] + ox, s.box(i)[1] + s.drag[3] + oy) for i in s.items if i["f"] in s.sel] if q is d else []
+            if q is not s and (g or q.guest): q.guest = g; q.a.queue_draw()
     def release(s, w, e):
+        if s.one and e.button == 1: i, s.one, s.drag = s.one, None, None; s.open(i); s.a.queue_draw(); return True
+        d, ox, oy = s.there(e) if s.drag and (s.drag[2] or s.drag[3]) else (None, 0, 0)
+        if d: # over to the other screen
+            g = d.guest; d.guest = []; c, r = d.grid(); used = {i["p"] for i in d.items}
+            for i, x, y in g:
+                q = (min(c - 1, max(0, round((x - 12) / d.CW))), min(r - 1, max(0, round((y - 12) / d.CH)))); q = q if q not in used else min(((x, y) for x in range(c) for y in range(r) if (x, y) not in used), key=lambda z: abs(z[0] - q[0]) + abs(z[1] - q[1]), default=q); used.add(q); d.pos[i["n"]] = q; d.where(i["n"])
+            s.drag = None; s.sel = set(); s.load(); s.store(); d.load(); d.store(); return True
         if s.drag and (s.drag[2] or s.drag[3]):
             c, r = s.grid(); lead = s.drag[4]["p"]; t = (min(c - 1, max(0, int((e.x - 12) // s.CW))), min(r - 1, max(0, int((e.y - 12) // s.CH)))); mv = [i for i in s.items if i["f"] in s.sel]; rest = [i for i in s.items if i["f"] not in s.sel]; used = {i["p"] for i in rest}
             into = next((i for i in rest if i["p"] == t and os.path.isdir(i["f"])), None)
@@ -235,7 +297,8 @@ class Desk:
             f = Gio.File.new_for_uri(u).get_path()
             if f and os.path.dirname(f) != s.dir:
                 try: shutil.copytree(f, os.path.join(s.dir, os.path.basename(f))) if os.path.isdir(f) else shutil.copy2(f, s.dir)
-                except (OSError, shutil.Error) as e: say("Das hat nicht geklappt", str(getattr(e, "strerror", "") or e))
+                except (OSError, shutil.Error) as e: say("Das hat nicht geklappt", str(getattr(e, "strerror", "") or e)); continue
+                s.where(os.path.basename(f))
     def open(s, i):
         if i["app"]: a = get_app(i["n"]); s.sh.dock.start(a) if a else launch(i["app"])
         elif os.path.isdir(i["f"]): go(["tiger-files", i["f"]])
@@ -256,7 +319,7 @@ class Desk:
     def new(s):
         n, k = tr("Neuer Ordner"), 2; t = os.path.join(s.dir, n)
         while os.path.exists(t): t = os.path.join(s.dir, f"{n} {k}"); k += 1
-        try: os.mkdir(t)
+        try: os.mkdir(t); s.where(os.path.basename(t))
         except OSError as e: say("Das hat nicht geklappt", e.strerror)
     def menu(s, e, i):
         def tidy(): s.pos = {}; s.place(); s.store()
@@ -265,9 +328,9 @@ class Desk:
         popup(s, it, e)
     def draw(s, w, c):
         c.set_operator(cairo.OPERATOR_SOURCE); c.set_source_rgba(0, 0, 0, 0); c.paint(); c.set_operator(cairo.OPERATOR_OVER); m = mark(); mv = s.drag and (s.drag[2] or s.drag[3])
-        for i in sorted(s.items, key=lambda i: i["f"] in s.sel):
-            x, y, W, H = s.box(i); on = i["f"] in s.sel
-            if mv and on: x += s.drag[2]; y += s.drag[3]
+        for i, gx, gy in [(i, None, None) for i in sorted(s.items, key=lambda i: i["f"] in s.sel)] + s.guest:
+            x, y, W, H = (gx, gy, s.CW - 8, s.CH - 8) if gx is not None else s.box(i); on = gx is not None or i["f"] in s.sel
+            if mv and on and gx is None: x += s.drag[2]; y += s.drag[3]
             if on: rrect(c, x + .5, y + .5, W - 1, H - 1, 17); c.set_source_rgba(*m, .34); c.fill_preserve(); c.set_source_rgba(*m, .95); c.set_line_width(1.4); c.stroke()
             elif s.hot == i["f"]: rrect(c, x + .5, y + .5, W - 1, H - 1, 17); c.set_source_rgba(1, .85, .7, .13); c.fill_preserve(); c.set_source_rgba(1, .9, .8, .22); c.set_line_width(1); c.stroke()
             c.save(); c.translate(x + (W - s.IC) / 2, y + 7); k = s.IC / 96; c.scale(k, k); c.set_source_surface(i["pic"], 0, 0); c.get_source().set_filter(cairo.FILTER_GOOD); c.paint(); c.restore()
@@ -437,7 +500,7 @@ class Guard:
         s.busy = True; go(["tiger-schutz", "--leise", *s.q]); s.q = []; GLib.timeout_add_seconds(20, lambda: (setattr(s, "busy", False), s.next()) and False)
 class Shell:
     def __init__(s):
-        s.open = None; s.wm = WM(s.event); s.menu = Menu(s); s.quick = Quick(s); s.bar = Bar(s); s.dock = Dock(s); s.desk = Desk(s); s.widget = Widget(s); s.notes = Notes(); s.t = 0; w = SHARE + "/geheim/neon.png" if SECRET else conf("wallpaper"); s.wm.send(f"theme {int(SECRET)}"); s.wm.send("wallpaper " + SHARE + "/wallpaper.png") if not w else None; w and os.path.exists(w) and s.wm.send("wallpaper " + w); s.wm.send("list"); s.apply()
+        s.open = None; s.wm = WM(s.event); s.menu = Menu(s); s.quick = Quick(s); s.bar = Bar(s); s.scr = []; s.got = []; s.setup = None; s.docks = []; s.desks = []; s.dock = Dock(s); s.docks = [s.dock]; s.desk = Desk(s); s.desks = [s.desk]; s.widget = Widget(s); s.notes = Notes(); s.t = 0; w = SHARE + "/geheim/neon.png" if SECRET else conf("wallpaper"); s.wm.send(f"theme {int(SECRET)}"); s.wm.send("wallpaper " + SHARE + "/wallpaper.png") if not w else None; w and os.path.exists(w) and s.wm.send("wallpaper " + w); s.wm.send("list"); s.apply()
         if not conf("lang"): GLib.timeout_add(700, lambda: go("tiger-hallo") or False)
         elif LIVE and conf("willkommen") != "1": conf_set("willkommen", "1"); GLib.timeout_add(1500, lambda: go("tiger-welcome") or False)
         a = os.path.expanduser("~/.config/autostart")
@@ -447,14 +510,27 @@ class Shell:
                 try: x = f.endswith(".desktop") and Gio.DesktopAppInfo.new_from_filename(os.path.join(a, f)); x and GLib.timeout_add(2500, lambda x=x: launch(x) and False)
                 except TypeError: pass
         s.guard = Guard(); s.slide = 0; GLib.timeout_add_seconds(30, s.wallslide)
-        Gio.AppInfoMonitor.get().connect("changed", lambda *_: (setattr(s.dock, "key", None), s.dock.fill(s.wm.wins)))
+        Gio.AppInfoMonitor.get().connect("changed", lambda *_: s.docks_fill(True))
     def apply(s):
         if (conf("lang") or "de") != tr.lang or os.path.exists(SFLAG) != SECRET: os.execv(sys.executable, [sys.executable, os.path.realpath(__file__)])
-        global WMSEND; WMSEND = s.wm.send; s.desk.sizes(); s.desk.place(); n = lambda k, d: int(conf(k, str(d)) or d)
+        global WMSEND; WMSEND = s.wm.send; [(d.sizes(), d.place()) for d in s.desks]; n = lambda k, d: int(conf(k, str(d)) or d)
         for l in (f"night {n('night', 0)}", f"slow {n('slow', 100)}", f"side {n('side', 0)}", f"repeat {n('rate', 28)} {n('delay', 450)}", f"dockstay {n('dockstay', 1)}", f"widget {dict(rechts=0, mitte=1, links=2).get(conf('widgetpos'), 0)}"): s.wm.send(l)
         screens_put(s.wm); s.bar.tick(); s.widget.a.queue_draw()
-        s.desk.w.set_visible(conf("desk", "1") == "1"); s.desk.a.queue_draw(); mark_css()
-        s.dock.key = None; s.dock.fill(s.wm.wins); s.widget.w.set_visible(conf("widget", "1") == "1"); s.wm.send("anim " + (conf("anim") or "1")); s.wm.send(f"mouse {conf('mspeed') or 0} {conf('mleft') or 0} {conf('mnatural') or 0}"); k = conf("kbd"); k and s.wm.send("kbd " + k)
+        [(d.w.set_visible(conf("desk", "1") == "1"), d.a.queue_draw()) for d in s.desks]; mark_css(); s.wm.send("screens?")
+        s.docks_fill(True); s.widget.w.set_visible(conf("widget", "1") == "1"); s.wm.send("anim " + (conf("anim") or "1")); s.wm.send(f"mouse {conf('mspeed') or 0} {conf('mleft') or 0} {conf('mnatural') or 0}"); k = conf("kbd"); k and s.wm.send("kbd " + k)
+    def docks_fill(s, new=False):
+        for d in s.docks:
+            if new: d.key = None
+            d.fill(s.wm.wins)
+    def screens(s):
+        """a dock and a desktop for every further screen, as chosen in the settings"""
+        s.scr, s.got = s.got, []; m = next((q for q in s.scr if q["main"]), None)
+        if not m: return
+        ex = list(dict.fromkeys(q["n"] for q in s.scr if (q["x"], q["y"]) != (m["x"], m["y"]))); dk = ex if conf("dockall", "0") == "1" else []; al = conf("deskall", "0"); ds = ex if al in ("1", "2") else []; new = (m["n"], dk, ds, al)
+        if new == s.setup: return
+        s.setup = new; [d.gone() for d in s.docks[1:] + s.desks[1:]]; s.desk.name = m["n"]; s.docks = [s.dock] + [Dock(s, n) for n in dk]; s.desks = [s.desk]
+        for n in ds: d = Desk(s, n); s.desks.append(d); d.w.set_visible(conf("desk", "1") == "1")
+        s.desk.recall(); [d.load() for d in s.desks]; s.docks_fill(True)
     def wallslide(s):
         m = int(conf("wallslide", "0") or 0); d = SHARE + "/wallpapers"
         if m and not SECRET and time.time() - s.slide > m * 60 and os.path.isdir(d):
@@ -468,9 +544,13 @@ class Shell:
         s.hide()
         if was is not p: s.open = p; p.open()
     def event(s, e):
-        if e == "windows": s.dock.fill(s.wm.wins); f = next((w for w in s.wm.wins if w["focus"]), None); a = f and app_for(f["app"]); s.bar.name.set_text((dn(a) if a else f["title"]) if f else "TigerCoreOS")
+        if e == "windows": s.docks_fill(); f = next((w for w in s.wm.wins if w["focus"]), None); a = f and app_for(f["app"]); s.bar.name.set_text((dn(a) if a else f["title"]) if f else "TigerCoreOS")
         elif e == "reload": s.apply()
-        elif e == "screens": screens_put(s.wm)
+        elif e == "screens": screens_put(s.wm); s.wm.send("screens?")
+        elif e.startswith("screen\t"):
+            f = e.split("\t")
+            if len(f) > 7: s.got.append(dict(n=f[1], x=int(f[3]), y=int(f[4]), w=int(f[5]), h=int(f[6]), main=f[7] == "1"))
+        elif e == "screens.": s.screens()
         elif e == "menu": s.toggle("menu")
         elif e == "click": s.hide()
         elif e == "volume": GLib.timeout_add(150, lambda: s.bar.status() and False)

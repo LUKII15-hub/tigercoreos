@@ -1,5 +1,6 @@
 #!/usr/bin/python3
 """The TigerCoreOS programs. One file, started under different names."""
+import cairo, colorsys
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 from ui import *
 import ast, json, operator, random, re, shutil, threading, time, math
@@ -502,6 +503,7 @@ class Firework:
             left = int(time.mktime((t.tm_year + 1, 1, 1, 0, 0, 0, 0, 0, -1)) - time.time()); d, r = divmod(max(0, left), 86400); s.text(c, f"BIS {t.tm_year + 1}", "Noto Sans SemiBold 18", W, y - 34, (1, .92, .85), .9); s.text(c, (f"{d} Tage  " if d > 1 else "1 Tag  " if d else "") + f"{r // 3600:02}:{r // 60 % 60:02}:{r % 60:02}", "Noto Sans Black 64", W, y, g)
         s.text(c, "Klick irgendwo hin für eine Rakete", "Noto Sans 11", W, H - 34, (1, .9, .8), .55)
 # ------------------------------------------------------------------ settings
+DESKALL = [("0", "Nur Haupt-Bildschirm"), ("1", "Überall die gleichen"), ("2", "Auf die Bildschirme verteilt")]
 class Settings:
     def __init__(s, args):
         s.w = window("Einstellungen", 940, 640); h = box(False, 0); s.w.add(h); side = cls(box(True, 1), "side"); side.set_size_request(200, -1); h.pack_start(side, False, False, 0); s.c = Gtk.Box(); s.c.set_border_width(22); h.pack_start(s.c, True, True, 0); s.b = {}; s.tim = 0
@@ -526,7 +528,7 @@ class Settings:
     def ch(s, v, t, d, k, opts, df): s.choice(v, t, d, opts, conf(k, df) or df, lambda x: (conf_set(k, x), s.tell("say reload")))
     def sub(s, v, t): l = label(t, "h2"); l.set_margin_top(8); v.pack_start(l, False, False, 0)
     def dock(s, v):
-        s.head(v, "Dock"); s.sw(v, "Dock immer anzeigen", "Aus: es versteckt sich, wenn ein Fenster darüber ist", "dockstay"); s.sl(v, "Größe der Dock-Symbole", "Die Symbole unten in der Leiste", "docksize", 34, 50, 46); s.sw(v, "Symbole wachsen", "wenn die Maus im Dock drüber geht", "dockzoom"); s.sw(v, "Symbole hüpfen", "wenn eine App startet", "dockhop"); s.sw(v, "Namen anzeigen", "über dem Symbol unter der Maus", "docknames")
+        s.head(v, "Dock", "Zieh ein Symbol mit der Maus nach links oder rechts, um es zu verschieben."); s.sw(v, "Dock auf allen Bildschirmen", "Jeder Bildschirm bekommt sein eigenes Dock", "dockall", "0"); s.sw(v, "Dock immer anzeigen", "Aus: es versteckt sich, wenn ein Fenster darüber ist", "dockstay"); s.sl(v, "Größe der Dock-Symbole", "Die Symbole unten in der Leiste", "docksize", 34, 50, 46); s.sw(v, "Symbole wachsen", "wenn die Maus im Dock drüber geht", "dockzoom"); s.sw(v, "Symbole hüpfen", "wenn eine App startet", "dockhop"); s.sw(v, "Namen anzeigen", "über dem Symbol unter der Maus", "docknames")
         s.line(v, "Dock zurücksetzen", "Alle Symbole wie am Anfang", button("Zurücksetzen", lambda: (conf_set("dock", ""), s.tell("say reload")), "gray"))
     def bar(s, v):
         s.head(v, "Leiste und Uhr"); s.sw(v, "Datum in der Leiste", "neben der Uhrzeit", "bardate"); s.sw(v, "Sekunden anzeigen", "in der Leiste oben", "sec", "0"); s.sw(v, "12-Stunden-Uhr", "3:30 PM statt 15:30", "h12", "0"); s.sub(v, "Uhr auf dem Desktop"); s.sw(v, "Uhr anzeigen", "Das Glas-Fenster auf dem Desktop", "widget"); s.ch(v, "Platz", "Wo die Uhr steht", "widgetpos", [("rechts", "Rechts"), ("mitte", "Mitte"), ("links", "Links")], "rechts"); s.sw(v, "Prozessor, RAM und Speicher", "die drei Kreise unter der Uhr", "widgetvals")
@@ -599,6 +601,7 @@ class Settings:
                 else:
                     s.line(v, "Haupt-Bildschirm", "Leiste und Dock hierher holen", button("Nehmen", lambda n=q["n"]: store(n, main=1))); P = dict(rechts=(m["x"] + m["w"], m["y"]), links=(m["x"] - q["w"], m["y"]), oben=(m["x"], m["y"] - q["h"]), unten=(m["x"], m["y"] + m["h"]), gleich=(m["x"], m["y"])); cur = next((k for k, z in P.items() if z == (q["x"], q["y"])), "rechts")
                     s.choice(v, "Wo steht er?", "vom Haupt-Bildschirm aus gesehen", [("links", "Links"), ("rechts", "Rechts"), ("oben", "Oben"), ("unten", "Unten"), ("gleich", "Gleiches Bild")], cur, lambda k, n=q["n"], P=P: store(n, x=P[k][0], y=P[k][1]))
+        if len(al) > 1: s.sub(v, "Alle Bildschirme"); s.sw(v, "Dock auf allen Bildschirmen", "Jeder Bildschirm bekommt sein eigenes Dock", "dockall", "0"); s.ch(v, "Symbole auf mehreren Bildschirmen", "Verteilt: zieh sie einfach hinüber", "deskall", DESKALL, "0")
         if len(al) == 1: v.pack_start(label("Steck einen zweiten Bildschirm an, dann kannst du ihn hier einstellen.", "dim", wrap=True), False, False, 0)
         b = run("tiger-licht")
         if b.isdigit(): z = Gtk.Scale.new_with_range(0, 5, 100, 1); z.set_draw_value(False); z.set_value(int(b)); z.connect("value-changed", lambda w: go(["tiger-licht", f"{w.get_value():.0f}"])); v.pack_start(cls(box(True, 8, label("Helligkeit", "h2"), z), "card"), False, False, 0)
@@ -633,7 +636,7 @@ class Settings:
         if len(p[0]) < 4 or p[0] != p[1]: say("Passwort nicht geändert", "Beide müssen gleich sein und mindestens 4 Zeichen haben."); return
         s.root(dict(do="passwd", user=u, password=p[0]))
     def desk(s, v):
-        s.head(v, "Desktop"); s.sw(v, "Apps auf dem Desktop", "Rechtsklick auf eine App: Auf den Desktop", "desk"); s.sl(v, "Größe der Symbole", "auf dem Desktop", "deskicon", 32, 96, 56, 4); s.sw(v, "Ein Klick öffnet", "statt Doppelklick", "oneclick", "0"); s.sw(v, "Uhr auf dem Desktop", "Mehr dazu unter Leiste und Uhr", "widget"); s.ch(v, "Hintergrund wechselt", "von allein", "wallslide", [("0", "Nie"), ("1", "Jede Minute"), ("10", "Alle 10 Minuten"), ("60", "Jede Stunde")], "0")
+        s.head(v, "Desktop"); s.sw(v, "Apps auf dem Desktop", "Rechtsklick auf eine App: Auf den Desktop", "desk"); s.ch(v, "Symbole auf mehreren Bildschirmen", "Verteilt: zieh sie einfach hinüber", "deskall", DESKALL, "0"); s.sl(v, "Größe der Symbole", "auf dem Desktop", "deskicon", 32, 96, 56, 4); s.sw(v, "Ein Klick öffnet", "statt Doppelklick", "oneclick", "0"); s.sw(v, "Uhr auf dem Desktop", "Mehr dazu unter Leiste und Uhr", "widget"); s.ch(v, "Hintergrund wechselt", "von allein", "wallslide", [("0", "Nie"), ("1", "Jede Minute"), ("10", "Alle 10 Minuten"), ("60", "Jede Stunde")], "0")
     def mouse(s, v):
         s.head(v, "Maus"); f = lambda k: lambda x: (conf_set(k, f"{x:.0f}" if isinstance(x, float) else "1" if x else "0"), s.tell("say reload"))
         sp = lambda x: "Schnecke" if x < -60 else "Langsam" if x < -10 else "Normal" if x <= 10 else "Schnell" if x < 110 else "Turbo" if x < 260 else "ULTRA-TURBO"; cur = int(conf("mspeed", "0") or 0); z = Gtk.Scale.new_with_range(0, -100, 400, 10); z.set_draw_value(False); z.set_size_request(270, -1); z.set_value(cur); z.add_mark(0, Gtk.PositionType.BOTTOM, None); zl = label(sp(cur), "orange", x=1); z.connect("value-changed", lambda w: (zl.set_text(sp(w.get_value())), f("mspeed")(w.get_value()))); s.line(v, "Geschwindigkeit", "Von Schnecke bis Ultra-Turbo", box(True, 2, z, zl)); s.switch(v, "Für Linkshänder", "Linke und rechte Taste tauschen", conf("mleft") == "1", f("mleft")); s.switch(v, "Scrollen umdrehen", "So wie am Handy", conf("mnatural") == "1", f("mnatural")); s.ch(v, "Doppelklick", "Wie viel Zeit du dafür hast", "dbl", [("250", "Kurz"), ("400", "Normal"), ("700", "Lang"), ("1100", "Sehr lang")], "400")
@@ -699,9 +702,9 @@ class Settings:
                 p = re.split(r"(?<!\\):", z)
                 if len(p) < 4 or not p[1] or p[1] in seen: continue
                 n = p[1].replace("\\:", ":"); seen.add(p[1]); q = int(p[2] or 0); b = cls(Gtk.Button(), "flat", *(["on"] if p[0] == "*" else [])); b.add(box(False, 12, icon("network-wireless-signal-" + ("excellent" if q > 75 else "good" if q > 50 else "ok" if q > 25 else "weak") + "-symbolic", 20), label(n + ("   · verbunden" if p[0] == "*" else "")))); b.connect("clicked", lambda *_, n=n, sec=p[3], on=p[0] == "*": on or s.join(n, sec)); l.pack_start(b, False, False, 0)
-            if not seen: l.pack_start(label("Kein WLAN gefunden. Mit Kabel geht es von allein.", "dim"), False, False, 0)
+            if not seen: l.pack_start(label("Kein WLAN gefunden. Mit Kabel geht es von allein." if "wifi" in run("nmcli", "-t", "-f", "TYPE", "device").split() else "Auf diesem PC wurde keine WLAN-Karte erkannt. Mit Kabel geht es von allein.", "dim", wrap=True), False, False, 0)
             l.show_all()
-        bg(lambda: run("nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "device", "wifi", "list"), fill)
+        bg(lambda: run("nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "device", "wifi", "list"), fill); v.pack_start(box(False, 0, button("Noch einmal suchen", lambda: (run("nmcli", "device", "wifi", "rescan"), GLib.timeout_add(3000, lambda: s.page == "internet" and s.show("internet") and False)), "gray")), False, False, 0)
     def join(s, n, sec):
         known = n in run("nmcli", "-t", "-f", "NAME", "connection").splitlines(); pw = None
         if sec and sec != "--" and not known:
@@ -739,13 +742,18 @@ CAT = {
 "Werkzeuge": "com.usebottles.bottles org.keepassxc.KeePassXC com.github.tchx84.Flatseal org.gnome.Boxes org.qbittorrent.qBittorrent org.localsend.localsend_app org.gnome.FileRoller com.google.Chrome org.chromium.Chromium"}
 NAMES = {"com.valvesoftware.Steam": ("Steam", "Spiele kaufen und spielen"), "com.mojang.Minecraft": ("Minecraft", "Der Launcher für die Java Edition"), "com.discordapp.Discord": ("Discord", "Reden mit Freunden"), "com.spotify.Client": ("Spotify", "Musik hören"), "org.videolan.VLC": ("VLC", "Spielt fast jedes Video ab"), "com.obsproject.Studio": ("OBS Studio", "Bildschirm aufnehmen und streamen"), "org.libreoffice.LibreOffice": ("LibreOffice", "Texte, Tabellen, Präsentationen"), "org.gimp.GIMP": ("GIMP", "Bilder bearbeiten"), "com.google.Chrome": ("Google Chrome", "Browser von Google"), "org.prismlauncher.PrismLauncher": ("Prism Launcher", "Minecraft mit Mods"), "com.heroicgameslauncher.hgl": ("Heroic", "Epic Games und GOG"), "net.lutris.Lutris": ("Lutris", "Spiele aus vielen Quellen"), "net.supertuxkart.SuperTuxKart": ("SuperTuxKart", "Lustiges Kart-Rennen"), "org.luanti.luanti": ("Luanti", "Freie Klötzchenwelt"), "com.play0ad.zeroad": ("0 A.D.", "Strategie in der Antike"), "org.supertuxproject.SuperTux": ("SuperTux", "Hüpfspiel mit Pinguin"), "org.gnome.Chess": ("Schach", "Gegen den PC spielen"), "org.kde.kpat": ("KPatience", "Kartenspiele"), "org.gnome.Mines": ("Minen", "Minenfeld aufdecken"), "org.kde.krita": ("Krita", "Malen und Zeichnen"), "org.blender.Blender": ("Blender", "3D-Filme und Modelle"), "org.inkscape.Inkscape": ("Inkscape", "Logos und Grafiken"), "org.kde.kdenlive": ("Kdenlive", "Videos schneiden"), "org.audacityteam.Audacity": ("Audacity", "Ton aufnehmen und schneiden"), "io.lmms.LMMS": ("LMMS", "Eigene Musik bauen"), "org.godotengine.Godot": ("Godot", "Eigene Spiele machen"), "org.geogebra.GeoGebra": ("GeoGebra", "Mathe und Geometrie"), "org.kde.gcompris": ("GCompris", "Lernspiele für Kinder"), "edu.mit.Scratch": ("Scratch", "Programmieren mit Blöcken"), "org.kde.marble": ("Marble", "Globus und Karten"), "org.stellarium.Stellarium": ("Stellarium", "Sterne anschauen"), "com.github.xournalpp.xournalpp": ("Xournal++", "Handschrift und PDF"), "net.ankiweb.Anki": ("Anki", "Vokabeln lernen"), "org.tuxpaint.Tuxpaint": ("Tux Paint", "Malen für Kinder"), "org.mozilla.Thunderbird": ("Thunderbird", "E-Mail"), "org.telegram.desktop": ("Telegram", "Nachrichten"), "org.signal.Signal": ("Signal", "Sichere Nachrichten"), "us.zoom.Zoom": ("Zoom", "Videoanrufe"), "com.github.IsmaelMartinez.teams_for_linux": ("Teams for Linux", "Microsoft Teams"), "org.kde.elisa": ("Elisa", "Musik abspielen"), "org.gnome.Rhythmbox3": ("Rhythmbox", "Musiksammlung"), "com.stremio.Stremio": ("Stremio", "Filme und Serien"), "fr.handbrake.ghb": ("HandBrake", "Videos umwandeln"), "org.strawberrymusicplayer.strawberry": ("Strawberry", "Musiksammlung"), "com.visualstudio.code": ("VS Code", "Programmieren"), "com.jetbrains.PyCharm-Community": ("PyCharm", "Python programmieren"), "com.jetbrains.IntelliJ-IDEA-Community": ("IntelliJ IDEA", "Java programmieren"), "com.unity.UnityHub": ("Unity Hub", "Spiele mit Unity"), "io.github.shiftey.Desktop": ("GitHub Desktop", "Code hochladen"), "org.filezillaproject.Filezilla": ("FileZilla", "Dateien auf Server laden"), "org.kde.kate": ("Kate", "Text und Code"), "com.usebottles.bottles": ("Bottles", "Windows-Programme starten"), "org.keepassxc.KeePassXC": ("KeePassXC", "Passwörter sicher merken"), "com.github.tchx84.Flatseal": ("Flatseal", "Rechte von Apps ändern"), "org.gnome.Boxes": ("Boxen", "Virtuelle Maschinen"), "org.qbittorrent.qBittorrent": ("qBittorrent", "Torrents laden"), "org.localsend.localsend_app": ("LocalSend", "Dateien ans Handy schicken"), "org.gnome.FileRoller": ("Archive", "ZIP-Dateien öffnen"), "org.chromium.Chromium": ("Chromium", "Freier Browser")}
 HUB = "https://dl.flathub.org/repo/flathub.flatpakrepo"
+def tile(i, n, z=56):
+    """own picture for an app as long as the real one is not loaded: its first letters on a colour of its own"""
+    h = sum(ord(x) * (k + 3) for k, x in enumerate(i)) % 360 / 360; q = z * 2; f = cairo.ImageSurface(cairo.FORMAT_ARGB32, q, q); c = cairo.Context(f); g = cairo.LinearGradient(0, 0, q, q); g.add_color_stop_rgb(0, *colorsys.hls_to_rgb(h, .56, .72)); g.add_color_stop_rgb(1, *colorsys.hls_to_rgb((h + .06) % 1, .32, .75)); rrect(c, 4, 4, q - 8, q - 8, q * .24); c.set_source(g); c.fill_preserve(); c.set_source_rgba(1, 1, 1, .35); c.set_line_width(2); c.stroke()
+    w = n.split(); t = (w[0][0] + w[1][0] if len(w) > 1 else n[:2]).strip() or "?"; c.select_font_face("Noto Sans", 0, 1); c.set_font_size(q * .40); e = c.text_extents(t); c.move_to(q / 2 - e[2] / 2 - e[0], q / 2 - e[3] / 2 - e[1]); c.set_source_rgb(1, 1, 1); c.show_text(t)
+    im = Gtk.Image.new_from_pixbuf(Gdk.pixbuf_get_from_surface(f, 0, 0, q, q).scale_simple(z, z, GdkPixbuf.InterpType.BILINEAR)); return im
 class Store:
     """own store on top of flatpak; everything is installed for this user only"""
     def __init__(s, a):
         s.w = window("App-Store", 1000, 640); h = box(False, 0); s.w.add(h); side = cls(box(True, 4), "side"); side.set_size_request(190, -1); h.pack_start(side, False, False, 0); s.nav = {}; s.jobs = {}; s.cards = {}; s.inst = set(); s.ready = None; s.gen = 0; s.lock = threading.Lock()
         for n in list(CAT) + ["Meine Apps"]: b = cls(Gtk.Button(), "flat"); b.add(label(n)); b.connect("clicked", lambda *_, n=n: s.show(n)); side.pack_start(b, False, False, 0); s.nav[n] = b
         side.pack_end(button("Alle aktualisieren", s.update, "gray"), False, False, 0); v = box(True, 0); h.pack_start(v, True, True, 0); t = cls(box(False, 8), "tool"); v.pack_start(t, False, False, 0); s.q = Gtk.Entry(placeholder_text=tr("Alle Apps durchsuchen …")); s.q.connect("activate", lambda *_: s.search()); t.pack_start(s.q, True, True, 0); t.pack_start(button("Suchen", s.search), False, False, 0)
-        s.st = label("", "dim", "small", ell=90); s.st.set_margin_start(16); s.st.set_margin_top(8); v.pack_start(s.st, False, False, 0); s.f = Gtk.FlowBox(max_children_per_line=3, min_children_per_line=2, homogeneous=True, selection_mode=0, row_spacing=10, column_spacing=10, valign=Gtk.Align.START, margin=14); v.pack_start(scroll(s.f), True, True, 0); s.w.show_all(); s.show("Beliebt"); bg(s.setup, s.setup_done)
+        s.st = label("", "dim", "small", ell=90); s.st.set_margin_start(16); s.st.set_margin_top(8); s.go = button("Internet einrichten", lambda: go("tiger-settings internet"), "gray"); s.go.set_no_show_all(True); h = box(False, 8); h.pack_start(s.st, True, True, 0); h.pack_end(s.go, False, False, 14); v.pack_start(h, False, False, 0); s.f = Gtk.FlowBox(max_children_per_line=3, min_children_per_line=2, homogeneous=True, selection_mode=0, row_spacing=10, column_spacing=10, valign=Gtk.Align.START, margin=14); v.pack_start(scroll(s.f), True, True, 0); s.w.show_all(); s.show("Beliebt"); bg(s.setup, s.setup_done)
         if os.path.ismount("/run/initramfs/live") or "rd.live.image" in open("/proc/cmdline").read(): s.live = True; s.st.set_text("Noch nicht installiert: Kleine Apps gehen, sind nach dem Neustart aber wieder weg.")
         else: s.live = False
     def setup(s):
@@ -753,7 +761,13 @@ class Store:
         if r.returncode: raise RuntimeError(r.stderr.strip().split("\n")[-1])
         subprocess.run(["flatpak", "--user", "update", "--appstream", "flathub"], capture_output=True, timeout=300)
     def scan(s): s.inst = set(run("flatpak", "list", "--app", "--columns=application").split())
-    def setup_done(s, r): s.ready = not isinstance(r, Exception); s.ready or s.st.set_text("Keine Verbindung zum Store. Prüfe das Internet und öffne den App-Store neu."); s.page == "Meine Apps" and s.show(s.page) or s.refresh()
+    def setup_done(s, r):
+        was = s.ready; s.ready = not isinstance(r, Exception); s.go.hide()
+        if s.ready:
+            if was is False: s.st.set_text("")
+            s.show(s.page) if s.page in CAT or s.page == "Meine Apps" else s.refresh(); return
+        on = run("nmcli", "-t", "-g", "STATE", "general") == "connected"; s.st.set_text("Der Store antwortet gerade nicht. Ich versuche es gleich noch einmal." if on else "Kein Internet. Verbinde dich mit dem WLAN, dann lädt der Store von allein."); s.st.set_tooltip_text(str(r)[:300]); s.go.set_visible(not on); s.refresh()
+        GLib.timeout_add_seconds(8, lambda: s.w.get_visible() and not s.ready and bg(s.setup, s.setup_done) and False) # again by itself until it works
     def show(s, n):
         s.page = n
         for k, b in s.nav.items(): (b.get_style_context().add_class if k == n else b.get_style_context().remove_class)("on")
@@ -766,7 +780,7 @@ class Store:
         s.gen += 1; s.cards = {}
         for c in s.f.get_children(): s.f.remove(c); c.destroy()
         for i, n, d in items:
-            im = icon("application-x-executable", 56); b = button("…", lambda i=i, n=n: s.act(i, n)); r = button("", lambda i=i, n=n: s.remove(i, n), "gray", icon="user-trash-symbolic", size=16, tip="Entfernen"); p = Gtk.ProgressBar(); p.set_no_show_all(True); r.set_no_show_all(True); t = box(True, 2, label(n, "h2", ell=17), label(d, "dim", "small", wrap=True, chars=22)); k = cls(box(True, 10), "card"); k.pack_start(box(False, 12, im, t), True, True, 0); k.pack_start(p, False, False, 0); z = box(False, 8); z.pack_start(b, True, True, 0); z.pack_start(r, False, False, 0); k.pack_start(z, False, False, 0); s.f.add(k); s.cards[i] = (b, r, p); s.pic(i, im, s.gen)
+            im = tile(i, n); b = button("…", lambda i=i, n=n: s.act(i, n)); r = button("", lambda i=i, n=n: s.remove(i, n), "gray", icon="user-trash-symbolic", size=16, tip="Entfernen"); p = Gtk.ProgressBar(); p.set_no_show_all(True); r.set_no_show_all(True); t = box(True, 2, label(n, "h2", ell=17), label(d, "dim", "small", wrap=True, chars=22)); k = cls(box(True, 10), "card"); k.pack_start(box(False, 12, im, t), True, True, 0); k.pack_start(p, False, False, 0); z = box(False, 8); z.pack_start(b, True, True, 0); z.pack_start(r, False, False, 0); k.pack_start(z, False, False, 0); s.f.add(k); s.cards[i] = (b, r, p); s.pic(i, im, s.gen)
         if not items and empty: s.f.add(label(empty, "dim"))
         s.f.show_all(); s.refresh()
     def pic(s, i, im, g):

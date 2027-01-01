@@ -10,8 +10,8 @@
 #include <unistd.h>
 #include <wayland-client.h>
 #include "wlr-screencopy-client.h"
-static struct wl_shm *shm; static struct wl_output *out; static struct zwlr_screencopy_manager_v1 *mgr; static uint32_t fmt, W, H, ST, flags; static int done; static void *data; static struct wl_buffer *buf;
-static void reg(void *d, struct wl_registry *r, uint32_t n, const char *i, uint32_t v) { if (!strcmp(i, "wl_shm")) shm = wl_registry_bind(r, n, &wl_shm_interface, 1); else if (!strcmp(i, "wl_output") && !out) out = wl_registry_bind(r, n, &wl_output_interface, 1); else if (!strcmp(i, "zwlr_screencopy_manager_v1")) mgr = wl_registry_bind(r, n, &zwlr_screencopy_manager_v1_interface, 1); }
+static int onr; static struct wl_shm *shm; static struct wl_output *out; static struct zwlr_screencopy_manager_v1 *mgr; static uint32_t fmt, W, H, ST, flags; static int done; static void *data; static struct wl_buffer *buf;
+static void reg(void *d, struct wl_registry *r, uint32_t n, const char *i, uint32_t v) { if (!strcmp(i, "wl_shm")) shm = wl_registry_bind(r, n, &wl_shm_interface, 1); else if (!strcmp(i, "wl_output") && !out && (!getenv("TIGER_OUT") || onr++ == atoi(getenv("TIGER_OUT")))) out = wl_registry_bind(r, n, &wl_output_interface, 1); else if (!strcmp(i, "zwlr_screencopy_manager_v1")) mgr = wl_registry_bind(r, n, &zwlr_screencopy_manager_v1_interface, 1); }
 static void regx(void *d, struct wl_registry *r, uint32_t n) {}
 static const struct wl_registry_listener rl = {reg, regx};
 static void f_buf(void *d, struct zwlr_screencopy_frame_v1 *f, uint32_t fo, uint32_t w, uint32_t h, uint32_t st) { fmt = fo; W = w; H = h; ST = st; int fd = memfd_create("shot", 0); if (ftruncate(fd, st * h)) exit(1); data = mmap(NULL, st * h, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0); struct wl_shm_pool *p = wl_shm_create_pool(shm, fd, st * h); buf = wl_shm_pool_create_buffer(p, 0, w, h, st, fo); zwlr_screencopy_frame_v1_copy(f, buf); }

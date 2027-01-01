@@ -130,6 +130,7 @@ def main():
     newest()
     root("grub2-mkconfig", "-o", "/boot/grub2/grub.cfg", why="Das Start-Programm ließ sich nicht einrichten"); E = T + "/boot/efi/EFI"
     w = others()
+    if any(x[1] == "windows" for x in w): write("/etc/adjtime", "0.0 0 0.0\n0\nLOCAL\n") # Windows keeps local time in the PC clock; without this one of the two is an hour off
     if w: # a menu at the start: TigerCoreOS or the other systems
         shutil.copy(T + "/usr/share/grub/unicode.pf2", T + "/boot/grub2/fonts/"); shutil.copy("/run/initramfs/live/boot/grub2/bg.jpg", T + "/boot/grub2/bg.jpg")
         g = "/run/initramfs/live/EFI/BOOT/x86_64-efi"; os.path.isdir(g) and shutil.copytree(g, T + "/boot/grub2/x86_64-efi", dirs_exist_ok=True) # parts for the menu with a picture; without them it stays a plain list

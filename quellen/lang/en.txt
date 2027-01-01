@@ -553,3 +553,30 @@ Neben Windows und Linux: geht noch nicht|Beside Windows and Linux: not possible 
 Auf dieser Festplatte ist kein freier Platz. Mach zuerst in Windows mindestens 40 GB frei (Datenträgerverwaltung, Volume verkleinern).|There is no free space on this disk. First free at least 40 GB in Windows (Disk Management, Shrink Volume).
 Desktop stürzt nicht mehr ab|Desktop no longer crashes
 Auf echten PCs mit NVIDIA-Karte konnte der Desktop neu starten. Er zeichnet jetzt sicher.|On real PCs with an NVIDIA card the desktop could restart. It now draws safely.
+Dock auf allen Bildschirmen|Dock on all screens
+Jeder Bildschirm kann sein eigenes Dock haben. Einstellungen, Dock.|Every screen can have its own dock. Settings, Dock.
+Symbole auf allen Bildschirmen|Icons on all screens
+Überall die gleichen oder verteilt: zieh sie einfach auf den anderen Bildschirm.|The same everywhere or spread out: just drag them to the other screen.
+Dock-Symbole verschieben|Move dock icons
+Zieh ein Symbol im Dock nach links oder rechts.|Drag an icon in the dock to the left or right.
+Größeres Logo|Bigger logo
+Die Krallen oben links sind jetzt größer.|The claws at the top left are bigger now.
+Richtige Uhrzeit neben Windows|Correct time beside Windows
+TigerCoreOS und Windows zeigen jetzt die gleiche Zeit.|TigerCoreOS and Windows now show the same time.
+Zieh ein Symbol mit der Maus nach links oder rechts, um es zu verschieben.|Drag an icon left or right with the mouse to move it.
+Jeder Bildschirm bekommt sein eigenes Dock|Every screen gets its own dock
+Symbole auf mehreren Bildschirmen|Icons on several screens
+Verteilt: zieh sie einfach hinüber|Spread out: just drag them over
+Nur Haupt-Bildschirm|Main screen only
+Überall die gleichen|The same everywhere
+Auf die Bildschirme verteilt|Spread over the screens
+Alle Bildschirme|All screens
+Internet einrichten|Set up internet
+Der Store antwortet gerade nicht. Ich versuche es gleich noch einmal.|The store is not answering. Trying again in a moment.
+Kein Internet. Verbinde dich mit dem WLAN, dann lädt der Store von allein.|No internet. Connect to Wi-Fi, then the store loads by itself.
+App-Store mit Bildern|App store with pictures
+Jede App hat ein eigenes Bild, auch ohne Internet. Der Store verbindet sich von allein neu.|Every app has its own picture, even offline. The store reconnects by itself.
+Auf diesem PC wurde keine WLAN-Karte erkannt. Mit Kabel geht es von allein.|No Wi-Fi card was found on this PC. A cable works by itself.
+Noch einmal suchen|Search again
+sudo apt geht jetzt|sudo apt works now
+Befehle von Mint und Ubuntu klappen im Terminal. Dock-Symbole kannst du jetzt verschieben.|Commands from Mint and Ubuntu work in the terminal. Dock icons can be moved now.
