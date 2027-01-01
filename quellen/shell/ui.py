@@ -56,9 +56,13 @@ NEON = {"#ff9b3d": "#2ff3ea", "#ff7417": "#0fb9d8", "#ffb466": "#8dfff8", "#ff8a
 LIGHT = False; NAME = ""
 def plain(): return conf("stil", "klar") != "glas" and not SECRET # the quiet standard look; "glas" is the shiny one
 def walls(): return os.path.join(SHARE, "wallpapers")
+def small(p, w, h):
+    """little picture of a wallpaper; the big ones take half a second each to open"""
+    q = os.path.join(SHARE, "klein", os.path.basename(p)[:-4] + ".jpg") if os.path.dirname(p) == walls() else ""
+    return GdkPixbuf.Pixbuf.new_from_file_at_scale(q if q and os.path.exists(q) else p, w, h, False)
 def wall_hue(p):
     """strongest colour of a picture as an angle, None for grey pictures"""
-    try: b = GdkPixbuf.Pixbuf.new_from_file_at_scale(p, 48, 27, False)
+    try: b = small(p, 48, 27)
     except GLib.Error: return None
     d, n, r = b.get_pixels(), b.get_n_channels(), b.get_rowstride(); x = y = w = 0
     for j in range(b.get_height()):

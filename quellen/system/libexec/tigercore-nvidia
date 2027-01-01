@@ -1,0 +1,79 @@
+#!/usr/bin/python3 -I
+"""root helper: the official NVIDIA driver. status | an | aus | pflege
+an:  driver of branch 580 from NVIDIA's own package source (last branch for GTX 900 and 10xx, also right for newer cards), built for the newest kernel.
+     The start options are only changed when the finished module really lies there. A second entry "einfache Grafik" in the start menu works without any graphics driver.
+aus: everything back. pflege: at every start, keeps the emergency entry alive after kernel updates. The last line of the output is for the user, lines with "# " are progress"""
+import glob, json, os, re, shutil, subprocess, sys
+LOG = "/var/log/tigercore-nvidia.log"; MARK = "/etc/tigercore/nvidia"; REPO = "/etc/yum.repos.d/cuda-rhel10.repo"; BLS = "/boot/loader/entries"; CMD = "/etc/kernel/cmdline"; NOTE = "/var/lib/tigercore/grafik.json"
+ARGS = ["nouveau.modeset=0", "rd.driver.blacklist=nouveau", "modprobe.blacklist=nouveau", "nvidia-drm.modeset=1"]; BAD = "nvidia,nvidia_drm,nvidia_modeset,nvidia_uvm,nouveau"
+URL = "https://developer.download.nvidia.com/compute/cuda/repos/rhel10/x86_64"
+class Fehler(Exception): pass
+def sh(*c, ok=False):
+    with open(LOG, "a") as l: l.write("\n$ " + " ".join(c) + "\n"); l.flush(); r = subprocess.run(c, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", env={**os.environ, "LC_ALL": "C.UTF-8"}); l.write(r.stdout)
+    if r.returncode and not ok: raise Fehler("Das Laden oder Einbauen hat nicht geklappt. Prüfe das Internet und versuch es noch einmal.")
+    return r
+def step(t): print("# " + t, flush=True)
+def card():
+    """(device id, name) of the first NVIDIA card or None"""
+    for d in sorted(glob.glob("/sys/bus/pci/devices/*")):
+        g = lambda f: open(f"{d}/{f}").read().strip()
+        try:
+            if g("vendor") == "0x10de" and g("class").startswith("0x03"): n = subprocess.run(["lspci", "-s", os.path.basename(d)], capture_output=True, text=True).stdout; m = re.search(r"\[([^\]]+)\]", n); return int(g("device"), 16), m[1] if m else "NVIDIA"
+        except OSError: pass
+def kernels(): return sorted((os.path.basename(x) for x in glob.glob("/usr/lib/modules/*") if os.path.exists(x + "/vmlinuz")), key=lambda v: [int(x) for x in re.findall(r"\d+", v)])
+def module(k): r = subprocess.run(["modinfo", "-k", k, "-F", "version", "nvidia"], capture_output=True, text=True); return r.stdout.strip() if r.returncode == 0 else ""
+def secure(): return "enabled" in subprocess.run(["mokutil", "--sb-state"], capture_output=True, text=True).stdout.lower()
+def put(p, t):
+    with open(p + ".neu", "w") as f: f.write(t); f.flush(); os.fsync(f.fileno())
+    os.chmod(p + ".neu", 0o644); os.replace(p + ".neu", p)
+def options(on):
+    """start options of all kernels, now and for the ones to come"""
+    def fix(l): w = [x for x in l.split() if x not in ARGS]; return " ".join(w + (ARGS if on else []))
+    if os.path.exists(CMD): put(CMD, fix(open(CMD).read()) + "\n")
+    for f in glob.glob(BLS + "/*.conf"):
+        if f.endswith("-0-einfach.conf"): continue
+        t = open(f).read(); put(f, re.sub(r"^options (.*)$", lambda m: "options " + fix(m[1]), t, flags=re.M))
+    try: t = open("/etc/default/grub").read(); put("/etc/default/grub", re.sub(r'^GRUB_CMDLINE_LINUX="(.*)"$', lambda m: f'GRUB_CMDLINE_LINUX="{fix(m[1])}"', t, flags=re.M))
+    except OSError: pass
+def simple(on):
+    """second entry in the start menu without any graphics driver"""
+    for f in glob.glob(BLS + "/*-0-einfach.conf"): os.unlink(f)
+    if not on: return
+    k = kernels()[-1]; src = next((f for f in glob.glob(BLS + "/*.conf") if re.search(rf"^version {re.escape(k)}$", open(f).read(), re.M)), None)
+    if not src: return
+    t = open(src).read(); t = re.sub(r"^title .*$", "title TigerCoreOS 27 (einfache Grafik)", t, flags=re.M); t = re.sub(r"^version .*$", "version 0-einfach", t, flags=re.M); t = re.sub(r"^options (.*)$", lambda m: "options " + " ".join([x for x in m[1].split() if x not in ARGS]) + f" nomodeset module_blacklist={BAD} rd.driver.blacklist={BAD}", t, flags=re.M); t = re.sub(r"^id .*\n", "", t, flags=re.M); put(f"{BLS}/{os.path.basename(src).split('-')[0]}-0-einfach.conf", t)
+def note():
+    c = card(); d = dict(karte=c[1] if c else "", an=os.path.exists(MARK), laeuft=os.path.exists("/proc/driver/nvidia/version"), version=module(kernels()[-1]) if kernels() else "", secure=secure(), passt=bool(c and c[0] >= 0x1340)); os.makedirs(os.path.dirname(NOTE), exist_ok=True); put(NOTE, json.dumps(d)); return d
+def clean():
+    sh("dnf", "-y", "remove", "nvidia-driver", "kmod-nvidia-latest-dkms", "kmod-nvidia-open-dkms", "nvidia-kmod-common", ok=True); sh("dnf", "-y", "remove", "*nvidia*580*", ok=True); sh("dnf", "versionlock", "delete", "*nvidia*", ok=True)
+    for f in (REPO, MARK):
+        if os.path.exists(f): os.unlink(f)
+def an():
+    c = card()
+    if os.path.exists("/run/initramfs/live"): raise Fehler("Das geht erst, wenn TigerCoreOS installiert ist.")
+    if not c: raise Fehler("In diesem PC steckt keine NVIDIA-Karte.")
+    if c[0] < 0x1340: raise Fehler("Diese Karte ist zu alt für den neuen Treiber.")
+    if secure(): raise Fehler("Secure Boot ist an. Schalte es im BIOS aus, sonst darf der Treiber nicht starten.")
+    if shutil.disk_usage("/").free < 5 * 2**30: raise Fehler("Dafür müssen 5 GB frei sein.")
+    open(LOG, "w").close(); step("Werkzeuge werden geladen"); sh("dnf", "-y", "install", "kernel", "kernel-devel-matched", "kernel-headers", "dkms", "gcc", "make", "python3-dnf-plugin-versionlock", "python3-dnf-plugins-core", "libglvnd-glx", "libglvnd-egl", "libglvnd-gles", "egl-wayland", "egl-gbm")
+    step("Die Quelle von NVIDIA wird eingetragen"); sh("dnf", "config-manager", "--add-repo", URL + "/cuda-rhel10.repo")
+    try:
+        sh("dnf", "-y", "versionlock", "add", "*nvidia*580*", ok=True); step("Der Treiber wird geladen und für deinen PC gebaut. Das dauert ein paar Minuten"); mod = "kmod-nvidia-latest-dkms" if c[0] < 0x1e00 else "kmod-nvidia-open-dkms"; sh("dnf", "-y", "install", "nvidia-driver", mod)
+        k = kernels()[-1]; step("Wird geprüft"); module(k) or sh("dkms", "autoinstall", "-k", k, ok=True); sh("depmod", "-a", k, ok=True)
+        if not module(k).startswith("580."): raise Fehler("Der Treiber ließ sich für diesen Linux-Kern nicht bauen. Es bleibt alles, wie es war.")
+    except Fehler: step("Wird zurückgebaut"); clean(); raise
+    step("Der Start wird eingerichtet"); simple(True); options(True); os.makedirs("/etc/tigercore", exist_ok=True); put(MARK, k + "\n"); sh("dracut", "-f", "--kver", k, ok=True); sh("systemctl", "enable", "tigercore-grafik.service", ok=True); sh("restorecon", "-RF", BLS, CMD, ok=True)
+    print("Fertig! Starte den PC neu, dann läuft der NVIDIA-Treiber.")
+def aus():
+    step("Wird zurückgebaut"); options(False); clean(); simple(False); sh("dracut", "-f", "--kver", kernels()[-1], ok=True); sh("systemctl", "disable", "tigercore-grafik.service", ok=True); sh("restorecon", "-RF", BLS, CMD, ok=True); print("Fertig! Starte den PC neu, dann ist alles wie vorher.")
+try:
+    a = (sys.argv[1:] or ["status"])[0]
+    if a == "an": an()
+    elif a == "aus": aus()
+    elif a == "pflege": os.path.exists(MARK) and simple(True)
+    elif a != "status": raise Fehler("?")
+    d = note(); a == "status" and print(json.dumps(d))
+except (Fehler, OSError, IndexError) as e:
+    try: note()
+    except OSError: pass
+    print(e if isinstance(e, Fehler) else "Das hat nicht geklappt."); sys.exit(1)

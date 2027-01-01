@@ -1,2 +1,2 @@
 #!/bin/sh
-exec /usr/bin/python3 /usr/share/tigercore/shell/apps.py tiger-editor "$@"
+exec /usr/bin/python3 /usr/share/tigercore/shell/start.py tiger-editor "$@"

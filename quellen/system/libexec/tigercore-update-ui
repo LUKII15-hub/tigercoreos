@@ -77,7 +77,7 @@ def watch():
     # the 23:00 run finished downloading while the user is here: count down 5 minutes
     if read("update-state") == "bereit" and os.path.exists(D + "auto-run") and os.path.getmtime(D + "auto-run") > time.time() - 600 and (not os.path.exists(LATER) or os.path.getmtime(LATER) < os.path.getmtime(D + "auto-run")):
         show().ready(300); return True
-    if LIVE or subprocess.run(["pgrep", "-f", "apps.py tiger-update"], capture_output=True).returncode == 0: return True # trying out from the ISO, or the update window is open anyway
+    if LIVE or subprocess.run(["pgrep", "-f", "start.py tiger-update"], capture_output=True).returncode == 0: return True # trying out from the ISO, or the update window is open anyway
     if not os.path.exists(D + "update-available") or read("update-state") == "bereit": return True
     if subprocess.run(["systemctl", "is-active", "-q", "tigercore-update-23.timer"]).returncode == 0: return True
     try: last = os.path.getmtime(LATER)

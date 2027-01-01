@@ -8,14 +8,24 @@ v=$(localectl status 2>/dev/null | sed -n 's/.*X11 Variant: //p'); [ -n "$v" ] &
 g=$(sed -n 's/^lang=//p' ~/.config/tigercore.ini 2>/dev/null | head -1); case $g in ""|de) ;; *) export LANGUAGE=$g:en;; esac
 xdg-user-dirs-update 2>/dev/null; mkdir -p ~/.cache
 [ -n "$DBUS_SESSION_BUS_ADDRESS" ] || exec dbus-run-session -- "$0"
-# without a usable 3D driver draw in software
-# virtual machines: their 3D drivers break window buffers (dmabuf) and lose the pointer - draw everything ourselves
-# draw everything ourselves on every PC, as the login screen does: the open 3D drivers can crash (GTX 10xx) and take the whole desktop with them.
-# who wants 3D anyway: touch ~/.config/tigercore-3d
-if systemd-detect-virt -q || [ ! -e ~/.config/tigercore-3d ]; then export WLR_NO_HARDWARE_CURSORS=1 WLR_RENDERER=pixman LIBGL_ALWAYS_SOFTWARE=1 GSK_RENDERER=cairo; fi
-n=0; if [ -z "$WLR_RENDERER" ] && grep -q nomodeset /proc/cmdline; then export WLR_RENDERER=pixman; fi
+# who draws the picture: the graphics card when the driver of NVIDIA runs (or 3D was switched on in the settings), otherwise the processor, as the login screen does.
+# the open driver for the GTX 10xx crashed and took the whole desktop with it; virtual machines lose their window buffers.
+K=~/.config/tigercore-3d; turbo=""
+if ! systemd-detect-virt -q && ! grep -qw nomodeset /proc/cmdline && [ ! -e $K-aus ]; then
+  if [ -r /proc/driver/nvidia/version ]; then turbo=nvidia; elif [ -e $K ]; then turbo=mesa; fi
+fi
+systemctl --user unset-environment LIBGL_ALWAYS_SOFTWARE GBM_BACKEND __GLX_VENDOR_LIBRARY_NAME TIGER_TURBO 2>/dev/null
+soft() { turbo=""; unset GBM_BACKEND __GLX_VENDOR_LIBRARY_NAME TIGER_TURBO; export WLR_NO_HARDWARE_CURSORS=1 WLR_RENDERER=pixman LIBGL_ALWAYS_SOFTWARE=1 GSK_RENDERER=cairo; }
+case $turbo in
+  nvidia) export TIGER_TURBO=nvidia WLR_RENDERER=gles2 GBM_BACKEND=nvidia-drm __GLX_VENDOR_LIBRARY_NAME=nvidia WLR_NO_HARDWARE_CURSORS=1 GSK_RENDERER=cairo ;;
+  mesa) export TIGER_TURBO=mesa WLR_RENDERER=gles2 WLR_NO_HARDWARE_CURSORS=1 GSK_RENDERER=cairo ;;
+  *) soft ;;
+esac
+n=0
 while :; do
-  s=$(date +%s); tigerwm /usr/libexec/tigercore-shell-run 2>~/.cache/tigerwm.log; rc=$?
+  s=$(date +%s); w=""; if [ -n "$turbo" ] && [ ! -e $K-ok ]; then ( sleep 75; [ -e $K-ok ] || { touch $K-aus; pkill -x -u "$UID" tigerwm; } ) & w=$!; fi # first time with the graphics card: nobody says "I see it" -> back
+  tigerwm /usr/libexec/tigercore-shell-run 2>~/.cache/tigerwm.log; rc=$?; [ -n "$w" ] && kill $w 2>/dev/null
+  if [ -n "$turbo" ] && { [ -e $K-aus ] || { [ $rc -ne 0 ] && [ $(( $(date +%s) - s )) -lt 40 ]; }; }; then touch $K-aus; cp ~/.cache/tigerwm.log ~/.cache/tigerwm-3d.log; logger -t tigerwm "3D off: exit $rc"; soft; continue; fi
   [ $rc -eq 0 ] && exit 0
   # died at once: next try with the simple software renderer, then give up (the crash screen takes over)
   [ $(( $(date +%s) - s )) -lt 20 ] && n=$((n+1)) || n=1

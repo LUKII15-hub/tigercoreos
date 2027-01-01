@@ -116,7 +116,7 @@ static struct {
 		req_cursor, req_sel, req_psel, req_drag, start_drag, req_shape, new_con, layout_change;
 } S;
 
-static int anim_off, m_speed, m_left, m_nat, m_side, m_night, m_rate = 28, m_delay = 450, m_slow = 100; static char main_screen[64]; static int m_dock = 1, m_dmouse, m_wpos, m_neon; static bool low; static bool no_input(struct wlr_scene_buffer *b, double *x, double *y); static uint32_t now(void); static void motion(uint32_t t); static void glass(struct view *v); static void shade(struct view *v); static void arrange(void); static void focus_view(struct view *v); static void draw_title(struct view *v); static void tell(const char *fmt, ...);
+static int anim_off, m_speed, m_left, m_nat, m_side, m_night, m_rate = 28, m_delay = 450, m_slow = 100; static char main_screen[64]; static int m_tick = 14, m_sc = 1, m_dock = 1, m_dmouse, m_wpos, m_neon; static bool low; static bool no_input(struct wlr_scene_buffer *b, double *x, double *y); static uint32_t now(void); static void motion(uint32_t t); static void glass(struct view *v); static void shade(struct view *v); static void arrange(void); static void focus_view(struct view *v); static void draw_title(struct view *v); static void tell(const char *fmt, ...);
 
 /* ---------- cairo pictures as buffers ---------- */
 struct cbuf { struct wlr_buffer base; cairo_surface_t *s; };
@@ -222,7 +222,7 @@ static int on_tick(void *d) {
 		v->oy = v->oy0 + (v->oy1 - v->oy0) * e; bool fade = v->al0 != v->al1; v->al = v->al0 + (v->al1 - v->al0) * e;
 		if (!v->an && v->leaving) { v->leaving = false; wlr_scene_node_set_enabled(&v->tree->node, false); v->oy = 0; v->al = 1; }
 		wlr_scene_node_set_position(&v->tree->node, v->x, v->y - th(v) + (int)lround(v->oy)); if (fade) alpha(v); }
-	if (more) wl_event_source_timer_update(S.tick, 14); return 0; }
+	if (more) wl_event_source_timer_update(S.tick, m_tick); return 0; }
 static void show(struct view *v, bool on) {
 	if (on) { v->leaving = false; bool fly = ghost_make(v, G_SHOW); wlr_scene_node_set_enabled(&v->tree->node, true); if (fly) { v->an = false; v->oy = 0; v->al = 0; v_place(v); alpha(v); } else anim(v, 46, 0, 0, 1, 200); }
 	else if (ghost_make(v, G_MIN)) { v->an = v->leaving = false; v->oy = 0; v->al = 1; wlr_scene_node_set_enabled(&v->tree->node, false); } else { v->leaving = true; anim(v, 0, 60, 1, 0, 170); } }
@@ -311,7 +311,7 @@ static void draw_title(struct view *v) {
 	wlr_scene_rect_set_size(v->line[2], v->w + 2 - 2 * (cr ? cr + 1 : 0), 1); wlr_scene_node_set_position(&v->line[2]->node, cr ? cr : -1, TITLE_H + v->h); corners(v, cr, lc);
 	if (v->drawn_w == v->w && v->drawn_hover == v->hover && v->drawn_active == act && v->drawn_max == v->maximized && v->drawn_title && !strcmp(v->drawn_title, t)) return;
 	v->drawn_w = v->w; v->drawn_hover = v->hover; v->drawn_active = act; v->drawn_max = v->maximized; free(v->drawn_title); v->drawn_title = strdup(t);
-	int w = v->w + 2, sc = 2; struct cbuf *b = cbuf_new(w * sc, TITLE_H * sc); cairo_t *c = cairo_create(b->s); cairo_scale(c, sc, sc);
+	int w = v->w + 2, sc = m_sc; struct cbuf *b = cbuf_new(w * sc, TITLE_H * sc); cairo_t *c = cairo_create(b->s); cairo_scale(c, sc, sc);
 	double r = v->maximized ? 0 : m_corner; rr(c, .5, .5, w - 1, TITLE_H + 40, r); cairo_pattern_t *tg = cairo_pattern_create_linear(0, 0, 0, TITLE_H); if (flat) { double g = m_light ? act ? .92 : .96 : act ? .188 : .157; cairo_pattern_add_color_stop_rgb(tg, 0, g, g, g); } else if (m_neon) { tstop(tg, 0, .05, act ? .13 : .08, act ? .24 : .13); tstop(tg, 1, .035, .08, .16); } else if (m_light) { tstop(tg, 0, act ? .99 : .95, act ? .955 : .93, act ? .925 : .915); tstop(tg, 1, act ? .97 : .93, act ? .925 : .91, act ? .89 : .895); } else if (act) { tstop(tg, 0, .165, .105, .075); tstop(tg, 1, .145, .092, .066); } else { tstop(tg, 0, .125, .1, .086); tstop(tg, 1, .085, .07, .06); } cairo_set_source(c, tg); cairo_fill_preserve(c); cairo_pattern_destroy(tg);
 	if (act && !flat) { tg = cairo_pattern_create_linear(0, 0, w, 0); stop(tg, 0, 1, .6, .25, 0); stop(tg, .5, 1, .72, .4, .75); stop(tg, 1, 1, .6, .25, 0); cairo_path_t *keep = cairo_copy_path(c); cairo_new_path(c); cairo_rectangle(c, 14, 1, w - 28, 1); cairo_set_source(c, tg); cairo_fill(c); cairo_pattern_destroy(tg); cairo_append_path(c, keep); cairo_path_destroy(keep); }
 	cairo_set_source_rgb(c, lc[0], lc[1], lc[2]); cairo_set_line_width(c, 1); cairo_stroke(c);
@@ -611,9 +611,10 @@ static void later_screens(void *d) { screens_new(); }
 static void o_state(struct wl_listener *l, void *d) { struct output *o = wl_container_of(l, o, state); struct wlr_output_event_request_state *e = d; wlr_output_commit_state(o->o, e->state); draw_bg(o); place_bgs(); arrange(); if (spl) spl_draw(); night(); rescue(); tell("screens"); }
 static void o_destroy(struct wl_listener *l, void *d) { struct output *o = wl_container_of(l, o, destroy); wl_list_remove(&o->frame.link); wl_list_remove(&o->state.link); wl_list_remove(&o->destroy.link); wl_list_remove(&o->link); wlr_scene_node_destroy(&o->bg->node); if (o->blur) cairo_surface_destroy(o->blur); if (o->soft) cairo_surface_destroy(o->soft); free(o); wl_event_loop_add_idle(S.loop, later_screens, NULL); }
 static void new_output(struct wl_listener *l, void *d) {
-	struct wlr_output *w = d; wlr_output_init_render(w, S.alloc, S.rend); struct wlr_output_state st; wlr_output_state_init(&st); wlr_output_state_set_enabled(&st, true); struct wlr_output_mode *m = wlr_output_preferred_mode(w); if (m) wlr_output_state_set_mode(&st, m);
-	int ww = m ? m->width : w->width; float sc = ww >= 3200 && w->phys_width > 0 && ww / (w->phys_width / 25.4) > 150 ? 2 : 1; wlr_output_state_set_scale(&st, sc);
+	struct wlr_output *w = d; wlr_output_init_render(w, S.alloc, S.rend); struct wlr_output_state st; wlr_output_state_init(&st); wlr_output_state_set_enabled(&st, true); struct wlr_output_mode *m = wlr_output_preferred_mode(w), *q; if (m) { struct wlr_output_mode *p = m; wl_list_for_each(q, &w->modes, link) if (q->width == p->width && q->height == p->height && q->refresh > m->refresh && q->refresh <= 300000) m = q; } /* as many pictures per second as the screen can show */ if (m) wlr_output_state_set_mode(&st, m);
+	int ww = m ? m->width : w->width; float sc = ww >= 3200 && w->phys_width > 0 && ww / (w->phys_width / 25.4) > 150 ? 2 : 1; wlr_output_state_set_scale(&st, sc); if (sc > 1 && m_sc < 2) { struct view *v; m_sc = 2; wl_list_for_each(v, &S.views, link) { v->drawn_w = -1; if (v->mapped) draw_title(v); } }
 	if (!wlr_output_commit_state(w, &st) && m) { struct wlr_output_mode *o; wl_list_for_each(o, &w->modes, link) { wlr_output_state_set_mode(&st, o); if (wlr_output_commit_state(w, &st)) break; } } wlr_output_state_finish(&st);
+	if (w->refresh > 90000) m_tick = 6; else if (w->refresh > 65000 && m_tick > 10) m_tick = 10;
 	struct output *o = calloc(1, sizeof *o); o->o = w; o->bg = wlr_scene_buffer_create(S.layer[L_BG], NULL); wlr_scene_node_lower_to_bottom(&o->bg->node); o->frame.notify = o_frame; wl_signal_add(&w->events.frame, &o->frame); o->state.notify = o_state; wl_signal_add(&w->events.request_state, &o->state); o->destroy.notify = o_destroy; wl_signal_add(&w->events.destroy, &o->destroy); wl_list_insert(&S.outputs, &o->link);
 	struct wlr_output_layout_output *lo = wlr_output_layout_add_auto(S.layout, w); struct wlr_scene_output *so = wlr_scene_output_create(S.scene, w); wlr_scene_output_layout_add_output(S.sol, lo, so); wlr_xcursor_manager_load(S.xcm, sc); draw_bg(o); place_bgs(); arrange(); night(); tell("screens"); if (!spl_done && !(S.test && !getenv("TIGER_SPLASH"))) { spl_a = 1; spl_draw(); if (!spl_t) { spl_t = wl_event_loop_add_timer(S.loop, spl_tick, NULL); spl_dir = -1; spl_0 = now() + 30000; wl_event_source_timer_update(spl_t, 30000); } } } // after 30 s at the latest the view is free, whatever happens
 

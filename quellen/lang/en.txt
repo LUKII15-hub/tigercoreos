@@ -1026,3 +1026,53 @@ PIN ändern ohne Umweg|Change the PIN directly
 Alte und neue PIN in einem Fenster. Einstellungen, Benutzer, Passwort.|Old and new PIN in one window. Settings, Users, Password.
 Dock bleibt weg|The dock stays away
 Ist „immer anzeigen“ aus, kommt es nicht mehr mit der Maus, nur mit der Tiger-Taste.|With “always show” off it no longer comes with the mouse, only with the Tiger key.
+Gaming|Gaming
+NVIDIA-Treiber einbauen, schnelles Minecraft, voller Prozessor. In Einstellungen, Gaming.|Install the NVIDIA driver, fast Minecraft, full processor speed. In Settings, Gaming.
+Python, C++, Java und mehr mit einem Klick, dazu fertige Anfänge. In Einstellungen.|Python, C++, Java and more with one click, plus ready starts. In Settings.
+Viel flüssiger|Much smoother
+Dein Bildschirm zeigt von allein so viele Bilder pro Sekunde, wie er kann.|Your screen shows as many pictures per second as it can, by itself.
+Öffnet schneller|Opens faster
+Das Aussehen in den Einstellungen ist jetzt sofort da.|The look page in the settings is there at once now.
+Erlauben geht wieder|Allowing works again
+Deine PIN wird angenommen. Sorry für den Fehler!|Your PIN is accepted. Sorry for the bug!
+Alles, was Spiele schneller macht.|Everything that makes games faster.
+3D-Grafik|3D graphics
+Siehst du alles richtig?|Do you see everything right?
+Ja, sieht gut aus|Yes, looks good
+Nein, zurück|No, go back
+Deine Grafikkarte malt jetzt das Bild. Ohne Antwort geht es in {} Sekunden zurück.|Your graphics card draws the picture now. Without an answer it goes back in {} seconds.
+NVIDIA-Treiber|NVIDIA driver
+NVIDIA-Treiber läuft. Volle Kraft!|NVIDIA driver is running. Full power!
+Eingebaut. Starte den PC neu, dann läuft er.|Installed. Restart the PC, then it runs.
+Gerade läuft nur ein langsamer Ersatz-Treiber. Der echte macht Spiele viel schneller.|Only a slow replacement driver is running. The real one makes games much faster.
+Der Treiber ist im System schon drin.|The driver is already part of the system.
+EINBAUEN|INSTALL
+EINRICHTEN|SET UP
+Grafikkarte benutzen|Use the graphics card
+Bild und Spiele kommen von der Grafikkarte. Klappt es nicht, schaltet es von allein zurück.|Picture and games come from the graphics card. If it fails, it switches back by itself.
+Gilt, wenn du dich ab- und wieder anmeldest.|Counts after logging out and in again.
+Voller Prozessor|Full processor speed
+Immer schnellster Takt. Braucht etwas mehr Strom.|Always the fastest clock. Needs a little more power.
+Schnelles Minecraft|Fast Minecraft
+Mit Sodium und anderen Mods für mehr FPS. Dein Minecraft-Konto brauchst du trotzdem.|With Sodium and other mods for more FPS. You still need your Minecraft account.
+Der Prism Launcher wird geholt …|Getting the Prism Launcher …
+Das schnellste Minecraft wird gesucht …|Looking for the fastest Minecraft …
+Der Launcher fragt jetzt, ob er Minecraft {} dazunehmen soll. Klick auf OK.|The launcher now asks whether to add Minecraft {}. Click OK.
+So holst du die meisten FPS|How to get the most FPS
+Sichtweite auf 6 bis 8 Chunks stellen. Das bringt am meisten.|Set the render distance to 6 to 8 chunks. That helps most.
+VSync aus und „Max. Bildrate“ auf Unbegrenzt.|VSync off and “Max Framerate” to Unlimited.
+Vollbild mit F11, andere Programme zu.|Full screen with F11, close other programs.
+Wichtig: Mehr Bilder, als dein Bildschirm pro Sekunde zeigt, kann man nicht sehen. 144 ruckelfreie sind besser als 1000 mit Aussetzern.|Important: You cannot see more pictures than your screen shows per second. 144 smooth ones are better than 1000 with stutter.
+Mehr Spiele|More games
+Steam, Sober, Heroic und viele andere|Steam, Sober, Heroic and many others
+Ein Klick, und die Sprache ist da.|One click and the language is there.
+{} wird eingebaut …|Installing {} …
+{} ist fertig!|{} is ready!
+Neues Projekt|New project
+Name, zum Beispiel: mein-spiel|Name, for example: my-game
+Gib dem Projekt einen Namen.|Give the project a name.
+Dieses Projekt gibt es schon.|This project already exists.
+Fertig! Es liegt in Projekte. Starten im Terminal: {}|Done! It is in Projekte. Start it in the terminal: {}
+Anlegen|Create
+Programme dafür|Programs for it
+VS Code, PyCharm, Godot, Unity und mehr|VS Code, PyCharm, Godot, Unity and more

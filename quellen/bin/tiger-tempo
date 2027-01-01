@@ -1,0 +1,12 @@
+#!/usr/bin/python3
+"""speed of the processor: get | set NAME | list (talks to the power service, the usual command for it is missing here)"""
+import sys, gi
+from gi.repository import Gio, GLib
+N, P = "net.hadess.PowerProfiles", "/net/hadess/PowerProfiles"
+def call(m, *a): return Gio.bus_get_sync(Gio.BusType.SYSTEM, None).call_sync(N, P, "org.freedesktop.DBus.Properties", m, GLib.Variant(*a), None, 0, 8000, None)
+try:
+    c = (sys.argv[1:] or ["get"])[0]
+    if c == "set": call("Set", "(ssv)", (N, "ActiveProfile", GLib.Variant("s", sys.argv[2])))
+    elif c == "list": print("".join(f"  {x['Profile']}:\n" for x in call("Get", "(ss)", (N, "Profiles")).unpack()[0]))
+    else: print(call("Get", "(ss)", (N, "ActiveProfile")).unpack()[0])
+except (GLib.Error, IndexError) as e: print(e, file=sys.stderr); sys.exit(1)
