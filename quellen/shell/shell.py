@@ -3,6 +3,7 @@
 import json, os, shutil, sys, time, math, cairo; sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 from ui import *
 import spiel
+from kopie import Clips
 gi.require_version("PangoCairo", "1.0"); from gi.repository import PangoCairo
 LIVE = "rd.live.image" in open("/proc/cmdline").read()
 PINS = ["tiger-files.desktop", "firefox.desktop", "org.mozilla.firefox.desktop", "tiger-store.desktop", "tiger-terminal.desktop", "tiger-editor.desktop", "tiger-snake.desktop", "tiger-schutz.desktop", "tiger-settings.desktop"]
@@ -544,7 +545,7 @@ class Guard:
         s.busy = True; go(["tiger-schutz", "--leise", *s.q]); s.q = []; GLib.timeout_add_seconds(20, lambda: (setattr(s, "busy", False), s.next()) and False)
 class Shell:
     def __init__(s):
-        s.open = None; s.wm = WM(s.event); s.menu = Menu(s); s.quick = Quick(s); s.bar = Bar(s); s.scr = []; s.got = []; s.setup = None; s.docks = []; s.desks = []; s.dock = Dock(s); s.docks = [s.dock]; s.desk = Desk(s); s.desks = [s.desk]; s.widget = Widget(s); s.notes = Notes(); s.t = 0; w = SHARE + "/geheim/neon.png" if SECRET else conf("wallpaper"); s.wm.send(f"theme {int(SECRET)}"); s.wm.send("wallpaper " + SHARE + "/wallpaper.png") if not w else None; w and os.path.exists(w) and s.wm.send("wallpaper " + w); s.wm.send("list"); s.apply()
+        s.open = None; s.wm = WM(s.event); s.menu = Menu(s); s.quick = Quick(s); s.clips = Clips(s); s.bar = Bar(s); s.scr = []; s.got = []; s.setup = None; s.docks = []; s.desks = []; s.dock = Dock(s); s.docks = [s.dock]; s.desk = Desk(s); s.desks = [s.desk]; s.widget = Widget(s); s.notes = Notes(); s.t = 0; w = SHARE + "/geheim/neon.png" if SECRET else conf("wallpaper"); s.wm.send(f"theme {int(SECRET)}"); s.wm.send("wallpaper " + SHARE + "/wallpaper.png") if not w else None; w and os.path.exists(w) and s.wm.send("wallpaper " + w); s.wm.send("list"); s.apply()
         if not conf("lang"): GLib.timeout_add(700, lambda: go("tiger-hallo") or False)
         elif LIVE and conf("willkommen") != "1": conf_set("willkommen", "1"); GLib.timeout_add(1500, lambda: go("tiger-welcome") or False)
         a = os.path.expanduser("~/.config/autostart")
@@ -562,7 +563,7 @@ class Shell:
         global WMSEND; WMSEND = s.wm.send; [(d.sizes(), d.place()) for d in s.desks]; n = lambda k, d: int(conf(k, str(d)) or d)
         for l in (f"night {n('night', 0)}", f"slow {n('slow', 100)}", f"side {n('side', 0)}", f"repeat {n('rate', 28)} {n('delay', 450)}", f"dockstay {n('dockstay', 1)} {n('dockmaus', 0)}", f"widget {dict(rechts=0, mitte=1, links=2).get(conf('widgetpos'), 0)}"): s.wm.send(l)
         screens_put(s.wm); s.bar.tick(); s.widget.a.queue_draw()
-        [(d.w.set_visible(conf("desk", "1") == "1"), d.a.queue_draw()) for d in s.desks]; css_load(); s.wm.send(look_line()); s.widget.a.queue_draw(); s.wm.send("screens?"); s.wm.send(pointer_env()); t = Gtk.Settings.get_default(); t.set_property("gtk-cursor-theme-name", pointer()[0]); t.set_property("gtk-cursor-theme-size", pointer()[1]); hasattr(s, "spiel") and (s.spiel.on and s.wm.send("night 0"), s.spiel.windows(s.wm.wins))
+        [(d.w.set_visible(conf("desk", "1") == "1"), d.a.queue_draw()) for d in s.desks]; css_load(); s.wm.send(look_line()); s.widget.a.queue_draw(); s.wm.send("screens?"); s.wm.send(pointer_env()); t = Gtk.Settings.get_default(); t.set_property("gtk-cursor-theme-name", pointer()[0]); t.set_property("gtk-cursor-theme-size", pointer()[1]); s.wm.send(live_line()); hasattr(s, "spiel") and (s.spiel.on and s.wm.send("night 0"), s.spiel.windows(s.wm.wins))
         s.docks_fill(True); s.widget.w.set_visible(conf("widget", "1") == "1"); s.wm.send("anim " + (conf("anim") or "1")); s.wm.send(f"mouse {conf('mspeed') or 0} {conf('mleft') or 0} {conf('mnatural') or 0}"); k = conf("kbd"); k and s.wm.send("kbd " + k)
     def docks_fill(s, new=False):
         for d in s.docks:
@@ -580,7 +581,7 @@ class Shell:
     def wallslide(s):
         m = int(conf("wallslide", "0") or 0); d = SHARE + "/wallpapers"
         if m and not SECRET and time.time() - s.slide > m * 60 and os.path.isdir(d):
-            if s.slide: f = sorted(os.listdir(d)); c = os.path.basename(conf("wallpaper")); p = os.path.join(d, f[(f.index(c) + 1) % len(f)] if c in f else f[0]); conf_set("wallpaper", p); s.wm.send("wallpaper " + p)
+            if s.slide: f = sorted(os.listdir(d)); c = os.path.basename(conf("wallpaper")); p = os.path.join(d, f[(f.index(c) + 1) % len(f)] if c in f else f[0]); conf_set("wallpaper", p); s.wm.send("wallpaper " + p); s.wm.send(live_line())
             s.slide = time.time()
         return True
     def hide(s):
@@ -600,6 +601,8 @@ class Shell:
         elif e == "menu": s.toggle("menu")
         elif e.startswith("fps "): hasattr(s, "spiel") and s.spiel.fps(int(e[4:]))
         elif e == "hud": conf_set("fpshud", "0" if conf("fpshud", "0") == "1" else "1"); s.spiel.hud(); s.spiel.tick()
+        elif e == "clip": hasattr(s, "clips") and s.clips.take()
+        elif e in ("clips", "emoji"): s.clips.tab = "e" if e == "emoji" else "k"; s.toggle("clips")
         elif e == "click": s.hide()
         elif e == "volume": GLib.timeout_add(150, lambda: s.bar.status() and False)
         elif e == "gone": Gtk.main_quit()

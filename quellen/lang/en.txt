@@ -1133,3 +1133,38 @@ Grafik für Apps aus dem Store fehlt|Graphics part for store apps is missing
 Ohne dieses Teil laufen Spiele aus dem App-Store weiter langsam.|Without it games from the app store stay slow.
 Grafik für Spiele ist da|Graphics for games is ready
 Apps aus dem Store benutzen jetzt deine Grafikkarte. Starte offene Spiele neu.|Store apps now use your graphics card. Restart open games.
+Handy verbinden|Connect phone
+Fotos und Dateien zwischen Handy und PC schicken|Send photos and files between phone and PC
+Fotos, Dateien und Text zwischen Handy und PC schicken. Beide müssen im selben WLAN sein.|Send photos, files and text between phone and PC. Both must be in the same Wi-Fi.
+1. Öffne die Kamera am Handy.|1. Open the camera on your phone.
+2. Halte sie auf den Code.|2. Point it at the code.
+3. Tippe auf den Link.|3. Tap the link.
+Aufs Handy schicken|Send to the phone
+DATEIEN WÄHLEN|CHOOSE FILES
+Vom Handy bekommen|Received from the phone
+Der Code gilt nur, solange dieses Fenster offen ist. Zeig ihn nur Leuten, denen du vertraust.|The code is only valid while this window is open. Show it only to people you trust.
+Dein PC ist gerade mit keinem Netz verbunden.|Your PC is not connected to a network right now.
+Das Fenster ist schon einmal offen.|The window is already open.
+Bereit|Ready
+Verbunden|Connected
+Text vom Handy|Text from the phone
+Einfügen mit Strg + V|Paste with Ctrl + V
+Dateien fürs Handy|Files for the phone
+Emojis|Emojis
+Noch nichts kopiert.|Nothing copied yet.
+Das Merken ist aus. Einstellungen, Tastatur.|Remembering is off. Settings, Keyboard.
+Anklicken, dann mit Strg + V einfügen|Click, then paste with Ctrl + V
+Alles vergessen|Forget all
+Gesichter|Faces
+Hände und Herzen|Hands and hearts
+Tiere und Natur|Animals and nature
+Essen|Food
+Dinge|Things
+Lebendiger Hintergrund|Living wallpaper
+Funken, Schnee, Sterne oder Blasen, passend zum Bild. Steht beim Spielen still.|Sparks, snow, stars or bubbles to match the picture. Stands still while playing.
+Kopiertes merken|Remember copied text
+Die letzten 20 Texte, mit Tiger + V. Nur bis zum Abmelden.|The last 20 texts, with Tiger + V. Only until you log out.
+Tiger + Punkt|Tiger + Period
+Zuletzt Kopiertes|Copied lately
+Ecken und Ränder|Corners and edges
+Fenster dorthin ziehen: halb oder Viertel|Drag a window there: half or quarter

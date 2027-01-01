@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Handy verbinden
+Comment=Fotos und Dateien zwischen Handy und PC schicken
+Exec=tiger-handy
+Icon=tiger-handy
+Categories=Network;FileTransfer;
+StartupWMClass=tiger-handy
+Keywords=handy;foto;bilder;telefon;phone;qr;senden;

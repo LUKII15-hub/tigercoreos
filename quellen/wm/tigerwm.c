@@ -88,7 +88,7 @@ struct view {
 	double oy, al, oy0, oy1, al0, al1; uint32_t t0, dur; bool an, leaving;
 	int x, y, w, h; // content geometry (without decoration)
 	struct wlr_box saved;
-	unsigned pics; int ix; bool mapped, ssd, maximized, minimized, fullscreen, snapped, placed;
+	unsigned pics; int ix, qx, qy; bool mapped, ssd, maximized, minimized, fullscreen, snapped, placed;
 	int hover, drawn_w, drawn_hover; bool drawn_active, drawn_max; char *drawn_title;
 	struct wl_listener map, unmap, commit, destroy, req_move, req_resize, req_max, req_full, req_min, set_title, assoc, dissoc, req_conf, req_act, set_or;
 };
@@ -238,10 +238,18 @@ static void set_max(struct view *v, bool on) {
 		if (v->kind == K_XDG) wlr_xdg_toplevel_set_maximized(v->top, false); else wlr_xwayland_surface_set_maximized(v->x11, false);
 		if (was) restore(v); }
 	arrange(); tell("changed"); }
-static void snap(struct view *v, int side) { // -1 left, 1 right
+/* magnet: qx -1 left, 1 right; qy -1 upper, 0 full height, 1 lower */
+static struct wlr_box part(struct wlr_box b, int qx, int qy) { int w = b.width / 2, h = b.height / 2; return (struct wlr_box){qx < 0 ? b.x : b.x + w, qy > 0 ? b.y + h : b.y, w, qy ? h : b.height}; }
+static void snap(struct view *v, int side, int qy) {
 	if (v->shell || v->fullscreen) return; remember(v); struct wlr_box b = large(screen_at(S.cur->x, S.cur->y));
 	if (v->maximized) { v->maximized = false; if (v->kind == K_XDG) wlr_xdg_toplevel_set_maximized(v->top, false); else wlr_xwayland_surface_set_maximized(v->x11, false); }
-	v->snapped = true; int w = b.width / 2; v_resize(v, side < 0 ? b.x : b.x + w, b.y + th(v), w, b.height - th(v)); arrange(); }
+	v->snapped = true; v->qx = side; v->qy = qy; b = part(b, side, qy); v_resize(v, b.x, b.y + th(v), b.width, b.height - th(v)); arrange(); }
+static struct wlr_scene_rect *mag; static int mag_x, mag_y;
+static bool magnet(int *qx, int *qy) { // where would the window that is being dragged go? qx 0: whole screen
+	struct wlr_box b = screen_at(S.cur->x, S.cur->y); double y = (S.cur->y - b.y) / fmax(1, b.height); *qx = *qy = 0; if (S.cur->x <= b.x + 2) *qx = -1; else if (S.cur->x >= b.x + b.width - 3) *qx = 1; else return S.cur->y <= b.y + 2; *qy = y < .22 ? -1 : y > .78 ? 1 : 0; return true; }
+static void mag_show(struct view *v) { int x, y; if (!v || !magnet(&x, &y)) { if (mag) { wlr_scene_node_destroy(&mag->node); mag = NULL; } return; }
+	if (mag && mag_x == x && mag_y == y) return; mag_x = x; mag_y = y; struct wlr_box b = large(screen_at(S.cur->x, S.cur->y)); if (x) b = part(b, x, y); float c[4] = {.20, .20, .20, .20};
+	if (!mag) mag = wlr_scene_rect_create(S.layer[L_WIN], 1, 1, c); wlr_scene_rect_set_size(mag, b.width - 12, b.height - 12); wlr_scene_node_set_position(&mag->node, b.x + 6, b.y + 6); wlr_scene_node_place_below(&mag->node, &v->tree->node); }
 static void set_full(struct view *v, bool on) {
 	if (v->shell || on == v->fullscreen) return;
 	if (on) { remember(v); v->fullscreen = true; struct wlr_box b = screen_at(v->x + v->w / 2.0, v->y + v->h / 2.0); wlr_scene_node_reparent(&v->tree->node, S.layer[L_FULL]);
@@ -528,7 +536,7 @@ static void motion(uint32_t t) {
 	double x = S.cur->x, y = S.cur->y;
 	if (S.act == ACT_MOVE) { struct view *v = S.grab; if (!S.moved && hypot(x - S.gx, y - S.gy) < 5) return;
 		if (!S.moved && (v->maximized || v->snapped)) { double f = (x - v->x) / fmax(1, v->w); int w = v->saved.width > 0 ? v->saved.width : v->w; set_max(v, false); v->x = x - f * w; S.gbox.x = v->x; S.gbox.y = v->y = S.gy - 10 + th(v) / 2; S.gx = x; S.gy = y; S.gbox.y = y + th(v) / 2; }
-		S.moved = true; v->x = S.gbox.x + (x - S.gx); v->y = S.gbox.y + (y - S.gy); if (v->y - th(v) < BAR_H) v->y = BAR_H + th(v); if (v->kind == K_X11) wlr_xwayland_surface_configure(v->x11, v->x, v->y, v->w, v->h); v_place(v); arrange(); return; }
+		S.moved = true; v->x = S.gbox.x + (x - S.gx); v->y = S.gbox.y + (y - S.gy); if (v->y - th(v) < BAR_H) v->y = BAR_H + th(v); if (v->kind == K_X11) wlr_xwayland_surface_configure(v->x11, v->x, v->y, v->w, v->h); v_place(v); arrange(); mag_show(v); return; }
 	if (S.act == ACT_RESIZE) { struct wlr_box b = S.gbox; int dx = x - S.gx, dy = y - S.gy; if (S.edges & WLR_EDGE_LEFT) { b.x += dx; b.width -= dx; } if (S.edges & WLR_EDGE_RIGHT) b.width += dx; if (S.edges & WLR_EDGE_TOP) { b.y += dy; b.height -= dy; } if (S.edges & WLR_EDGE_BOTTOM) b.height += dy;
 		if (b.width < 200) b.width = 200; if (b.height < 100) b.height = 100; if (S.edges & WLR_EDGE_LEFT) b.x = S.gbox.x + S.gbox.width - b.width; if (S.edges & WLR_EDGE_TOP) b.y = S.gbox.y + S.gbox.height - b.height;
 		int kx = S.grab->x, ky = S.grab->y; v_resize(S.grab, S.grab->kind == K_X11 ? b.x : kx, S.grab->kind == K_X11 ? b.y : ky, b.width, b.height); return; }
@@ -551,7 +559,7 @@ static void c_abs(struct wl_listener *l, void *d) { struct wlr_pointer_motion_ab
 	if (isnan(lx) || isnan(ly)) return; static double ox = -1, oy; double k = m_speed < 0 ? 1 + m_speed / 130.0 : 1 + m_speed / 60.0, nx = S.cur->x + (lx - ox) * k, ny = S.cur->y + (ly - oy) * k; if (ox < 0) { nx = lx; ny = ly; } ox = lx; oy = ly; if (e->x <= .002 || e->x >= .998) nx = lx; if (e->y <= .002 || e->y >= .998) ny = ly;
 	wlr_cursor_warp_closest(S.cur, &e->pointer->base, nx, ny); motion(e->time_msec); }
 static void end_grab(void) { struct view *v = S.grab; int a = S.act; S.act = ACT_NONE; S.grab = NULL; if (!v) return; if (a == ACT_RESIZE && v->kind == K_XDG) wlr_xdg_toplevel_set_resizing(v->top, false);
-	if (a == ACT_MOVE && S.moved) { struct wlr_box b = screen_at(S.cur->x, S.cur->y); if (S.cur->y <= b.y + 2) set_max(v, true); else if (S.cur->x <= b.x + 2) snap(v, -1); else if (S.cur->x >= b.x + b.width - 3) snap(v, 1); } arrange(); }
+	if (a == ACT_MOVE && S.moved) { int x, y; if (magnet(&x, &y)) { if (x) snap(v, x, y); else set_max(v, true); } } mag_show(NULL); arrange(); }
 static void button(uint32_t t, uint32_t btn, bool press) {
 	S.super_only = false; double sx, sy; struct wlr_surface *s;
 	if (!press) { if (S.act) { end_grab(); motion(t); } if (S.press_btn) { struct view *v = view_at(S.cur->x, S.cur->y, &s, &sx, &sy); int b = S.press_btn; S.press_btn = 0; if (v && v == S.press_view && !s && title_button(v, S.cur->x - v->x + 1, S.cur->y - (v->y - th(v))) == b) { if (b == 1) v_close(v); else if (b == 2) set_max(v, !v->maximized); else set_min(v, true); } } wlr_seat_pointer_notify_button(S.seat, t, btn, WL_POINTER_BUTTON_STATE_RELEASED); return; }
@@ -576,8 +584,8 @@ static bool shortcut(xkb_keysym_t k, uint32_t m) {
 	if (S.greeter) return false; struct view *f = S.focus && normal(S.focus) ? S.focus : NULL;
 	if (m & WLR_MODIFIER_ALT) { if (k == XKB_KEY_Tab) { cycle(1); return true; } if (k == XKB_KEY_ISO_Left_Tab) { cycle(-1); return true; } if (k == XKB_KEY_F4) { if (f) v_close(f); return true; } }
 	if ((m & WLR_MODIFIER_CTRL) && (m & WLR_MODIFIER_SHIFT) && k == XKB_KEY_Escape) { spawn("tiger-center"); return true; }
-	if (m & WLR_MODIFIER_LOGO) switch (k) { case XKB_KEY_Up: if (f) set_max(f, true); return true; case XKB_KEY_Down: if (f) { if (f->maximized || f->snapped) set_max(f, false); else set_min(f, true); } return true; case XKB_KEY_Left: if (f) snap(f, -1); return true; case XKB_KEY_Right: if (f) snap(f, 1); return true;
-		case XKB_KEY_e: spawn("tiger-files"); return true; case XKB_KEY_space: tell("menu"); return true; case XKB_KEY_g: tell("hud"); return true; case XKB_KEY_t: spawn("tiger-terminal"); return true; case XKB_KEY_i: spawn("tiger-settings"); return true; case XKB_KEY_d: { struct view *v; bool any = false; wl_list_for_each(v, &S.views, link) if (normal(v) && !v->minimized) any = true; wl_list_for_each(v, &S.views, link) if (normal(v)) { if (v->minimized != any) show(v, !any); v->minimized = any; } focus_view(NULL); if (!any) focus_view(next_view()); arrange(); tell("changed"); return true; } }
+	if (m & WLR_MODIFIER_LOGO) switch (k) { case XKB_KEY_Up: if (f) { if (f->snapped && f->qy > -1) snap(f, f->qx, f->qy - 1); else set_max(f, true); } return true; case XKB_KEY_Down: if (f) { if (f->snapped && f->qy < 1) snap(f, f->qx, f->qy + 1); else if (f->maximized || f->snapped) set_max(f, false); else set_min(f, true); } return true; case XKB_KEY_Left: if (f) snap(f, -1, f->snapped ? f->qy : 0); return true; case XKB_KEY_Right: if (f) snap(f, 1, f->snapped ? f->qy : 0); return true;
+		case XKB_KEY_e: spawn("tiger-files"); return true; case XKB_KEY_space: tell("menu"); return true; case XKB_KEY_g: tell("hud"); return true; case XKB_KEY_v: tell("clips"); return true; case XKB_KEY_period: tell("emoji"); return true; case XKB_KEY_t: spawn("tiger-terminal"); return true; case XKB_KEY_i: spawn("tiger-settings"); return true; case XKB_KEY_d: { struct view *v; bool any = false; wl_list_for_each(v, &S.views, link) if (normal(v) && !v->minimized) any = true; wl_list_for_each(v, &S.views, link) if (normal(v)) { if (v->minimized != any) show(v, !any); v->minimized = any; } focus_view(NULL); if (!any) focus_view(next_view()); arrange(); tell("changed"); return true; } }
 	if (k == XKB_KEY_F11 && f && !strncmp(v_app(f), "tiger-", 6)) { set_full(f, !f->fullscreen); return true; }
 	switch (k) { case XKB_KEY_Print: spawn("tiger-shot --save"); return true; case XKB_KEY_XF86AudioRaiseVolume: spawn("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"); tell("volume"); return true; case XKB_KEY_XF86AudioLowerVolume: spawn("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"); tell("volume"); return true; case XKB_KEY_XF86AudioMute: spawn("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"); tell("volume"); return true; case XKB_KEY_XF86MonBrightnessUp: spawn("tiger-licht +8"); return true; case XKB_KEY_XF86MonBrightnessDown: spawn("tiger-licht -8"); return true; }
 	return false; }
@@ -635,6 +643,27 @@ static void hud_draw(int fps) {
 	if (!hud.b) { hud.b = wlr_scene_buffer_create(S.layer[L_OVER], NULL); hud.b->point_accepts_input = no_input; } wlr_scene_buffer_set_buffer(hud.b, &b->base); wlr_scene_buffer_set_dest_size(hud.b, w / m_sc, h / m_sc); wlr_buffer_drop(&b->base); int top = S.focus && S.focus->fullscreen ? 10 : BAR_H + TITLE_H + 12; wlr_scene_node_set_position(&hud.b->node, p.x + 10, p.y + top); wlr_scene_node_set_enabled(&hud.b->node, true); wlr_scene_node_raise_to_top(&hud.b->node); }
 static int hud_tick(void *d) { if (!hud.on) { if (hud.b) wlr_scene_node_set_enabled(&hud.b->node, false); return 0; } uint32_t t = now(); int fps = -1; if (S.focus && S.focus->id == hud.id && t > hud.at) fps = (int)lround((S.focus->pics - hud.n) * 1000.0 / (t - hud.at)); if (S.focus) { hud.id = S.focus->id; hud.n = S.focus->pics; hud.at = t; }
 	if (fps >= 0) { tell("fps %d", fps); if (hud.show) hud_draw(fps); else if (hud.b) wlr_scene_node_set_enabled(&hud.b->node, false); } wl_event_source_timer_update(hud.t, 1000); return 0; }
+/* living wallpaper: a few small lights drift over the picture. Only their own little squares are painted again, so it costs next to nothing; behind a large window or a game they stand still */
+#define BITS 44
+static struct { struct wlr_scene_tree *t; struct wl_event_source *tm; int kind; uint32_t last; struct bit { struct wlr_scene_buffer *b; double x, y, vx, vy, ph, sz, br; } p[BITS]; } live;
+static double rnd(void) { return rand() / (RAND_MAX + 1.0); }
+static struct cbuf *bit_pic(int kind, int i) { static const double col[8][2][3] = {{{1, 1, 1}, {1, 1, 1}}, {{1, .55, .14}, {1, .78, .35}}, {{.95, 1, 1}, {.6, 1, .86}}, {{1, 1, 1}, {.75, .85, 1}}, {{1, .80, .36}, {1, .93, .66}}, {{1, .25, .86}, {.3, .95, 1}}, {{.65, .92, 1}, {.9, 1, 1}}, {{1, 1, 1}, {1, .96, .9}}}; const double *k = col[kind][i % 2]; struct cbuf *b = cbuf_new(48, 48); cairo_t *c = cairo_create(b->s);
+	cairo_pattern_t *g = cairo_pattern_create_radial(24, 24, 0, 24, 24, 23); if (kind == 6) { cairo_pattern_add_color_stop_rgba(g, 0, k[0], k[1], k[2], .05); cairo_pattern_add_color_stop_rgba(g, .72, k[0], k[1], k[2], .12); cairo_pattern_add_color_stop_rgba(g, .86, k[0], k[1], k[2], .8); cairo_pattern_add_color_stop_rgba(g, 1, k[0], k[1], k[2], 0); } else { cairo_pattern_add_color_stop_rgba(g, 0, k[0] * .4 + .6, k[1] * .4 + .6, k[2] * .4 + .6, 1); cairo_pattern_add_color_stop_rgba(g, .16, k[0], k[1], k[2], .85); cairo_pattern_add_color_stop_rgba(g, .42, k[0], k[1], k[2], .22); cairo_pattern_add_color_stop_rgba(g, 1, k[0], k[1], k[2], 0); } cairo_set_source(c, g); cairo_paint(c); cairo_pattern_destroy(g); cairo_destroy(c); cairo_surface_flush(b->s); return b; }
+static void bit_new(struct bit *q, struct wlr_box l, bool any) { int k = live.kind; double z = rnd(); q->ph = rnd() * 6.28; q->sz = k == 3 ? 5 + z * z * 9 : k == 6 ? 8 + z * 16 : k == 2 ? 7 + z * 9 : 8 + z * z * 16; q->x = l.x + rnd() * l.width; q->y = any ? l.y + rnd() * l.height : k == 2 ? l.y - 20 : l.y + l.height + 20; q->br = .35 + rnd() * .6;
+	q->vx = k == 3 ? 1.2 : (rnd() - .5) * 8; q->vy = k == 2 ? 14 + z * 20 : k == 3 ? 0 : k == 6 ? -(14 + z * 26) : k == 7 || k == 4 ? -(4 + z * 9) : -(9 + z * 20); if (q->b) { wlr_scene_buffer_set_dest_size(q->b, q->sz, q->sz); } }
+static int live_tick(void *d) { if (!live.t) return 0; struct wlr_box l; wlr_output_layout_get_box(S.layout, NULL, &l); uint32_t t = now(); double dt = live.last ? fmin(.2, (t - live.last) / 1000.0) : .05; live.last = t; struct wlr_box hid[8]; int n = 0; struct view *v; struct output *o; int outs = 0; wl_list_for_each(o, &S.outputs, link) outs++;
+	wl_list_for_each(v, &S.views, link) if (n < 8 && v->mapped && !v->shell && !v->minimized && (v->maximized || v->fullscreen)) hid[n++] = screen_at(v->x + v->w / 2.0, v->y + v->h / 2.0);
+	if (n >= outs && outs) { wl_event_source_timer_update(live.tm, 700); live.last = 0; return 0; }
+	for (int i = 0; i < BITS; i++) { struct bit *q = &live.p[i]; q->ph += dt * (live.kind == 3 ? 1.1 : .7); q->x += (q->vx + sin(q->ph) * (live.kind == 3 ? 0 : 7)) * dt; q->y += q->vy * dt; if (q->y < l.y - 30 || q->y > l.y + l.height + 30 || q->x < l.x - 40 || q->x > l.x + l.width + 40) bit_new(q, l, live.kind == 3); bool cov = false; for (int j = 0; j < n; j++) if (wlr_box_contains_point(&hid[j], q->x, q->y)) cov = true; if (cov) continue;
+		wlr_scene_node_set_position(&q->b->node, lround(q->x), lround(q->y)); double a = q->br * (live.kind == 3 ? .25 + .75 * fabs(sin(q->ph)) : .72 + .28 * sin(q->ph * 1.7)); wlr_scene_buffer_set_opacity(q->b, lround(a * 24) / 24.0); }
+	wl_event_source_timer_update(live.tm, live.kind == 3 ? 90 : 42); return 0; }
+static void live_set(int kind) { if (kind < 0 || kind > 7 || (kind == live.kind && live.t)) return; if (live.t) { wlr_scene_node_destroy(&live.t->node); live.t = NULL; } live.kind = kind; if (!kind || S.greeter) return; struct wlr_box l; wlr_output_layout_get_box(S.layout, NULL, &l); live.t = wlr_scene_tree_create(S.layer[L_BG]); struct cbuf *b[2] = {bit_pic(kind, 0), bit_pic(kind, 1)};
+	for (int i = 0; i < BITS; i++) { struct bit *q = &live.p[i]; q->b = wlr_scene_buffer_create(live.t, &b[i % 2]->base); q->b->point_accepts_input = no_input; bit_new(q, l, true); wlr_scene_node_set_position(&q->b->node, q->x, q->y); } wlr_buffer_drop(&b[0]->base); wlr_buffer_drop(&b[1]->base); live.last = 0; if (!live.tm) live.tm = wl_event_loop_add_timer(S.loop, live_tick, NULL); wl_event_source_timer_update(live.tm, 42); }
+/* what was copied: text goes to the shell, which remembers the last ones until logging out. Password programs mark their text, that is never read */
+static struct { struct wl_event_source *src; int fd; char *buf; size_t n; } clip;
+static void clip_end(bool good) { if (!clip.src) return; wl_event_source_remove(clip.src); clip.src = NULL; close(clip.fd); const char *r = getenv("XDG_RUNTIME_DIR"); if (good && clip.n && r) { char p[256]; snprintf(p, sizeof p, "%s/tiger-kopie", r); int f = open(p, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW, 0600); if (f >= 0) { bool ok = write(f, clip.buf, clip.n) == (ssize_t)clip.n; close(f); if (ok) tell("clip"); } } free(clip.buf); clip.buf = NULL; clip.n = 0; }
+static int clip_read(int fd, uint32_t m, void *d) { char b[4096]; for (;;) { ssize_t k = read(fd, b, sizeof b); if (k < 0 && errno == EAGAIN) { if (m & WL_EVENT_ERROR) clip_end(false); return 0; } if (k < 0) { clip_end(false); return 0; } if (!k) { clip_end(true); return 0; } if (clip.n + k > 200000) { clip_end(false); return 0; } clip.buf = realloc(clip.buf, clip.n + k); memcpy(clip.buf + clip.n, b, k); clip.n += k; } }
+static void clip_get(struct wlr_data_source *s) { if (S.greeter || !s) return; const char *best = NULL; char **m; wl_array_for_each(m, &s->mime_types) { if (strstr(*m, "passwordManager")) return; if (!strcmp(*m, "text/plain;charset=utf-8") || (!best && (!strcmp(*m, "UTF8_STRING") || !strcmp(*m, "text/plain")))) best = *m; } if (!best) return; clip_end(false); int p[2]; if (pipe2(p, O_CLOEXEC)) return; fcntl(p[0], F_SETFL, O_NONBLOCK); clip.fd = p[0]; clip.src = wl_event_loop_add_fd(S.loop, p[0], WL_EVENT_READABLE, clip_read, NULL); wlr_data_source_send(s, best, p[1]); }
 /* another mouse pointer without logging in again */
 static void pointer_look(const char *name, int size) {
 	struct wlr_xcursor_manager *n = wlr_xcursor_manager_create(name, size); if (!n) return; struct output *o; if (!wlr_xcursor_manager_load(n, 1)) { wlr_xcursor_manager_destroy(n); return; } wl_list_for_each(o, &S.outputs, link) wlr_xcursor_manager_load(n, o->o->scale);
@@ -669,6 +698,7 @@ static void command(int fd, char *s) {
 	else if (!strcmp(s, "ende")) { spl_go(1, 0); wl_event_source_timer_update(wl_event_loop_add_timer(S.loop, spl_back, NULL), 25000); }
 	else if (!strcmp(s, "say reload")) tell("reload");
 	else if (!strncmp(s, "hud ", 4)) { int a = 0, b = 0, n = 0; sscanf(s + 4, "%d %d %n", &a, &b, &n); hud.show = b; snprintf(hud.txt, sizeof hud.txt, "%s", n ? s + 4 + n : ""); if (!hud.t) hud.t = wl_event_loop_add_timer(S.loop, hud_tick, NULL); if (!!a != hud.on) { hud.on = a; hud.id = 0; wl_event_source_timer_update(hud.t, 1); } }
+	else if (!strncmp(s, "live ", 5)) live_set(atoi(s + 5));
 	else if (!strncmp(s, "cursor ", 7)) { char n[64]; if (sscanf(s + 7, "%63s %d", n, &x) == 2 && x >= 16 && x <= 128) pointer_look(n, x); }
 	else if (sscanf(s, "dock %d %d", &id, &x) == 2) { if ((v = by_id(id))) v->ix = x; }
 	else if (sscanf(s, "from %d", &x) == 1) { from_x = x; from_t = now(); }
@@ -683,7 +713,7 @@ static int client_in(int fd, uint32_t mask, void *data) { struct client *c = dat
 static int client_new(int fd, uint32_t mask, void *data) { int f = accept4(fd, NULL, NULL, SOCK_CLOEXEC); if (f < 0) return 0; struct client *c = calloc(1, sizeof *c); c->fd = f; c->src = wl_event_loop_add_fd(S.loop, f, WL_EVENT_READABLE, client_in, c); wl_list_insert(&S.clients, &c->link); return 0; }
 static void open_socket(void) { const char *r = getenv("XDG_RUNTIME_DIR"); if (!r) return; struct sockaddr_un a = {.sun_family = AF_UNIX}; snprintf(a.sun_path, sizeof a.sun_path, "%s/tigerwm.sock", r); unlink(a.sun_path); int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0); if (bind(fd, (void *)&a, sizeof a) || listen(fd, 8)) { close(fd); return; } wl_event_loop_add_fd(S.loop, fd, WL_EVENT_READABLE, client_new, NULL); }
 
-static void req_sel(struct wl_listener *l, void *d) { struct wlr_seat_request_set_selection_event *e = d; wlr_seat_set_selection(S.seat, e->source, e->serial); }
+static void req_sel(struct wl_listener *l, void *d) { struct wlr_seat_request_set_selection_event *e = d; wlr_seat_set_selection(S.seat, e->source, e->serial); clip_get(e->source); }
 static void req_psel(struct wl_listener *l, void *d) { struct wlr_seat_request_set_primary_selection_event *e = d; wlr_seat_set_primary_selection(S.seat, e->source, e->serial); }
 static void req_drag(struct wl_listener *l, void *d) { struct wlr_seat_request_start_drag_event *e = d; if (wlr_seat_validate_pointer_grab_serial(S.seat, e->origin, e->serial)) wlr_seat_start_pointer_drag(S.seat, e->drag, e->serial); else wlr_data_source_destroy(e->drag->source); }
 static void start_drag(struct wl_listener *l, void *d) { struct wlr_drag *g = d; if (g->icon) wlr_scene_drag_icon_create(S.layer[L_OVER], g->icon); }

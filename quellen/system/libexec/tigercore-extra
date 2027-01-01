@@ -13,6 +13,9 @@ podman|deb) n='podman passt'; [ "$1" = deb ] && n+=' distrobox zstd'; rpm -q $n 
   echo Fertig ;;
 code) case "$2" in python) p="python3-pip python3-devel python3-tkinter python3-idle" ;; c) p="gcc gcc-c++ make cmake gdb" ;; java) p="java-21-openjdk-devel maven" ;; node) p="nodejs nodejs-npm" ;; rust) p="rust cargo" ;; go) p="golang" ;; php) p="php-cli" ;; dotnet) p="dotnet-sdk-10.0" ;; git) p="git git-lfs" ;; lua) p="lua" ;; *) echo "?"; exit 1 ;; esac
   inst $p; echo Fertig ;;
+handy) o=--add-port; [ "$2" = zu ] && o=--remove-port # the door for the phone page, closed again with the window and with every start of the PC
+  systemctl is-active -q firewalld || { echo Fertig; exit 0; }
+  firewall-cmd $o=8073/tcp >> $l 2>&1 || [ "$2" = zu ] || { echo "Die Firewall lässt sich nicht öffnen."; exit 1; }; echo Fertig ;;
 auf|zu) w=$1; shift; p=$(python3 -I - "$@" <<'P'
 import json, sys
 k = {x["id"]: x["ports"] for x in json.load(open("/usr/share/tigercore/server.json"))}

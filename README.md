@@ -21,6 +21,8 @@ Alle Versionen und Updates stehen unter [Releases](https://github.com/LUKII15-hu
 - **Game-Modus** von allein, mit Anzeige für FPS und Temperatur
 - **Zeitmaschine**: sichert vor jedem Update, mit einem Klick geht es zurück
 - **Super-Suche** für Apps, Dateien, Einstellungen und Rechnen, dazu zehn Maus-Styles
+- **Handy verbinden**: Code scannen und Fotos, Dateien und Text hin und her schicken, nur im eigenen WLAN
+- **Fenster-Magnet** mit Ecken und Vorschau, Kopier-Verlauf, Emojis und lebendige Hintergründe
 - **Programmieren**: Python, C++, Java, Node.js, Rust und mehr mit einem Klick
 - Eigenes Start-Menü für mehrere Systeme auf einem PC
 - TigerSchutz: Antivirus, das neue Downloads prüft
@@ -70,6 +72,8 @@ My own operating system with its own desktop, made by **LUKII**.
 - Automatic game mode with FPS and temperature display
 - Time machine: saves the system before every update, one click brings it back
 - Search for apps, files, settings and sums, ten mouse pointer styles
+- Connect your phone: scan a code and exchange photos, files and text in your own Wi-Fi
+- Window snapping with corners and preview, clipboard history, emojis and living wallpapers
 - More than 170 languages to choose from (main texts in 11 languages, otherwise English)
 - Several displays, night light, lots of settings
 - Updates arrive by themselves: click the icon, restart once, done
