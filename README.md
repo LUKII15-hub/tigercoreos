@@ -50,6 +50,8 @@ Beim Einschalten kannst du danach zwischen den Systemen wählen.
 
 Die eigenen Programme von TigerCoreOS (Ordner `quellen`) stehen unter der GPL, Version 2 oder neuer. Mehr dazu in [LIZENZEN.md](LIZENZEN.md).
 
+**⚠️ Keine Haftung:** Du benutzt TigerCoreOS auf eigene Gefahr. LUKII haftet nicht, wenn mit deinem PC oder deinen Dateien etwas passiert, soweit das Gesetz es erlaubt. Alles dazu steht in [LIZENZEN.md](LIZENZEN.md).
+
 ---
 
 <a name="english"></a>
@@ -69,6 +71,8 @@ My own operating system with its own desktop, made by **LUKII**.
 
 **Virtual machine (easiest):** new VM with UEFI, 4 GB RAM and a 20 GB disk or more, insert the ISO and start.
 
-**Real PC, beside Windows or Linux Mint:** back up your files first (kids: only together with your parents), shrink Windows to get at least 40 GB of free space, save your recovery key and turn BitLocker off, write the ISO to a USB stick with Rufus in **DD mode**, try it from the stick, then choose **“Beside Windows”** in the installer, **not** the whole disk. Use the ISO from version **27.1.9** on: older ones wrongly show a disk with Windows as empty.
+**Real PC, beside Windows or Linux Mint:** back up your files first, shrink Windows to get at least 40 GB of free space, save your recovery key and turn BitLocker off, write the ISO to a USB stick with Rufus in **DD mode**, try it from the stick, then choose **“Beside Windows”** in the installer, **not** the whole disk. Use the ISO from version **27.1.9** on: older ones wrongly show a disk with Windows as empty.
 
 > This version is still young. Installing beside Windows and Linux Mint has been checked in a virtual machine with stand-in systems, not yet on many real PCs.
+
+**⚠️ No liability:** you use TigerCoreOS at your own risk. LUKII is not liable if something happens to your PC or your files, as far as the law allows. See [LIZENZEN.md](LIZENZEN.md).
